@@ -1,0 +1,44 @@
+name: Materialize application source
+on:
+  push:
+    branches:
+      - feat/initial-clinic-application
+    paths:
+      - bootstrap/PsychiatricClinic_Source_v0.5.0.tar.gz.xz.b64
+
+permissions:
+  contents: write
+
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out development branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/initial-clinic-application
+          fetch-depth: 0
+
+      - name: Extract application source
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="bootstrap/PsychiatricClinic_Source_v0.5.0.tar.gz.xz.b64"
+          test -s "$archive"
+          base64 --decode "$archive" | xz --decompress --stdout | tar --extract --gzip --directory .
+          rm "$archive"
+          rmdir bootstrap 2>/dev/null || true
+
+      - name: Commit materialized source
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "feat: add psychiatric clinic application source"
+            git push origin HEAD:feat/initial-clinic-application
+          else
+            echo "No source changes to commit."
+          fi
