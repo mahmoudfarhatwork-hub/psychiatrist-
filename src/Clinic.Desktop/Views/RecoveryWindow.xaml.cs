@@ -23,9 +23,14 @@ public partial class RecoveryWindow : Window
         try
         {
             if (PasswordInput.Password != ConfirmInput.Password) throw new ArgumentException("كلمتا المرور غير متطابقتين.");
+            _pending?.Dispose();
             _pending = _security.PrepareRecoveryAndResetPassword(RecoveryInput.Text.Trim(), PasswordInput.Password);
             _newCode = _pending.Result.RecoveryCode;
             NewRecoveryCode.Text = _newCode;
+            RecoveryInput.Clear();
+            PasswordInput.Clear();
+            ConfirmInput.Clear();
+            RecoverButton.IsEnabled = false;
             NewRecoveryPanel.Visibility = Visibility.Visible;
             RecoveryInput.IsEnabled = false;
             PasswordInput.IsEnabled = false;
@@ -48,6 +53,9 @@ public partial class RecoveryWindow : Window
             DatabaseKey = _pending.Result.DatabaseKey.ToArray();
             _pending.Dispose();
             _pending = null;
+            _newCode = null;
+            NewRecoveryCode.Clear();
+            NewRecoveryConfirm.Clear();
             DialogResult = true;
         }
         catch (Exception ex) { ErrorText.Text = ex.Message; }
