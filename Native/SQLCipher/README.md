@@ -1,32 +1,52 @@
 # SQLCipher Windows runtime and licensing gate
 
-The application is deliberately fail-closed: it will not create or open an ordinary, unencrypted SQLite database.
+The application is deliberately fail-closed: it must not create or open an ordinary, unencrypted SQLite database.
 
-## Important licensing requirement
+## Required .NET packages
 
-The official Zetetic SQLCipher packages for .NET are offered under SQLCipher Commercial Edition / Enterprise licensing. This repository does **not** include a commercial license, native SQLCipher binaries, or a right to redistribute them. A valid license appropriate to the application and distribution model must be obtained directly from Zetetic before a usable licensed runtime can be provisioned.
+The current project references `Microsoft.Data.Sqlite.Core` and the legacy `SQLitePCLRaw.bundle_zetetic` 2.x batteries package. These references alone do **not** prove that the official SQLCipher native runtime is present.
 
-Do not assume that an old third-party `e_sqlcipher` NuGet package, `SQLitePCLRaw.bundle_zetetic` reference, or a standard `sqlite3.dll` grants a commercial SQLCipher runtime or license. The package reference is only provider glue; the correctly licensed native runtime and distribution terms must also be satisfied.
+Zetetic's current .NET integration documentation describes this setup:
 
-## Provide the license at first launch
+1. Use `Microsoft.Data.Sqlite.Core` (not `Microsoft.Data.Sqlite`, which brings a competing native SQLite dependency).
+2. Add the official platform-specific native package for the executable project, such as `sqlcipher-windows`.
+3. Add the supported SQLCipher SQLitePCLRaw provider. For projects that still use the SQLitePCLRaw 2.x batteries model, use the matching `SQLitePCLRaw.bundle_zetetic` package as described by Zetetic.
+4. Initialize the SQLCipher provider early in the application lifecycle and confirm `PRAGMA cipher_version` returns a non-empty value.
 
-In PowerShell, set the process-scoped environment variable before starting the app:
+Official .NET integration packages are distributed via Zetetic's Commercial Edition / Enterprise licensing and local NuGet package sources. The exact package versions must be selected as a compatible set from the vendor's release package. Do not guess a provider/native package version or substitute a public third-party `e_sqlcipher` bundle.
+
+References:
+- https://www.zetetic.net/sqlcipher/sqlcipher-for-dotnet/
+- https://www.zetetic.net/sqlcipher/license/
+
+## Licensing
+
+Commercial and Enterprise .NET packages require a valid license code. No license, vendor NuGet package, or native SQLCipher runtime is included in this repository. A trial license is for internal evaluation only; it is not permission to redistribute a production application.
+
+For a development run, set the process-scoped variable before startup:
 
 ```powershell
 $env:PSYCHIATRIC_CLINIC_SQLCIPHER_LICENSE = Read-Host "SQLCipher license code"
 .\scripts\Run-Dev.ps1
 ```
 
-The application imports the value, protects it with Windows DPAPI for the current Windows user, hides the protected file, and clears the process environment variable. This is a local convenience for the development build; the license string is not bundled in source code. The actual license terms still govern installation and redistribution.
+The application imports the value, protects a local copy with Windows DPAPI for the current user, and clears the process environment variable. Never commit a license code to Git.
 
-## Native runtime
+## Runtime enforcement
 
-Obtain and stage the official Windows x64 SQLCipher native runtime under Zetetic's current deployment instructions and license. The expected provider library name is `sqlcipher.dll`; the exact native package and required sidecar files must match the selected official provider/runtime release.
+At startup the application applies `PRAGMA cipher_license` on an in-memory connection, checks the SQLCipher provider, and refuses to continue when the licensed runtime is unavailable. It has no plaintext SQLite fallback.
 
-Do not place a standard SQLite `sqlite3.dll` here or rename an unrelated DLL.
+Do not place a standard SQLite `sqlite3.dll` in this directory or rename an unrelated binary to `sqlcipher.dll`.
 
-At startup, the application applies `PRAGMA cipher_license` on an in-memory connection, requires `PRAGMA cipher_version` to return a SQLCipher version, and refuses to proceed if the commercial license or native runtime is unavailable.
+## Required Windows acceptance tests
 
-## Required runtime verification
+After the exact vendor packages are installed:
 
-On Windows, create a synthetic test database, close it, inspect the file header, verify it cannot be opened without the database key, and check database, WAL/journal, backup, and restore behavior. Do not test with actual patient records.
+- Build and publish x64 using the approved distribution terms.
+- Confirm the application loads the SQLCipher provider and an encrypted database is created.
+- Confirm the database cannot be opened without the database key.
+- Inspect the database, WAL/journal, temporary files, backup and restore behavior.
+- Test key lifecycle, DPAPI, recovery, abrupt process termination and clean-install recovery.
+- Use synthetic records only. Do not test with real patient records.
+
+A successful .NET build alone does not verify that SQLCipher is loaded or that database files are encrypted.
