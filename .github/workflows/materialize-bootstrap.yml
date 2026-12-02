@@ -4,7 +4,7 @@ on:
     branches:
       - feat/initial-clinic-application
     paths:
-      - bootstrap/PsychiatricClinic_Source_v0.5.0.tar.gz.xz.b64
+      - bootstrap/READY
 
 permissions:
   contents: write
@@ -23,11 +23,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          archive="bootstrap/PsychiatricClinic_Source_v0.5.0.tar.gz.xz.b64"
-          test -s "$archive"
-          base64 --decode "$archive" | xz --decompress --stdout | tar --extract --gzip --directory .
-          rm "$archive"
-          rmdir bootstrap 2>/dev/null || true
+          test -s bootstrap/READY
+          mapfile -t parts < <(find bootstrap -maxdepth 1 -type f -name 'part-*.b64' | sort)
+          test "${#parts[@]}" -eq 7
+          cat "${parts[@]}" | base64 --decode | xz --decompress --stdout | tar --extract --gzip --directory .
+          rm -rf bootstrap
 
       - name: Commit materialized source
         shell: bash
