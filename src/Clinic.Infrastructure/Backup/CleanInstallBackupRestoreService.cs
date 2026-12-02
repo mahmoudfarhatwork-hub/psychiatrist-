@@ -21,13 +21,11 @@ public sealed class CleanInstallBackupRestoreService
     public CleanInstallBackupRestoreService(
         ClinicPaths paths,
         SecurityBootstrap security,
-        string sqlCipherLicense)
+        string? sqlCipherLicense = null)
     {
         _paths = paths ?? throw new ArgumentNullException(nameof(paths));
         _security = security ?? throw new ArgumentNullException(nameof(security));
-        if (string.IsNullOrWhiteSpace(sqlCipherLicense))
-            throw new ArgumentException("A valid SQLCipher license is required.", nameof(sqlCipherLicense));
-        _sqlCipherLicense = sqlCipherLicense;
+        _sqlCipherLicense = string.IsNullOrWhiteSpace(sqlCipherLicense) ? null : sqlCipherLicense.Trim();
     }
 
     public async Task<PendingCleanInstallRestore> PrepareAsync(
