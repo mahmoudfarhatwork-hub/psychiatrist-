@@ -46,7 +46,7 @@ public sealed class CustomFieldRulesTests
     public void BooleanAcceptsOnlyTrueOrFalse()
     {
         var json = CustomFieldRules.NormalizeValue("Boolean", "false", required: true);
-        Assert.Equal(false, JsonSerializer.Deserialize<bool>(json));
+        Assert.False(JsonSerializer.Deserialize<bool>(json));
         Assert.Throws<ArgumentException>(() => CustomFieldRules.NormalizeValue("Boolean", "ربما", required: true));
     }
 }
