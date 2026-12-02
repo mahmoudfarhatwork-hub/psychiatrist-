@@ -320,14 +320,24 @@ public sealed class SecurityBootstrap
 
     private static void ValidateRecoveryEnvelope(RecoveryEnvelopeDocument envelope)
     {
-        var salt = DecodeFixedLength(envelope.Salt, SaltBytes, "recovery salt");
-        var nonce = DecodeFixedLength(envelope.Nonce, NonceBytes, "recovery nonce");
-        var tag = DecodeFixedLength(envelope.Tag, TagBytes, "recovery tag");
-        var ciphertext = DecodeFixedLength(envelope.Ciphertext, KeyBytes, "recovery ciphertext");
-        CryptographicOperations.ZeroMemory(salt);
-        CryptographicOperations.ZeroMemory(nonce);
-        CryptographicOperations.ZeroMemory(tag);
-        CryptographicOperations.ZeroMemory(ciphertext);
+        byte[]? salt = null;
+        byte[]? nonce = null;
+        byte[]? tag = null;
+        byte[]? ciphertext = null;
+        try
+        {
+            salt = DecodeFixedLength(envelope.Salt, SaltBytes, "recovery salt");
+            nonce = DecodeFixedLength(envelope.Nonce, NonceBytes, "recovery nonce");
+            tag = DecodeFixedLength(envelope.Tag, TagBytes, "recovery tag");
+            ciphertext = DecodeFixedLength(envelope.Ciphertext, KeyBytes, "recovery ciphertext");
+        }
+        finally
+        {
+            if (salt is not null) CryptographicOperations.ZeroMemory(salt);
+            if (nonce is not null) CryptographicOperations.ZeroMemory(nonce);
+            if (tag is not null) CryptographicOperations.ZeroMemory(tag);
+            if (ciphertext is not null) CryptographicOperations.ZeroMemory(ciphertext);
+        }
     }
 
     private void WriteState(SecurityStateDocument state)
