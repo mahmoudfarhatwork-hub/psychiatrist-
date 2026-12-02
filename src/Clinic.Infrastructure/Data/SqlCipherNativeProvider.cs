@@ -86,14 +86,14 @@ public static class SqlCipherNativeProvider
 
         public SqlCipherLibraryAdapter(string fullPath)
         {
-            _library = SQLitePCL.NativeLibrary.Load(fullPath);
+            _library = System.Runtime.InteropServices.NativeLibrary.Load(fullPath);
             if (_library == IntPtr.Zero)
                 throw new DllNotFoundException("Unable to load the bundled SQLCipher native library.");
         }
 
         public IntPtr GetFunctionPointer(string name)
         {
-            return SQLitePCL.NativeLibrary.TryGetExport(_library, name, out var address)
+            return System.Runtime.InteropServices.NativeLibrary.TryGetExport(_library, name, out var address)
                 ? address
                 : IntPtr.Zero;
         }
