@@ -6,7 +6,7 @@ using Clinic.Infrastructure.Security;
 
 namespace Clinic.Desktop;
 
-public partial class App : Application
+public partial class App : System.Windows.Application
 {
     private SqlCipherDatabase? _database;
     private ClinicPaths? _paths;
