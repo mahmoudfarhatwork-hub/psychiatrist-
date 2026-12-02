@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
 
@@ -9,14 +11,56 @@ namespace Clinic.Desktop.Views;
 public partial class FinanceWindow : Window
 {
     private readonly SqliteFinanceRepository _finance;
+    private readonly SqliteSessionRepository _sessions;
+
+    private sealed record SessionPaymentOption(Guid SessionId, string DisplayText);
 
     public FinanceWindow(SqlCipherDatabase database, IReadOnlyList<Patient> patients)
     {
         InitializeComponent();
         _finance = new SqliteFinanceRepository(database);
+        _sessions = new SqliteSessionRepository(database);
+
+        var firstDay = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        FromDateInput.SelectedDate = firstDay;
+        ToDateInput.SelectedDate = DateTime.Today;
+
         PatientInput.ItemsSource = patients.Where(p => p.Status == PatientStatus.Active).ToList();
-        if (PatientInput.Items.Count > 0) PatientInput.SelectedIndex = 0;
+        if (PatientInput.Items.Count > 0)
+            PatientInput.SelectedIndex = 0;
+        else
+            SessionInput.ItemsSource = Array.Empty<SessionPaymentOption>();
+
         RefreshData();
+    }
+
+    private void PatientInput_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_sessions is null || SessionInput is null)
+            return;
+
+        if (PatientInput.SelectedItem is not Patient patient)
+        {
+            SessionInput.ItemsSource = Array.Empty<SessionPaymentOption>();
+            return;
+        }
+
+        try
+        {
+            var options = _sessions.List(patient.PatientId)
+                .Where(session => !string.Equals(session.Status, nameof(SessionStatus.Cancelled), StringComparison.OrdinalIgnoreCase))
+                .Select(session => new SessionPaymentOption(
+                    session.SessionId,
+                    $"{session.StartedAt.ToLocalTime():dd/MM/yyyy HH:mm} — {session.SessionType} — {session.Status}"))
+                .ToList();
+            SessionInput.ItemsSource = options;
+            SessionInput.SelectedIndex = -1;
+        }
+        catch (Exception ex)
+        {
+            SessionInput.ItemsSource = Array.Empty<SessionPaymentOption>();
+            ShowError(ex);
+        }
     }
 
     private void RecordPayment_Click(object sender, RoutedEventArgs e)
@@ -32,12 +76,25 @@ public partial class FinanceWindow : Window
             PaymentAmountInput.Focus();
             return;
         }
+
         try
         {
             var method = (PaymentMethodInput.SelectedItem as ComboBoxItem)?.Tag?.ToString();
-            var receipt = _finance.RecordPayment(new PaymentDraft(patient.PatientId, SqliteFinanceRepository.ToMinorUnits(amount), "EGP", method, Clean(PaymentNotesInput.Text)));
+            var sessionId = SessionInput.SelectedItem is SessionPaymentOption session
+                ? session.SessionId
+                : (Guid?)null;
+
+            var receipt = _finance.RecordPayment(new PaymentDraft(
+                patient.PatientId,
+                SqliteFinanceRepository.ToMinorUnits(amount),
+                "EGP",
+                method,
+                Clean(PaymentNotesInput.Text),
+                sessionId));
+
             PaymentAmountInput.Clear();
             PaymentNotesInput.Clear();
+            SessionInput.SelectedIndex = -1;
             RefreshData();
             StatusText.Text = $"تم تسجيل التحصيل. رقم الإيصال: {receipt}";
         }
@@ -54,7 +111,11 @@ public partial class FinanceWindow : Window
         }
         try
         {
-            _finance.RecordExpense(new ExpenseDraft(ExpenseCategoryInput.Text, SqliteFinanceRepository.ToMinorUnits(amount), "EGP", Clean(ExpenseDescriptionInput.Text)));
+            _finance.RecordExpense(new ExpenseDraft(
+                ExpenseCategoryInput.Text,
+                SqliteFinanceRepository.ToMinorUnits(amount),
+                "EGP",
+                Clean(ExpenseDescriptionInput.Text)));
             ExpenseAmountInput.Clear();
             ExpenseDescriptionInput.Clear();
             RefreshData();
@@ -64,16 +125,30 @@ public partial class FinanceWindow : Window
     }
 
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshData();
+    private void ApplyDateRange_Click(object sender, RoutedEventArgs e) => RefreshData();
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     private void RefreshData()
     {
         try
         {
-            var firstDay = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
-            var nextMonth = firstDay.AddMonths(1);
-            var start = new DateTimeOffset(firstDay, TimeZoneInfo.Local.GetUtcOffset(firstDay));
-            var end = new DateTimeOffset(nextMonth, TimeZoneInfo.Local.GetUtcOffset(nextMonth));
+            var fromDate = (FromDateInput.SelectedDate ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+            var toDate = (ToDateInput.SelectedDate ?? DateTime.Today).Date;
+            if (fromDate > toDate)
+            {
+                ShowMessage("تاريخ البداية يجب ألا يكون بعد تاريخ النهاية.");
+                return;
+            }
+            if (toDate == DateTime.MaxValue.Date)
+            {
+                ShowMessage("اختر تاريخ نهاية أسبق بيوم واحد.");
+                return;
+            }
+
+            var start = new DateTimeOffset(fromDate, TimeZoneInfo.Local.GetUtcOffset(fromDate));
+            var endExclusiveDate = toDate.AddDays(1);
+            var end = new DateTimeOffset(endExclusiveDate, TimeZoneInfo.Local.GetUtcOffset(endExclusiveDate));
+
             var payments = _finance.ListPayments(start, end);
             var expenses = _finance.ListExpenses(start, end);
             var summary = _finance.GetSummary(start, end);
@@ -82,6 +157,45 @@ public partial class FinanceWindow : Window
             PaymentsTotalText.Text = FormatMoney(summary.PaymentsMinor);
             ExpensesTotalText.Text = FormatMoney(summary.ExpensesMinor);
             NetTotalText.Text = FormatMoney(summary.NetMinor);
+            StatusText.Text = $"الفترة: {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy} — {summary.PaymentCount} تحصيل و{summary.ExpenseCount} مصروف";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void PrintReceipt_Click(object sender, RoutedEventArgs e)
+    {
+        if (PaymentsGrid.SelectedItem is not ClinicPayment payment)
+        {
+            ShowMessage("اختر إيصالًا من سجل التحصيلات أولًا.");
+            return;
+        }
+
+        try
+        {
+            var document = new FlowDocument
+            {
+                FlowDirection = FlowDirection.RightToLeft,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 14,
+                PagePadding = new Thickness(42),
+                ColumnWidth = double.PositiveInfinity
+            };
+            document.Blocks.Add(new Paragraph(new Run("إيصال استلام")) { FontSize = 24, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
+            document.Blocks.Add(new Paragraph(new Run("عيادة الطبيب النفسي")) { FontSize = 16, TextAlignment = TextAlignment.Center });
+            document.Blocks.Add(new Paragraph(new Run($"رقم الإيصال: {payment.ReceiptNumber}")) { Margin = new Thickness(0, 24, 0, 8) });
+            document.Blocks.Add(new Paragraph(new Run($"اسم المريض: {payment.PatientName}")));
+            document.Blocks.Add(new Paragraph(new Run($"المبلغ المستلم: {FormatMoney(payment.AmountMinor)}")) { FontSize = 18, FontWeight = FontWeights.Bold });
+            document.Blocks.Add(new Paragraph(new Run($"تاريخ التحصيل: {payment.PaidAt.ToLocalTime():dd/MM/yyyy HH:mm}")));
+            document.Blocks.Add(new Paragraph(new Run($"طريقة الدفع: {payment.Method ?? "غير محدد"}")));
+            if (payment.SessionId is Guid sessionId)
+                document.Blocks.Add(new Paragraph(new Run($"مرجع الجلسة: {sessionId:D}")) { FontSize = 10 });
+            if (!string.IsNullOrWhiteSpace(payment.Notes))
+                document.Blocks.Add(new Paragraph(new Run($"ملاحظات: {payment.Notes}")));
+            document.Blocks.Add(new Paragraph(new Run("توقيع المستلم: ____________________")) { Margin = new Thickness(0, 34, 0, 0) });
+
+            var dialog = new PrintDialog();
+            if (dialog.ShowDialog() == true)
+                dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator, $"Receipt {payment.ReceiptNumber}");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -92,8 +206,16 @@ public partial class FinanceWindow : Window
                amount > 0 && decimal.Round(amount, 2) == amount;
     }
 
-    private static string FormatMoney(long minor) => (minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + " ج.م";
-    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static void ShowMessage(string message) => MessageBox.Show(message, "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
-    private static void ShowError(Exception ex) => MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+    private static string FormatMoney(long minor) =>
+        (minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + " ج.م";
+
+    private static string? Clean(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static void ShowMessage(string message) =>
+        MessageBox.Show(message, "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+
+    private static void ShowError(Exception ex) =>
+        MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}",
+            "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
 }
