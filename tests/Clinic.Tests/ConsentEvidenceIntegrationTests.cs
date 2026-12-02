@@ -55,7 +55,9 @@ public sealed class ConsentEvidenceIntegrationTests
             }
 
             await Assert.ThrowsAsync<KeyNotFoundException>(async () =>
-                await attachments.ReadForPatientAsync(first.PatientId, secondEvidence.AttachmentId));
+            {
+                _ = await attachments.ReadForPatientAsync(first.PatientId, secondEvidence.AttachmentId);
+            });
 
             Assert.Throws<InvalidOperationException>(() =>
                 consents.Add(first.PatientId, new PatientConsentDraft(
