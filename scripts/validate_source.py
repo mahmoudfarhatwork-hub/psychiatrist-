@@ -146,6 +146,44 @@ def validate_schema() -> tuple[int, int]:
         if consent_state[0] != 1 or "Withdrawal recorded" not in consent_state[1]:
             fail("Consent withdrawal evidence was not retained")
 
+        evidence_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+        connection.execute(
+            "INSERT INTO Attachments(AttachmentId,PatientId,SessionId,DisplayName,MediaType,PlainSize,EncryptedPath,Sha256,CreatedAt) VALUES(?,?,?,?,?,?,?,?,?)",
+            (evidence_id, patient_id, None, "synthetic-consent.pdf", "application/pdf", 12, "synthetic.enc", "0" * 64, now),
+        )
+        connection.execute(
+            "INSERT INTO ConsentEvidence(ConsentId,AttachmentId,LinkedAt) VALUES(?,?,?)",
+            (consent_id, evidence_id, now),
+        )
+        connection.execute(
+            "INSERT INTO Patients(PatientId,FileNumber,FullName,Status,CreatedAt,UpdatedAt) VALUES(?,?,?,?,?,?)",
+            ("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", "PAT-SYNTH-OTHER", "Synthetic Other Patient", 0, now, now),
+        )
+        connection.execute(
+            "INSERT INTO Attachments(AttachmentId,PatientId,SessionId,DisplayName,MediaType,PlainSize,EncryptedPath,Sha256,CreatedAt) VALUES(?,?,?,?,?,?,?,?,?)",
+            ("cccccccc-cccc-4ccc-8ccc-cccccccccccc", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb", None,
+             "other-consent.pdf", "application/pdf", 12, "other.enc", "0" * 64, now),
+        )
+        try:
+            connection.execute(
+                "INSERT INTO ConsentEvidence(ConsentId,AttachmentId,LinkedAt) VALUES(?,?,?)",
+                (consent_id, "cccccccc-cccc-4ccc-8ccc-cccccccccccc", now),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            fail("Consent evidence accepted an attachment belonging to another patient")
+        for sql in (
+            "UPDATE ConsentEvidence SET LinkedAt='tampered' WHERE ConsentId=?",
+            "DELETE FROM ConsentEvidence WHERE ConsentId=?",
+        ):
+            try:
+                connection.execute(sql, (consent_id,))
+            except sqlite3.IntegrityError:
+                pass
+            else:
+                fail("Consent evidence link was mutable or deletable")
+
         template_v1 = "99999999-9999-4999-8999-999999999991"
         template_v2 = "99999999-9999-4999-8999-999999999992"
         question_v1 = "99999999-9999-4999-8999-999999999993"
@@ -341,7 +379,7 @@ def main() -> None:
     print(f"PASS: {xml_count} XAML/project XML files parsed")
     print(f"PASS: {handler_count} XAML event-handler references resolved")
     print(f"PASS: SQLite schema created ({tables} tables, {triggers} triggers)")
-    print("PASS: synthetic FK, clinical/session/assessment/prescription/custom-field immutability, template/field version ownership, prescription version sequencing, append-only audit, consent withdrawal retention, and finance aggregate checks")
+    print("PASS: synthetic FK, clinical/session/assessment/prescription/custom-field immutability, template/field version ownership, prescription version sequencing, append-only audit, consent withdrawal retention and same-patient immutable evidence links, and finance aggregate checks")
     print("LIMITATION: this script does not compile C#, execute WPF, or verify SQLCipher encryption/licensing.")
 
 
