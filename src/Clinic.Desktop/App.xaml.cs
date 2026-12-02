@@ -12,7 +12,6 @@ public partial class App : System.Windows.Application
     private SqlCipherDatabase? _database;
     private ClinicPaths? _paths;
     private SecurityBootstrap? _security;
-    private string? _sqlCipherLicense;
     private bool _sessionTransition;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -28,17 +27,15 @@ public partial class App : System.Windows.Application
 
         try
         {
-            // Microsoft.Data.Sqlite.Core requires the selected SQLitePCLRaw provider to be initialized.
-            SQLitePCL.Batteries_V2.Init();
+            // Load our reproducibly built SQLCipher Community Edition library before any
+            // Microsoft.Data.Sqlite connection is created. A stock SQLite DLL is rejected.
+            SqlCipherNativeProvider.Initialize();
             _paths = new ClinicPaths();
-            _sqlCipherLicense = SqlCipherLicenseStore.LoadOrImport(_paths);
             _security = new SecurityBootstrap(_paths);
             byte[] databaseKey;
             if (!_security.IsConfigured)
             {
-                var restoreService = string.IsNullOrWhiteSpace(_sqlCipherLicense)
-                    ? null
-                    : new CleanInstallBackupRestoreService(_paths, _security, _sqlCipherLicense);
+                var restoreService = new CleanInstallBackupRestoreService(_paths, _security);
                 var setup = new SetupWindow(_security, restoreService);
                 if (setup.ShowDialog() != true || setup.DatabaseKey is null) { Shutdown(); return; }
                 databaseKey = setup.DatabaseKey;
@@ -66,8 +63,7 @@ public partial class App : System.Windows.Application
         if (_paths is null) throw new InvalidOperationException("Application paths are not initialized.");
         try
         {
-            if (string.IsNullOrWhiteSpace(_sqlCipherLicense)) throw new InvalidOperationException("SQLCipher license is not configured.");
-            _database = new SqlCipherDatabase(_paths.DatabasePath, databaseKey, _sqlCipherLicense);
+            _database = new SqlCipherDatabase(_paths.DatabasePath, databaseKey);
         }
         finally { CryptographicOperations.ZeroMemory(databaseKey); }
 
