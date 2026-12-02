@@ -18,8 +18,8 @@ if [[ "$actual_commit" != "$SQLCIPHER_COMMIT" ]]; then
   exit 1
 fi
 
-if [[ ! -f /ucrt64/lib/libcrypto.a ]]; then
-  echo "The OpenSSL static library was not found in the MINGW64 toolchain." >&2
+if [[ ! -f /ucrt64/lib/libcrypto.dll.a ]]; then
+  echo "The OpenSSL static library was not found in the UCRT64 toolchain." >&2
   exit 1
 fi
 
@@ -78,7 +78,7 @@ curl --fail --location --silent --show-error https://www.apache.org/licenses/LIC
   echo "Build compiler: $(gcc --version | head -n 1)"
   echo "OpenSSL package: $(pacman -Q mingw-w64-ucrt-x86_64-openssl)"
   echo "OpenSSL version: $(pkg-config --modversion openssl)"
-  echo "Target: Windows x64 / MINGW64"
+  echo "Target: Windows x64 / UCRT64"
   echo "Configuration: Community Edition source, SQLITE_HAS_CODEC, TEMP_STORE=2, OpenSSL crypto provider"
   echo "The SQLCipher and OpenSSL license/notice files are included in this directory."
 } > "$OUTPUT_DIR/BUILD-METADATA.txt"
