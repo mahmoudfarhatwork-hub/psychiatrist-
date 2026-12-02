@@ -59,8 +59,14 @@ public static class SqlCipherNativeProvider
         using var integrity = connection.CreateCommand();
         integrity.CommandText = "PRAGMA cipher_integrity_check;";
         using var reader = integrity.ExecuteReader();
-        if (reader.Read())
-            throw new InvalidDataException("SQLCipher startup encryption self-check failed.");
+        // SQLCipher Community Edition may return the single text row "ok" when the
+        // encrypted in-memory probe passes; some versions return no rows. Only error text fails.
+        while (reader.Read())
+        {
+            var result = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
+            if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("SQLCipher startup encryption self-check failed: " + result);
+        }
         return version;
     }
 
