@@ -25,7 +25,7 @@ jobs:
           set -euo pipefail
           test -s bootstrap/READY
           mapfile -t parts < <(find bootstrap -maxdepth 1 -type f -name 'segment-*.b64' | sort)
-          test "${#parts[@]}" -eq 8
+          test "${#parts[@]}" -eq 12
           cat "${parts[@]}" | base64 --decode | xz --decompress --stdout | tar --extract --directory .
           test -s PsychiatricClinic.sln
           test -s README_AR.md
