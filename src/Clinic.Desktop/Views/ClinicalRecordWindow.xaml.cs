@@ -525,6 +525,9 @@ public partial class ClinicalRecordWindow : Window
 
     private static System.Windows.Media.Imaging.BitmapSource DecodeAttachmentPreview(byte[] content, string mediaType)
     {
+        if (mediaType is not ("image/png" or "image/jpeg"))
+            throw new InvalidDataException("نوع الصورة غير مدعوم للمعاينة الداخلية.");
+
         using var stream = new MemoryStream(content, writable: false);
         var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(
             stream,
@@ -545,7 +548,10 @@ public partial class ClinicalRecordWindow : Window
         image.BeginInit();
         image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
         image.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat;
-        image.DecodePixelWidth = Math.Min(1800, width);
+        if (width >= height)
+            image.DecodePixelWidth = Math.Min(1800, width);
+        else
+            image.DecodePixelHeight = Math.Min(1800, height);
         image.StreamSource = stream;
         image.EndInit();
         image.Freeze();
