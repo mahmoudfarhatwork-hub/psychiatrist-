@@ -22,11 +22,8 @@ public partial class ClinicalHistoryVersionsWindow : Window
         CourseText.Text = history.SymptomCourse;
         FamilyText.Text = history.FamilySocialHistory;
         MedicalText.Text = history.MedicalSummary;
-        OtherMedicalText.Text = $"العمليات: {history.Surgeries}
-الأمراض المزمنة: {history.ChronicConditions}
-الحساسية: {history.Allergies}";
-        MedicationText.Text = $"الحالية: {history.CurrentMedications}
-السابقة: {history.PreviousMedications}";
+        OtherMedicalText.Text = $"العمليات: {history.Surgeries}\nالأمراض المزمنة: {history.ChronicConditions}\nالحساسية: {history.Allergies}";
+        MedicationText.Text = $"الحالية: {history.CurrentMedications}\nالسابقة: {history.PreviousMedications}";
     }
 
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
