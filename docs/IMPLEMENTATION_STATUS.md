@@ -1,72 +1,68 @@
 # Implementation status
 
-Last updated: 2026-12-01
+Last updated: 2026-12-02
 
-## Current milestone: 0.5.0 — clinical records, finance entry, recovery safeguards, and idle lock
+## Current milestone: 0.5.x development baseline
 
-### Implemented in source (not compiled in this environment)
-- Multi-project .NET 10 WPF solution structure.
-- Arabic RTL first-run/login/recovery windows and dashboard shell.
-- PBKDF2-HMAC-SHA256 password verifier; random 256-bit database key protected by Windows DPAPI.
-- AES-256-GCM recovery envelope and encrypted attachment component.
-- Protected local import of the SQLCipher commercial license from a process environment variable.
-- Fail-closed SQLCipher database initialization, integrity and foreign-key checks; no plaintext SQLite fallback.
+This status reflects the source at the latest reviewed development commit and the Windows CI run. It is not a clinical release approval.
+
+### Implemented in source
+
+- .NET 10 WPF solution with separate Domain, Application, Infrastructure, Desktop, and Tests projects.
+- Arabic RTL first-run, login/recovery, dashboard, patient, clinical record, session, appointment, finance, assessment, prescription, custom-field, calendar, and backup/recovery windows.
+- Local single-doctor mode; no cloud, external API, telemetry, or remote authentication.
+- PBKDF2-HMAC-SHA256 password verifier; random 256-bit database key protected by Windows DPAPI CurrentUser; AES-256-GCM recovery envelope.
+- Protected import of a SQLCipher commercial license from a process-scoped environment variable.
+- Fail-closed SQLCipher database layer: requires a valid license/provider and non-empty PRAGMA cipher_version; no plaintext SQLite fallback.
 - Patient create/search/update/archive with stable GUID-backed file number.
-- Clinical sessions and append-only versioned note text, with read-only history viewer.
-- Versioned patient medical/psychiatric history and read-only history viewer.
-- Doctor-entered diagnoses; medication history and discontinuation.
-- Treatment plans, goals, progress status, and review notes.
-- Consent records with form version, recording method, and withdrawal status/evidence; signed-document attachment linkage remains pending.
-- Appointment creation/list/status and overlap prevention.
-- Finance entry for EGP payments and expenses, unique local receipt identifiers, and current-month totals using integer piastres.
-- Basic append-only audit logs and database triggers protecting historical clinical text.
-- Backup package creation with encrypted DB, encrypted attachments, recovery envelope, manifest, path limits, exact file-set validation, length and SHA-256 verification.
-- Same-install restore with pre-restore backup, staged files, verification and rollback on failure.
-- Fixed 10-minute idle lock and explicit lock action; active dialogs are closed and visible collections cleared before DB key disposal.
-- Offline source/schema validator in `scripts/validate_source.py`.
+- Versioned clinical sessions and read-only session history.
+- Versioned medical/psychiatric history and read-only history viewer.
+- Doctor-entered diagnoses, medication history/discontinuation, and treatment plans/goals/progress notes.
+- Consent records with form/version metadata, recording method, and retained withdrawal evidence; signed-document linkage is still missing.
+- Appointment creation, listing/status, overlap prevention, day/week/month calendar views, and local reminders.
+- Finance entry for EGP payments and expenses, unique local receipt IDs, and current-month totals using integer piastres.
+- Versioned assessment templates, clinician-entered answers, optional manually entered overall score, and assessment history linked to the template version. No automatic scoring or diagnosis.
+- Versioned prescriptions and line items with doctor-entered medicine/dose/route/frequency/duration/instructions, history, and local print dialog. No drug suggestions or dose calculator.
+- Versioned custom patient fields (text, number, date, boolean) with validation and append-only values.
+- AES-256-GCM encrypted attachment storage/authentication component and attachment repository; complete patient-facing attachment preview workflow is pending.
+- Clinical summary print view containing available clinical history and linked summaries. This uses the Windows print dialog (including Microsoft Print to PDF where installed); it is not a dedicated PDF-generation engine.
+- Encrypted backup package creation with encrypted database/attachments, recovery envelope, manifest, path checks, SHA-256 checks, and same-install restore with pre-restore backup and rollback.
+- Fixed 10-minute idle lock and explicit lock action.
+- Append-only audit records and database triggers protecting historical clinical/assessment/prescription/custom-field content.
+- Offline source/schema validator in scripts/validate_source.py.
 
-### Implemented checks actually run in this authoring environment
-- 17 XAML/project XML files parsed successfully.
-- 52 XAML event-handler references resolved by the source validator.
-- SQLite schema smoke test passed: 27 tables and 6 triggers created.
-- Synthetic relational check passed (`PRAGMA foreign_key_check`).
-- Synthetic tests confirmed session-note and clinical-history version content cannot be edited/deleted, while the current-version marker can change.
-- Synthetic checks confirmed audit rows cannot be updated or deleted.
-- Synthetic finance aggregation check passed: 12,550 minor units in payments and 2,550 in expenses produced a net 10,000 minor units.
+### Verification actually completed
 
-These checks use Python's standard SQLite library. They do **not** prove SQLCipher encryption, C# compilation, WPF behavior, Windows DPAPI operation, or backup runtime correctness.
+Latest inspected Windows CI run: 2026-12-02, run ID 46841081308, commit fa5929f3305e19e8e7bc0c7816561f2ce7d4e3cb.
 
-### Not implemented
-- Clean-install backup recovery/import using only the recovery code.
-- Consent attachment linkage, signed-form capture, and reviewed consent templates.
-- Assessment template builder, scoring-rule editor, and patient assessment workflow.
-- Complete custom patient/session fields builder and immutable form versions.
-- Full prescription workflow, versioning, and printing.
-- Attachment registration and safe preview UI.
-- Clinical PDF reports, receipts, and export gates requiring reauthentication.
-- PDF receipts, payment-to-session linkage, date-range financial reports, and export/reconciliation tools.
-- Full day/week/month calendar and local reminder scheduler.
-- Full English localization and theme settings.
-- Automatic scheduled backup engine.
-- Installer, icon, and user guide.
+- Windows Server 2025, .NET SDK 10.0.404.
+- 21 XAML/project XML files parsed.
+- 72 XAML event-handler references resolved.
+- Synthetic SQLite schema validation: 29 tables and 29 triggers created; foreign-key and immutability/version/audit/consent/finance checks passed.
+- Release build succeeded: 0 warnings, 0 errors.
+- .NET tests: 28 passed, 0 failed, 0 skipped.
+- Windows unit tests exercised DPAPI-backed setup/recovery and the encrypted attachment component using synthetic data.
 
-### Build and licensing blockers
-- .NET SDK, C# compiler, MSBuild, and PowerShell are not installed in this authoring container. The WPF solution could not be compiled or tested.
-- Official SQLCipher .NET packages require a SQLCipher Commercial Edition / Enterprise license. No license or native Windows binary is included.
-- Native SQLCipher encryption, Windows DPAPI, idle-lock runtime, installation, and restore have not been tested on Windows.
+### Not verified yet
 
-### Next tasks
-1. Obtain an appropriate official SQLCipher license and matching Windows runtime, or approve a different reviewed encryption architecture before real use.
-2. Build/restore on Windows with .NET 10 and correct all compiler/test failures.
-3. Test SQLCipher encryption, WAL/journal handling, DPAPI, and key lifecycle on a synthetic dataset.
-4. Complete clean-install recovery using the recovery code.
-5. Complete consent attachment linkage, then implement assessment templates and the versioned custom-fields builder.
-6. Implement prescription versions/printing and attachment linking/preview.
-7. Implement clinical/financial PDF reports, receipts, payment-to-session linkage, and reconciliation.
-8. Implement full calendar/local reminders and localization.
-9. Add installer and user documentation.
-10. Run full Windows acceptance tests and independent security/privacy review.
+- Official SQLCipher commercial license, matching native Windows SQLCipher runtime, and distribution rights are not present in this repository. The current startup path must stop when these are unavailable.
+- No test has opened a real SQLCipher database or inspected the database/WAL/journal files for encryption.
+- WPF screens have not been launched and exercised manually on a real Windows desktop.
+- Database repositories, end-to-end backup creation/restore, abrupt termination, and clean-device restore have not been runtime-accepted.
+- The CI run builds/tests the solution but does not publish a distributable EXE or installer.
+
+### Remaining work
+
+1. Resolve SQLCipher deployment responsibly: either obtain the matching official commercial packages/license, or implement and validate a compliant Community Edition build from the official source with all required attributions and dependency notices. Do not use the deprecated third-party e_sqlcipher NuGet bundle as a production shortcut.
+2. Add clean-install backup import using the recovery code, with key re-wrapping, staging, integrity verification, and rollback.
+3. Link signed consent documents to patient attachments and complete safe attachment preview without plaintext temporary files.
+4. Expand finance: session/payment linkage, printable receipts, date-range reports, reconciliation/export, and reauthentication for sensitive exports.
+5. Add scheduled automatic backups with retention and recovery alerts.
+6. Complete English localization, language switching, theme settings, and accessibility review.
+7. Add a Windows installer, app icon, upgrade/uninstall behavior, and user guide.
+8. Add Windows UI and database integration tests; test offline mode, idle lock, key lifecycle, crash recovery, and clean-install restore on synthetic data.
+9. Complete independent security/privacy/legal review before any real patient records.
 
 ## Release status
 
-**Source development only. Not compiled. Not packaged as EXE or Setup.exe. Not tested on Windows. Not approved for patient use.**
+**Development baseline only. Not approved for real patient data. No distributable EXE/Setup.exe has been produced.** A green build does not establish database encryption, UI correctness, or clinical suitability.
