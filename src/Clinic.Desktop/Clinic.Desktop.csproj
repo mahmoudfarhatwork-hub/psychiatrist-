@@ -17,4 +17,4 @@
              CopyToPublishDirectory="PreserveNewest"
              Condition="Exists('..\..\Native\SQLCipher\Community\win-x64\sqlcipher.dll')" />
   </ItemGroup>
-</Project
+</Project>
