@@ -83,12 +83,23 @@ public sealed class SqliteFinanceRepository(SqlCipherDatabase database)
             patient.Parameters.AddWithValue("$id", draft.PatientId.ToString("D"));
             if (patient.ExecuteScalar() is null) throw new KeyNotFoundException("ملف المريض غير موجود أو مؤرشف.");
         }
+        if (draft.SessionId is Guid sessionId)
+        {
+            using var session = connection.CreateCommand();
+            session.Transaction = transaction;
+            session.CommandText = "SELECT 1 FROM Sessions WHERE SessionId=$session AND PatientId=$patient;";
+            session.Parameters.AddWithValue("$session", sessionId.ToString("D"));
+            session.Parameters.AddWithValue("$patient", draft.PatientId.ToString("D"));
+            if (session.ExecuteScalar() is null)
+                throw new InvalidOperationException("الجلسة المحددة لا تخص المريض المختار أو لم تعد موجودة.");
+        }
         using (var command = connection.CreateCommand())
         {
             command.Transaction = transaction;
-            command.CommandText = "INSERT INTO Payments(PaymentId,PatientId,SessionId,AmountMinor,Currency,PaidAt,Method,ReceiptNumber,Notes,CreatedAt) VALUES($id,$patient,NULL,$amount,$currency,$paid,$method,$receipt,$notes,$created);";
+            command.CommandText = "INSERT INTO Payments(PaymentId,PatientId,SessionId,AmountMinor,Currency,PaidAt,Method,ReceiptNumber,Notes,CreatedAt) VALUES($id,$patient,$session,$amount,$currency,$paid,$method,$receipt,$notes,$created);";
             command.Parameters.AddWithValue("$id", id.ToString("D"));
             command.Parameters.AddWithValue("$patient", draft.PatientId.ToString("D"));
+            command.Parameters.AddWithValue("$session", (object?)draft.SessionId?.ToString("D") ?? DBNull.Value);
             command.Parameters.AddWithValue("$amount", draft.AmountMinor);
             command.Parameters.AddWithValue("$currency", draft.Currency);
             command.Parameters.AddWithValue("$paid", now);
