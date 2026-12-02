@@ -150,6 +150,33 @@ public partial class MainWindow : Window
         RefreshAll();
     }
 
+    private void OpenPrescriptions_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedPatient is not { } patient)
+        {
+            ShowMessage("اختر مريضًا من الجدول أولًا.");
+            MainTabs.SelectedIndex = 1;
+            return;
+        }
+        if (patient.Status == PatientStatus.Archived)
+        {
+            ShowMessage("لا يمكن إصدار وصفة لملف مؤرشف.");
+            return;
+        }
+        try
+        {
+            var window = new PrescriptionWindow(patient, _database) { Owner = this };
+            window.NativePrintDialogActivityChanged += isOpen =>
+            {
+                _nativeDialogOpen = isOpen;
+                if (!isOpen) RecordActivity();
+            };
+            ShowOwnedDialog(window);
+            RefreshAll();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
     private void OpenAssessments_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedPatient is not { } patient)

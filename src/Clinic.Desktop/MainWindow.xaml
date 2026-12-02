@@ -53,6 +53,7 @@
               <Button Content="تعديل الملف" Click="EditPatient_Click" Background="#47635E"/>
               <Button Content="السجل الطبي والنفسي" Click="OpenClinicalRecord_Click" Background="#315D55"/>
               <Button Content="التقييمات" Click="OpenAssessments_Click" Background="#315D55"/>
+              <Button Content="الوصفات" Click="OpenPrescriptions_Click" Background="#315D55"/>
               <Button Content="أرشفة" Click="ArchivePatient_Click" Background="#8D5B44"/>
             </StackPanel>
             <TextBox x:Name="PatientSearchBox" Width="300" HorizontalAlignment="Right" ToolTip="بحث بالاسم أو رقم الملف أو الهاتف" TextChanged="PatientSearch_Changed"/>

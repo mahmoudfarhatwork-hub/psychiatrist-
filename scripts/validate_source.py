@@ -206,6 +206,55 @@ def validate_schema() -> tuple[int, int]:
         else:
             fail("Assessment result accepted a question from another template version")
 
+        prescription_id = "99999999-9999-4999-8999-999999999981"
+        prescription_v1 = "99999999-9999-4999-8999-999999999982"
+        prescription_v2 = "99999999-9999-4999-8999-999999999983"
+        prescription_item = "99999999-9999-4999-8999-999999999984"
+        connection.execute(
+            "INSERT INTO Prescriptions(PrescriptionId,PatientId,IssuedAt,VersionNo,Notes,Status,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (prescription_id, patient_id, now, 1, "Synthetic prescription", "Recorded", now),
+        )
+        connection.execute(
+            "INSERT INTO PrescriptionVersions(VersionId,PrescriptionId,VersionNo,IssuedAt,Notes,Status,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (prescription_v1, prescription_id, 1, now, "Synthetic v1", "Recorded", now),
+        )
+        connection.execute(
+            "INSERT INTO PrescriptionItems(ItemId,VersionId,MedicationName,Dose,Route,Frequency,Duration,Instructions,SortOrder) VALUES(?,?,?,?,?,?,?,?,?)",
+            (prescription_item, prescription_v1, "Synthetic medicine", "Doctor-entered dose", None, None, None, None, 0),
+        )
+        connection.execute(
+            "INSERT INTO PrescriptionVersions(VersionId,PrescriptionId,VersionNo,IssuedAt,Notes,Status,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (prescription_v2, prescription_id, 2, now, "Synthetic v2", "Recorded", now),
+        )
+        connection.execute(
+            "INSERT INTO PrescriptionItems(ItemId,VersionId,MedicationName,Dose,Route,Frequency,Duration,Instructions,SortOrder) VALUES(?,?,?,?,?,?,?,?,?)",
+            ("99999999-9999-4999-8999-999999999985", prescription_v2, "Synthetic medicine", "Updated clinician entry", None, None, None, None, 0),
+        )
+        prescription_mutations = (
+            ("UPDATE Prescriptions SET Notes='Tampered' WHERE PrescriptionId=?", prescription_id),
+            ("DELETE FROM Prescriptions WHERE PrescriptionId=?", prescription_id),
+            ("UPDATE PrescriptionVersions SET Notes='Tampered' WHERE VersionId=?", prescription_v1),
+            ("DELETE FROM PrescriptionVersions WHERE VersionId=?", prescription_v1),
+            ("UPDATE PrescriptionItems SET Dose='Tampered' WHERE ItemId=?", prescription_item),
+            ("DELETE FROM PrescriptionItems WHERE ItemId=?", prescription_item),
+        )
+        for sql, key in prescription_mutations:
+            try:
+                connection.execute(sql, (key,))
+            except sqlite3.IntegrityError:
+                pass
+            else:
+                fail("Prescription history immutability trigger did not reject a mutation")
+        try:
+            connection.execute(
+                "INSERT INTO PrescriptionVersions(VersionId,PrescriptionId,VersionNo,IssuedAt,Notes,Status,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+                ("99999999-9999-4999-8999-999999999986", prescription_id, 4, now, None, "Recorded", now),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            fail("Prescription version sequence trigger accepted a skipped version")
+
         payment_id = "66666666-6666-4666-8666-666666666666"
         expense_id = "77777777-7777-4777-8777-777777777777"
         connection.execute(
@@ -238,7 +287,7 @@ def main() -> None:
     print(f"PASS: {xml_count} XAML/project XML files parsed")
     print(f"PASS: {handler_count} XAML event-handler references resolved")
     print(f"PASS: SQLite schema created ({tables} tables, {triggers} triggers)")
-    print("PASS: synthetic FK, clinical/session/assessment version immutability, template-question ownership, append-only audit, consent withdrawal retention, and finance aggregate checks")
+    print("PASS: synthetic FK, clinical/session/assessment/prescription immutability, template ownership and prescription version sequencing, append-only audit, consent withdrawal retention, and finance aggregate checks")
     print("LIMITATION: this script does not compile C#, execute WPF, or verify SQLCipher encryption/licensing.")
 
 

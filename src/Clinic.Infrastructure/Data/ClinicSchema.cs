@@ -144,6 +144,29 @@ internal static class ClinicSchema
       IssuedAt TEXT NOT NULL, VersionNo INTEGER NOT NULL, Notes TEXT NULL, Status TEXT NOT NULL,
       CreatedAt TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS PrescriptionVersions (
+      VersionId TEXT PRIMARY KEY NOT NULL,
+      PrescriptionId TEXT NOT NULL REFERENCES Prescriptions(PrescriptionId),
+      VersionNo INTEGER NOT NULL CHECK(VersionNo >= 1),
+      IssuedAt TEXT NOT NULL,
+      Notes TEXT NULL,
+      Status TEXT NOT NULL,
+      CreatedAt TEXT NOT NULL,
+      UNIQUE(PrescriptionId, VersionNo)
+    );
+    CREATE TABLE IF NOT EXISTS PrescriptionItems (
+      ItemId TEXT PRIMARY KEY NOT NULL,
+      VersionId TEXT NOT NULL REFERENCES PrescriptionVersions(VersionId),
+      MedicationName TEXT NOT NULL CHECK(length(trim(MedicationName)) > 0),
+      Dose TEXT NOT NULL CHECK(length(trim(Dose)) > 0),
+      Route TEXT NULL,
+      Frequency TEXT NULL,
+      Duration TEXT NULL,
+      Instructions TEXT NULL,
+      SortOrder INTEGER NOT NULL,
+      UNIQUE(VersionId, SortOrder)
+    );
     CREATE TABLE IF NOT EXISTS Appointments (
       AppointmentId TEXT PRIMARY KEY NOT NULL, PatientId TEXT NOT NULL REFERENCES Patients(PatientId),
       StartsAt TEXT NOT NULL, EndsAt TEXT NOT NULL CHECK(EndsAt > StartsAt), Status INTEGER NOT NULL DEFAULT 0,
@@ -247,5 +270,31 @@ internal static class ClinicSchema
     CREATE TRIGGER IF NOT EXISTS TR_AssessmentResults_NoDelete
       BEFORE DELETE ON AssessmentResults
       BEGIN SELECT RAISE(ABORT, 'Assessment responses cannot be deleted'); END;
+
+    CREATE TRIGGER IF NOT EXISTS TR_Prescriptions_NoUpdate
+      BEFORE UPDATE ON Prescriptions
+      BEGIN SELECT RAISE(ABORT, 'Prescription records cannot be edited'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Prescriptions_NoDelete
+      BEFORE DELETE ON Prescriptions
+      BEGIN SELECT RAISE(ABORT, 'Prescription records cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_PrescriptionVersions_Sequential
+      BEFORE INSERT ON PrescriptionVersions
+      WHEN NEW.VersionNo <> (
+        SELECT COALESCE(MAX(VersionNo),0)+1 FROM PrescriptionVersions
+        WHERE PrescriptionId=NEW.PrescriptionId
+      )
+      BEGIN SELECT RAISE(ABORT, 'Prescription version number must be sequential'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_PrescriptionVersions_NoUpdate
+      BEFORE UPDATE ON PrescriptionVersions
+      BEGIN SELECT RAISE(ABORT, 'Prescription versions are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_PrescriptionVersions_NoDelete
+      BEFORE DELETE ON PrescriptionVersions
+      BEGIN SELECT RAISE(ABORT, 'Prescription versions cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_PrescriptionItems_NoUpdate
+      BEFORE UPDATE ON PrescriptionItems
+      BEGIN SELECT RAISE(ABORT, 'Prescription items are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_PrescriptionItems_NoDelete
+      BEFORE DELETE ON PrescriptionItems
+      BEGIN SELECT RAISE(ABORT, 'Prescription items cannot be deleted'); END;
     """;
 }
