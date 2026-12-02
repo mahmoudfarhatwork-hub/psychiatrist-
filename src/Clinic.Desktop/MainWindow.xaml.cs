@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     private readonly SqliteSessionRepository _sessions;
     private readonly SqliteAppointmentRepository _appointments;
     private readonly BackupService _backup;
+    private readonly string _patientFilesPath;
     private readonly ObservableCollection<Patient> _patientRows = [];
     private readonly ObservableCollection<SessionListItem> _sessionRows = [];
     private readonly ObservableCollection<Appointment> _appointmentRows = [];
@@ -36,6 +37,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         _database = database;
+        _patientFilesPath = paths.PatientFilesPath;
         _patients = new SqlitePatientRepository(database);
         _sessions = new SqliteSessionRepository(database);
         _appointments = new SqliteAppointmentRepository(database);
@@ -133,7 +135,17 @@ public partial class MainWindow : Window
             ShowMessage("لا يمكن تعديل السجل السريري لملف مؤرشف.");
             return;
         }
-        var window = new ClinicalRecordWindow(patient, _database) { Owner = this };
+        var window = new ClinicalRecordWindow(patient, _database, _patientFilesPath) { Owner = this };
+        window.NativeFileDialogActivityChanged += isOpen =>
+        {
+            _nativeDialogOpen = isOpen;
+            if (!isOpen) RecordActivity();
+        };
+        window.LongOperationActivityChanged += isBusy =>
+        {
+            _longOperationActive = isBusy;
+            if (!isBusy) RecordActivity();
+        };
         ShowOwnedDialog(window);
         RefreshAll();
     }
