@@ -19,17 +19,17 @@ public static class SqlCipherNativeProvider
         {
             var path = Path.GetFullPath(nativeLibraryPath ??
                 Path.Combine(AppContext.BaseDirectory, "sqlcipher.dll"));
+            if (!File.Exists(path))
+                throw new FileNotFoundException(
+                    "The SQLCipher Community Edition native runtime is missing. The application will not use plaintext SQLite.",
+                    path);
+
             if (_initialized)
             {
                 if (!string.Equals(path, _loadedLibraryPath, StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("A different SQLCipher native library is already loaded in this process.");
                 return GetCipherVersion();
             }
-
-            if (!File.Exists(path))
-                throw new FileNotFoundException(
-                    "The SQLCipher Community Edition native runtime is missing. The application will not use plaintext SQLite.",
-                    path);
 
             _libraryAdapter = new SqlCipherLibraryAdapter(path);
             SQLitePCL.SQLite3Provider_dynamic_cdecl.Setup("sqlite3", _libraryAdapter);
