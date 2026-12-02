@@ -1,12 +1,13 @@
 # Third-party dependencies and notices
 
-This file records source-level package references. It is not a generated license report for a final binary.
+This file records source-level package references and the native SQLCipher build. It is not a complete generated license report for a final distributable.
 
-- Microsoft.Data.Sqlite.Core 10.0.15: Microsoft package. Include notices for the exact restored package and transitive dependencies.
-- SQLitePCLRaw.bundle_zetetic 2.1.11: the legacy SQLitePCLRaw batteries bundle selected by the project. It does not itself supply a valid commercial license or guarantee that the matching native SQLCipher Windows runtime is deployed.
-- Official Zetetic SQLCipher .NET packages: the current official .NET integration is offered through Commercial Edition / Enterprise licensing. No commercial license or native SQLCipher runtime is included in this repository.
-- SQLCipher Community Edition: source is available under a BSD-style license and can be used in open- or closed-source applications subject to full user-accessible copyright/license/disclaimer and dependency notices. Any Community Edition build used here must be reproducible from the official SQLCipher source and verified on Windows.
-- System.Security.Cryptography.ProtectedData 10.0.15: Microsoft package. Include its license notice and transitive dependencies.
-- SQLitePCLRaw public bundle_e_sqlcipher 2.1.11 is deprecated/unmaintained and is not the selected production strategy. Do not add it as a shortcut.
+- `Microsoft.Data.Sqlite.Core` 10.0.15: Microsoft package. Include the license notice for the exact restored package and all transitive dependencies.
+- `SQLitePCLRaw.provider.dynamic_cdecl` 2.1.11: SQLitePCLRaw dynamic native provider. It supplies the managed provider bridge; it does not ship the SQLCipher native library.
+- SQLCipher Community Edition v4.21.0 (official source commit `367f8d64f4252a7c1dd478a56ebe4b31c66b1867`): built in Windows CI from the official upstream repository. Preserve the bundled SQLCipher copyright, license, and disclaimer text.
+- OpenSSL UCRT64 native dependency: bundled with its applicable license notice; build metadata identifies package and version. Review the exact dependency inventory before every production release.
+- `System.Security.Cryptography.ProtectedData` 10.0.15: Microsoft package. Include its license notice and transitive dependencies.
 
-Before distributing the application, generate a complete dependency/native-binary license report from the exact restored packages and binaries, include the required notices in a user-accessible About/Licenses screen and distribution folder, and review redistribution rights. Never commit commercial license codes, native binaries with unknown provenance, or patient data.
+The older SQLCipher Zetetic commercial bundle is no longer selected. The deprecated public `bundle_e_sqlcipher` route is not used.
+
+Before distributing a production application, generate a complete dependency and binary license report from exact restored packages and native DLLs. Place required notices in a user-accessible About/Licenses view and in the distribution folder. Do not commit commercial license codes, unverified native binaries, or patient data.

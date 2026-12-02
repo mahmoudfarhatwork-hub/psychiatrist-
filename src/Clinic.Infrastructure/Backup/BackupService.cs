@@ -237,7 +237,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             throw new InvalidDataException("Backup manifest contains an unexpected file type or location.");
     }
 
-    private static void ValidateArchiveLimits(string backupPath)
+    internal static void ValidateArchiveLimits(string backupPath)
     {
         using var archive = ZipFile.OpenRead(backupPath);
         if (archive.Entries.Count > 10_000)

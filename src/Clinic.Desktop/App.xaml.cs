@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
+using System.Threading;
 using System.Windows;
 using Clinic.Desktop.Views;
+using Clinic.Infrastructure.Backup;
 using Clinic.Infrastructure.Data;
 using Clinic.Infrastructure.Security;
 
@@ -11,8 +13,9 @@ public partial class App : System.Windows.Application
     private SqlCipherDatabase? _database;
     private ClinicPaths? _paths;
     private SecurityBootstrap? _security;
-    private string? _sqlCipherLicense;
     private bool _sessionTransition;
+    private Mutex? _instanceMutex;
+    private bool _ownsInstanceMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -27,15 +30,28 @@ public partial class App : System.Windows.Application
 
         try
         {
-            // Microsoft.Data.Sqlite.Core requires the selected SQLitePCLRaw provider to be initialized.
-            SQLitePCL.Batteries_V2.Init();
+            // A single clinic profile must never be opened by two processes concurrently.
+            _instanceMutex = new Mutex(false, @"Local\PsychiatricClinic.SingleInstance");
+            try { _ownsInstanceMutex = _instanceMutex.WaitOne(0); }
+            catch (AbandonedMutexException) { _ownsInstanceMutex = true; }
+            if (!_ownsInstanceMutex)
+            {
+                MessageBox.Show("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية.",
+                    "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
+
+            // Load our reproducibly built SQLCipher Community Edition library before any
+            // Microsoft.Data.Sqlite connection is created. A stock SQLite DLL is rejected.
+            SqlCipherNativeProvider.Initialize();
             _paths = new ClinicPaths();
-            _sqlCipherLicense = SqlCipherLicenseStore.LoadOrImport(_paths);
             _security = new SecurityBootstrap(_paths);
             byte[] databaseKey;
             if (!_security.IsConfigured)
             {
-                var setup = new SetupWindow(_security);
+                var restoreService = new CleanInstallBackupRestoreService(_paths, _security);
+                var setup = new SetupWindow(_security, restoreService);
                 if (setup.ShowDialog() != true || setup.DatabaseKey is null) { Shutdown(); return; }
                 databaseKey = setup.DatabaseKey;
             }
@@ -62,12 +78,11 @@ public partial class App : System.Windows.Application
         if (_paths is null) throw new InvalidOperationException("Application paths are not initialized.");
         try
         {
-            if (string.IsNullOrWhiteSpace(_sqlCipherLicense)) throw new InvalidOperationException("SQLCipher license is not configured.");
-            _database = new SqlCipherDatabase(_paths.DatabasePath, databaseKey, _sqlCipherLicense);
+            _database = new SqlCipherDatabase(_paths.DatabasePath, databaseKey);
         }
         finally { CryptographicOperations.ZeroMemory(databaseKey); }
 
-        // This call intentionally fails closed if the official SQLCipher native runtime is absent.
+        // This call intentionally fails closed if the SQLCipher Community Edition native runtime is absent.
         _database.Initialize();
         var main = new MainWindow(_database, _paths);
         MainWindow = main;
@@ -111,6 +126,12 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         _database?.Dispose();
+        if (_ownsInstanceMutex)
+        {
+            try { _instanceMutex?.ReleaseMutex(); }
+            catch (ApplicationException) { }
+        }
+        _instanceMutex?.Dispose();
         base.OnExit(e);
     }
 }

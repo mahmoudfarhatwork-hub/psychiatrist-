@@ -9,22 +9,22 @@ public sealed class SqlCipherDatabase : IDisposable
     private readonly string _databasePath;
     private readonly byte[] _databaseKey;
     private bool _disposed;
-    private readonly string _sqlCipherLicense;
-    private bool _cipherRuntimeValidated;
+    private readonly string? _sqlCipherLicense;
     private static readonly object ValidationLock = new();
-    private static bool _cipherLicensedForProcess;
+    private static bool _cipherRuntimeValidated;
 
     public string DatabasePath => _databasePath;
 
-    public SqlCipherDatabase(string databasePath, byte[] databaseKey, string sqlCipherLicense)
+    public SqlCipherDatabase(string databasePath, byte[] databaseKey, string? sqlCipherLicense = null)
     {
         if (databaseKey is null || databaseKey.Length != 32)
             throw new ArgumentException("A 256-bit database key is required.", nameof(databaseKey));
-        if (string.IsNullOrWhiteSpace(sqlCipherLicense) || sqlCipherLicense.Length > 4096 || sqlCipherLicense.Any(char.IsControl))
-            throw new ArgumentException("A valid SQLCipher commercial license is required.", nameof(sqlCipherLicense));
+        if (sqlCipherLicense is not null &&
+            (sqlCipherLicense.Length > 4096 || sqlCipherLicense.Any(char.IsControl)))
+            throw new ArgumentException("The optional SQLCipher commercial license value is invalid.", nameof(sqlCipherLicense));
         _databasePath = Path.GetFullPath(databasePath);
         _databaseKey = databaseKey.ToArray();
-        _sqlCipherLicense = sqlCipherLicense.Trim();
+        _sqlCipherLicense = string.IsNullOrWhiteSpace(sqlCipherLicense) ? null : sqlCipherLicense.Trim();
         Directory.CreateDirectory(Path.GetDirectoryName(_databasePath)!);
     }
 
@@ -67,30 +67,31 @@ public sealed class SqlCipherDatabase : IDisposable
         if (_cipherRuntimeValidated) return;
         lock (ValidationLock)
         {
-            if (!_cipherLicensedForProcess)
+            if (_cipherRuntimeValidated) return;
+
+            using var probe = new SqliteConnection("Data Source=:memory:;Mode=Memory;Cache=Private;Pooling=False");
+            probe.Open();
+            if (!string.IsNullOrWhiteSpace(_sqlCipherLicense))
             {
-                // Zetetic requires cipher_license to be applied once, early in the process lifecycle.
-                using var probe = new SqliteConnection("Data Source=:memory:;Mode=Memory;Cache=Private;Pooling=False");
-                probe.Open();
-                using (var license = probe.CreateCommand())
-                {
-                    license.CommandText = $"PRAGMA cipher_license = '{_sqlCipherLicense.Replace("'", "''", StringComparison.Ordinal)}';";
-                    license.ExecuteNonQuery();
-                }
-                // Force a real in-memory encryption operation: cipher_version alone does not prove that
-                // a supplied commercial license is accepted by the runtime.
-                using (var cryptoProbe = probe.CreateCommand())
-                {
-                    cryptoProbe.CommandText = "PRAGMA key = 'PsychiatricClinic-License-Probe-v1'; CREATE TABLE _license_probe (Id INTEGER PRIMARY KEY);";
-                    cryptoProbe.ExecuteNonQuery();
-                }
-                using var command = probe.CreateCommand();
-                command.CommandText = "PRAGMA cipher_version;";
-                var cipherVersion = Convert.ToString(command.ExecuteScalar());
-                if (string.IsNullOrWhiteSpace(cipherVersion))
-                    throw new InvalidOperationException("SQLCipher native runtime is unavailable. No file database has been opened or created.");
-                _cipherLicensedForProcess = true;
+                // Optional for a vendor Commercial/Enterprise runtime. Community Edition builds
+                // omit this pragma and are validated by the mandatory SQLCipher crypto probe below.
+                using var license = probe.CreateCommand();
+                license.CommandText = $"PRAGMA cipher_license = '{_sqlCipherLicense.Replace("'", "''", StringComparison.Ordinal)}';";
+                license.ExecuteNonQuery();
             }
+
+            // Force an actual keyed write, then require SQLCipher's own version pragma. A stock
+            // SQLite library, even if it silently ignores unknown pragmas, cannot pass this gate.
+            using (var cryptoProbe = probe.CreateCommand())
+            {
+                cryptoProbe.CommandText = "PRAGMA key = 'PsychiatricClinic-Runtime-Probe-v1'; CREATE TABLE _cipher_probe (Id INTEGER PRIMARY KEY); INSERT INTO _cipher_probe(Id) VALUES(1);";
+                cryptoProbe.ExecuteNonQuery();
+            }
+            using var command = probe.CreateCommand();
+            command.CommandText = "PRAGMA cipher_version;";
+            var cipherVersion = Convert.ToString(command.ExecuteScalar());
+            if (string.IsNullOrWhiteSpace(cipherVersion))
+                throw new InvalidOperationException("SQLCipher native runtime is unavailable. No file database has been opened or created.");
             _cipherRuntimeValidated = true;
         }
     }

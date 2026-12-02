@@ -10,7 +10,7 @@ namespace Clinic.Infrastructure.Security;
 /// the database key is protected by Windows DPAPI and separately wrapped by a one-time recovery code.
 /// This class does not initialize SQLCipher; the database layer remains fail-closed.
 /// </summary>
-public sealed class SecurityBootstrap
+public sealed partial class SecurityBootstrap
 {
     private const int StateVersion = 1;
     private const int PasswordIterations = 600_000;
@@ -352,6 +352,7 @@ public sealed class SecurityBootstrap
                 File.GetAttributes(_paths.SecurityStatePath) | FileAttributes.Hidden);
         }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private void SyncRecoveryEnvelopeMirror(SecurityStateDocument state)

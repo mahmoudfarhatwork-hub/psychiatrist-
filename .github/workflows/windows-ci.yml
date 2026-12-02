@@ -22,6 +22,25 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            curl
+            tcl
+            perl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-autotools
+
+      - name: Build pinned SQLCipher Community Edition
+        shell: msys2 {0}
+        run: bash Native/SQLCipher/Community/build-msys2.sh
+
       - name: Install Python for source/schema validation
         uses: actions/setup-python@v5
         with:
@@ -46,6 +65,32 @@ jobs:
 
       - name: Run automated tests
         run: dotnet test PsychiatricClinic.sln --configuration Release --no-build --logger "trx;LogFileName=clinic-tests.trx"
+
+      - name: Publish self-contained Windows x64 preview
+        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false --output publish/windows-x64
+
+      - name: Verify distributable files and create ZIP
+        shell: pwsh
+        run: |
+          $publish = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64"
+          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
+          foreach ($file in $required) {
+            $fullPath = Join-Path $publish $file
+            if (-not (Test-Path $fullPath)) { throw "Required distributable file is missing: $file" }
+          }
+          if ((Get-Item (Join-Path $publish "PsychiatricClinic.exe")).Length -lt 100000) {
+            throw "Published application executable is unexpectedly small."
+          }
+          Compress-Archive -Path (Join-Path $publish "*") -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "PsychiatricClinic-Windows-x64-preview.zip") -CompressionLevel Optimal
+
+      - name: Upload Windows x64 preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsychiatricClinic-Windows-x64-preview
+          path: |
+            publish/windows-x64/**
+            PsychiatricClinic-Windows-x64-preview.zip
+          if-no-files-found: error
 
       - name: Upload test results
         if: always()

@@ -12,6 +12,7 @@
       <TextBlock Text="تأكيد كلمة المرور" Margin="4,8,4,0"/>
       <PasswordBox x:Name="ConfirmInput" Padding="10" Margin="4"/>
       <Button x:Name="CreateButton" Content="إنشاء الحماية المحلية" Click="Create_Click" HorizontalAlignment="Right" Margin="4,16"/>
+      <Button Content="استعادة نسخة احتياطية من جهاز آخر" Click="RestoreBackup_Click" HorizontalAlignment="Right" Margin="4,4" Padding="12,7"/>
       <TextBlock x:Name="ErrorText" Foreground="#B42318" TextWrapping="Wrap" Margin="4"/>
     </StackPanel>
     <StackPanel Grid.Row="1" x:Name="RecoveryPanel" Visibility="Collapsed">

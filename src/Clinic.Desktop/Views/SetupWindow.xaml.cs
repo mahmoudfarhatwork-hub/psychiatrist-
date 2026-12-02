@@ -1,5 +1,6 @@
 using System.Windows;
 using Clinic.Infrastructure.Security;
+using Clinic.Infrastructure.Backup;
 
 namespace Clinic.Desktop.Views;
 
@@ -8,12 +9,14 @@ public partial class SetupWindow : Window
     private readonly SecurityBootstrap _security;
     private PendingSecurityChange? _pending;
     private string? _recoveryCode;
+    private readonly CleanInstallBackupRestoreService? _restoreService;
     public byte[]? DatabaseKey { get; private set; }
 
-    public SetupWindow(SecurityBootstrap security)
+    public SetupWindow(SecurityBootstrap security, CleanInstallBackupRestoreService? restoreService = null)
     {
         InitializeComponent();
         _security = security;
+        _restoreService = restoreService;
         Closed += (_, _) => { _pending?.Dispose(); _pending = null; };
     }
 
@@ -35,6 +38,26 @@ public partial class SetupWindow : Window
             RecoveryPanel.Visibility = Visibility.Visible;
         }
         catch (Exception ex) { ErrorText.Text = ex.Message; }
+    }
+
+    private void RestoreBackup_Click(object sender, RoutedEventArgs e)
+    {
+        if (_restoreService is null)
+        {
+            MessageBox.Show(
+                "استعادة النسخة على جهاز جديد تحتاج إلى ترخيص ومكتبات SQLCipher الرسمية أولًا.",
+                "متطلبات الاستعادة",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        var restoreWindow = new CleanInstallRestoreWindow(_restoreService) { Owner = this };
+        if (restoreWindow.ShowDialog() == true && restoreWindow.DatabaseKey is not null)
+        {
+            DatabaseKey = restoreWindow.DatabaseKey;
+            DialogResult = true;
+        }
     }
 
     private void ConfirmRecovery_Click(object sender, RoutedEventArgs e)
