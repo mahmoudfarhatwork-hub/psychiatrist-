@@ -183,9 +183,10 @@ public sealed class CleanInstallBackupRestoreService
             // matching database/files in place rather than leaving a valid state without its data.
             if (!_security.IsConfigured)
             {
-                if (databaseMoved) TryDeleteFile(_paths.DatabasePath);
+                if (databaseMoved && File.Exists(_paths.DatabasePath))
+                    File.Move(_paths.DatabasePath, pending.StagedDatabase);
                 if (Directory.Exists(_paths.PatientFilesPath) && attachmentsMoved)
-                    TryDeleteDirectory(_paths.PatientFilesPath);
+                    Directory.Move(_paths.PatientFilesPath, pending.StagedAttachments);
                 if (attachmentsMoved && Directory.Exists(emptyAttachmentsBackup))
                     Directory.Move(emptyAttachmentsBackup, _paths.PatientFilesPath);
             }
@@ -267,7 +268,8 @@ public sealed class PendingCleanInstallRestore : IDisposable
 
     internal void MarkCommitted()
     {
-        EnsurePending();
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_committed) throw new InvalidOperationException("This restore has already been committed.");
         _committed = true;
     }
 
