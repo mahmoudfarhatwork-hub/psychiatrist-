@@ -50,17 +50,19 @@ public sealed class InfrastructureTests
     }
 
     [Fact]
-    public void RecoveryRotatesPasswordAndInvalidatesOldRecoveryCode()
+    public void RecoveryRotatesPasswordButPreservesDatabaseKeyAndInvalidatesOldCode()
     {
         var root = Path.Combine(Path.GetTempPath(), "ClinicTests", Guid.NewGuid().ToString("N"));
         var paths = new ClinicPaths(root);
         var security = new SecurityBootstrap(paths);
+        byte[]? originalDatabaseKey = null;
         try
         {
             string oldRecoveryCode;
             using (var firstRun = security.PrepareFirstRun("Clinic-Test-Password-2026"))
             {
                 oldRecoveryCode = firstRun.Result.RecoveryCode;
+                originalDatabaseKey = firstRun.Result.DatabaseKey.ToArray();
                 security.CommitFirstRun(firstRun);
             }
 
@@ -69,16 +71,45 @@ public sealed class InfrastructureTests
             security.CommitRecoveryReset(reset);
 
             var unlocked = security.VerifyAndUnlock("New-Clinic-Password-2026");
-            CryptographicOperations.ZeroMemory(unlocked);
+            try { Assert.Equal(originalDatabaseKey, unlocked); }
+            finally { CryptographicOperations.ZeroMemory(unlocked); }
+
             Assert.Throws<UnauthorizedAccessException>(() => security.VerifyAndUnlock("Clinic-Test-Password-2026"));
             Assert.Throws<UnauthorizedAccessException>(() =>
             {
                 using var invalid = security.PrepareRecoveryAndResetPassword(oldRecoveryCode, "Another-Clinic-Password-2026");
             });
+            Assert.Throws<UnauthorizedAccessException>(() =>
+            {
+                using var invalid = security.PrepareRecoveryAndResetPassword(new string('A', 4096), "Another-Clinic-Password-2026");
+            });
             Assert.NotEqual(oldRecoveryCode, newRecoveryCode);
+            Assert.Throws<InvalidOperationException>(() => security.PrepareFirstRun("Another-Clinic-Password-2026"));
         }
         finally
         {
+            if (originalDatabaseKey is not null) CryptographicOperations.ZeroMemory(originalDatabaseKey);
+            try { Directory.Delete(root, true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void DisposingPendingSetupClearsItsDatabaseKeyBuffer()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClinicTests", Guid.NewGuid().ToString("N"));
+        var security = new SecurityBootstrap(new ClinicPaths(root));
+        byte[]? exposedKey = null;
+        try
+        {
+            var pending = security.PrepareFirstRun("Clinic-Test-Password-2026");
+            exposedKey = pending.Result.DatabaseKey;
+            Assert.Contains(exposedKey, value => value != 0);
+            pending.Dispose();
+            Assert.All(exposedKey, value => Assert.Equal((byte)0, value));
+        }
+        finally
+        {
+            if (exposedKey is not null) CryptographicOperations.ZeroMemory(exposedKey);
             try { Directory.Delete(root, true); } catch (IOException) { }
         }
     }
