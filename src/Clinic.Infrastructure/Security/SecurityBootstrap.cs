@@ -87,6 +87,9 @@ public sealed class SecurityBootstrap
         ArgumentNullException.ThrowIfNull(password);
         var state = LoadState();
         var normalized = password.Normalize(NormalizationForm.FormKC);
+        // Bound attacker-controlled input before the deliberately expensive PBKDF2 operation.
+        if (normalized.Length > 1024 || normalized.Any(char.IsControl))
+            throw new UnauthorizedAccessException("كلمة المرور غير صحيحة.");
         var salt = DecodeFixedLength(state.PasswordSalt, SaltBytes, "password salt");
         var expected = DecodeFixedLength(state.PasswordVerifier, KeyBytes, "password verifier");
         var actual = Rfc2898DeriveBytes.Pbkdf2(normalized, salt, PasswordIterations,
@@ -161,7 +164,15 @@ public sealed class SecurityBootstrap
         var protectedKey = ProtectedData.Protect(databaseKey, DatabaseKeyEntropy, DataProtectionScope.CurrentUser);
         try
         {
-            recoveryCode = Convert.ToHexString(RandomNumberGenerator.GetBytes(KeyBytes));
+            var recoveryCodeBytes = RandomNumberGenerator.GetBytes(KeyBytes);
+            try
+            {
+                recoveryCode = Convert.ToHexString(recoveryCodeBytes);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(recoveryCodeBytes);
+            }
             return new SecurityStateDocument
             {
                 Version = StateVersion,
@@ -260,7 +271,7 @@ public sealed class SecurityBootstrap
 
     private static string NormalizeRecoveryCode(string recoveryCode)
     {
-        if (string.IsNullOrWhiteSpace(recoveryCode))
+        if (string.IsNullOrWhiteSpace(recoveryCode) || recoveryCode.Length > 96)
             throw new UnauthorizedAccessException("مفتاح الاستعادة غير صحيح.");
         var normalized = recoveryCode.Trim().Replace("-", string.Empty, StringComparison.Ordinal).ToUpperInvariant();
         if (normalized.Length != 64 || normalized.Any(c => !Uri.IsHexDigit(c)))
@@ -290,10 +301,33 @@ public sealed class SecurityBootstrap
             state.RecoveryEnvelope is null || state.RecoveryEnvelope.Version != 1 ||
             state.RecoveryEnvelope.Iterations != RecoveryIterations)
             throw new InvalidDataException("Unsupported or incomplete local security state.");
-        _ = DecodeFixedLength(state.PasswordSalt, SaltBytes, "password salt");
-        _ = DecodeFixedLength(state.PasswordVerifier, KeyBytes, "password verifier");
-        _ = DecodeBounded(state.ProtectedDatabaseKey, KeyBytes, 16 * 1024, "protected database key");
+        // Validate encodings and lengths, then clear all temporary decoded byte arrays.
+        var salt = DecodeFixedLength(state.PasswordSalt, SaltBytes, "password salt");
+        var verifier = DecodeFixedLength(state.PasswordVerifier, KeyBytes, "password verifier");
+        var protectedKey = DecodeBounded(state.ProtectedDatabaseKey, KeyBytes, 16 * 1024, "protected database key");
+        try
+        {
+            ValidateRecoveryEnvelope(state.RecoveryEnvelope);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(salt);
+            CryptographicOperations.ZeroMemory(verifier);
+            CryptographicOperations.ZeroMemory(protectedKey);
+        }
         return state;
+    }
+
+    private static void ValidateRecoveryEnvelope(RecoveryEnvelopeDocument envelope)
+    {
+        var salt = DecodeFixedLength(envelope.Salt, SaltBytes, "recovery salt");
+        var nonce = DecodeFixedLength(envelope.Nonce, NonceBytes, "recovery nonce");
+        var tag = DecodeFixedLength(envelope.Tag, TagBytes, "recovery tag");
+        var ciphertext = DecodeFixedLength(envelope.Ciphertext, KeyBytes, "recovery ciphertext");
+        CryptographicOperations.ZeroMemory(salt);
+        CryptographicOperations.ZeroMemory(nonce);
+        CryptographicOperations.ZeroMemory(tag);
+        CryptographicOperations.ZeroMemory(ciphertext);
     }
 
     private void WriteState(SecurityStateDocument state)
