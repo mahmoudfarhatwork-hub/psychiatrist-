@@ -1,0 +1,15 @@
+**/bin/
+**/obj/
+.vs/
+.idea/
+artifacts/
+TestResults/
+*.user
+*.suo
+*.db
+*.db-wal
+*.db-shm
+*.pcbackup
+*.pcatt
+Security/
+Native/SQLCipher/*.dll

@@ -1,0 +1,44 @@
+using System.Windows;
+using Clinic.Domain.Models;
+
+namespace Clinic.Desktop.Views;
+
+public partial class PatientEditorWindow : Window
+{
+    public PatientDraft? Draft { get; private set; }
+
+    public PatientEditorWindow(Patient? patient = null)
+    {
+        InitializeComponent();
+        SexInput.SelectedIndex = 0;
+        if (patient is null) return;
+        HeaderText.Text = "تعديل بيانات المريض";
+        FullNameInput.Text = patient.FullName;
+        DateOfBirthInput.SelectedDate = patient.DateOfBirth?.ToDateTime(TimeOnly.MinValue);
+        PhoneInput.Text = patient.Phone;
+        AddressInput.Text = patient.Address;
+        EmergencyInput.Text = patient.EmergencyContact;
+        ContactInput.Text = patient.PreferredContact;
+        for (var i = 0; i < SexInput.Items.Count; i++)
+            if ((SexInput.Items[i] as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == patient.Sex)
+                SexInput.SelectedIndex = i;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(FullNameInput.Text))
+        {
+            MessageBox.Show("اسم المريض مطلوب.", "بيانات ناقصة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            FullNameInput.Focus(); return;
+        }
+        var selectedSex = SexInput.SelectedItem as System.Windows.Controls.ComboBoxItem;
+        Draft = new PatientDraft(FullNameInput.Text.Trim(),
+            DateOfBirthInput.SelectedDate is { } dob ? DateOnly.FromDateTime(dob) : null,
+            selectedSex?.Tag?.ToString(), NullIfEmpty(PhoneInput.Text), NullIfEmpty(AddressInput.Text),
+            NullIfEmpty(ContactInput.Text), NullIfEmpty(EmergencyInput.Text));
+        DialogResult = true;
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e) => DialogResult = false;
+    private static string? NullIfEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+}

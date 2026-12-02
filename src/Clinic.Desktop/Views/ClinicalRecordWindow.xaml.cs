@@ -1,0 +1,235 @@
+using System.Windows;
+using System.Windows.Controls;
+using Clinic.Domain.Models;
+using Clinic.Infrastructure.Data;
+
+namespace Clinic.Desktop.Views;
+
+public partial class ClinicalRecordWindow : Window
+{
+    private readonly Patient _patient;
+    private readonly SqliteClinicalRecordRepository _repository;
+    private readonly SqliteTreatmentPlanRepository _plans;
+    private readonly SqliteConsentRepository _consents;
+
+    public ClinicalRecordWindow(Patient patient, SqlCipherDatabase database)
+    {
+        InitializeComponent();
+        _patient = patient;
+        _repository = new SqliteClinicalRecordRepository(database);
+        _plans = new SqliteTreatmentPlanRepository(database);
+        _consents = new SqliteConsentRepository(database);
+        PatientHeader.Text = $"{patient.FullName}  •  {patient.FileNumber}";
+        DiagnosisStatusInput.SelectedIndex = 0;
+        LoadAll();
+    }
+
+    private void LoadAll()
+    {
+        var history = _repository.GetCurrentHistory(_patient.PatientId);
+        if (history is null)
+        {
+            HistoryVersionText.Text = "لا يوجد تاريخ سريري مسجل بعد. أول حفظ سيُنشئ الإصدار 1.";
+        }
+        else
+        {
+            ChiefComplaintInput.Text = history.ChiefComplaint;
+            PsychiatricHistoryInput.Text = history.PsychiatricHistory;
+            SymptomCourseInput.Text = history.SymptomCourse;
+            FamilySocialInput.Text = history.FamilySocialHistory;
+            MedicalSummaryInput.Text = history.MedicalSummary;
+            SurgeriesInput.Text = history.Surgeries;
+            ChronicConditionsInput.Text = history.ChronicConditions;
+            AllergiesInput.Text = history.Allergies;
+            CurrentMedicationsInput.Text = history.CurrentMedications;
+            PreviousMedicationsInput.Text = history.PreviousMedications;
+            HistoryVersionText.Text = $"الإصدار الحالي: {history.VersionNo} — {history.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. أي حفظ سينشئ إصدارًا جديدًا.";
+        }
+        DiagnosesGrid.ItemsSource = _repository.ListDiagnoses(_patient.PatientId);
+        MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
+        PlansGrid.ItemsSource = _plans.ListPlans(_patient.PatientId);
+        ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
+    }
+
+    private void ViewHistoryVersions_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var versions = _repository.ListHistoryVersions(_patient.PatientId);
+            if (versions.Count == 0)
+            {
+                MessageBox.Show("لا توجد إصدارات سابقة للتاريخ الطبي والنفسي.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            var viewer = new ClinicalHistoryVersionsWindow(_patient.FullName, _patient.FileNumber, versions) { Owner = this };
+            viewer.ShowDialog();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void SaveHistory_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var version = _repository.SaveHistoryVersion(_patient.PatientId, new PatientClinicalHistoryDraft(
+                Clean(ChiefComplaintInput.Text), Clean(PsychiatricHistoryInput.Text), Clean(SymptomCourseInput.Text),
+                Clean(FamilySocialInput.Text), Clean(MedicalSummaryInput.Text), Clean(SurgeriesInput.Text),
+                Clean(ChronicConditionsInput.Text), Clean(AllergiesInput.Text), Clean(CurrentMedicationsInput.Text),
+                Clean(PreviousMedicationsInput.Text)));
+            HistoryVersionText.Text = $"تم حفظ الإصدار {version}. السجل السابق ما زال محفوظًا.";
+            MessageBox.Show("تم حفظ إصدار جديد من التاريخ الطبي والنفسي.", "تم الحفظ", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void PlansGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (PlansGrid.SelectedItem is not TreatmentPlan selected)
+        {
+            GoalsGrid.ItemsSource = null;
+            return;
+        }
+        GoalsGrid.ItemsSource = _plans.ListGoals(selected.PlanId);
+    }
+
+    private void CreatePlan_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(PlanDescriptionInput.Text))
+        {
+            MessageBox.Show("أدخل وصف الخطة العلاجية.", "بيانات ناقصة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        try
+        {
+            var status = (PlanStatusInput.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Active";
+            var started = DateOnly.FromDateTime(PlanStartedInput.SelectedDate ?? DateTime.Today);
+            var review = PlanReviewInput.SelectedDate is { } reviewDate ? DateOnly.FromDateTime(reviewDate) : null;
+            _plans.CreatePlan(_patient.PatientId, new TreatmentPlanDraft(PlanDescriptionInput.Text, status, started, review));
+            PlanDescriptionInput.Clear();
+            PlanStartedInput.SelectedDate = DateTime.Today;
+            PlanReviewInput.SelectedDate = null;
+            PlansGrid.ItemsSource = _plans.ListPlans(_patient.PatientId);
+            PlanStatusText.Text = "تم إنشاء الخطة العلاجية.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void AddGoal_Click(object sender, RoutedEventArgs e)
+    {
+        if (PlansGrid.SelectedItem is not TreatmentPlan plan)
+        {
+            MessageBox.Show("اختر خطة علاجية أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            _plans.AddGoal(plan.PlanId, GoalTextInput.Text);
+            GoalTextInput.Clear();
+            GoalsGrid.ItemsSource = _plans.ListGoals(plan.PlanId);
+            PlanStatusText.Text = "تمت إضافة الهدف للخطة.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void UpdateGoal_Click(object sender, RoutedEventArgs e)
+    {
+        if (GoalsGrid.SelectedItem is not TreatmentGoal goal)
+        {
+            MessageBox.Show("اختر هدفًا من الجدول أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        try
+        {
+            var status = (GoalStatusInput.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "InProgress";
+            _plans.UpdateGoal(goal.GoalId, status, Clean(GoalReviewNotesInput.Text));
+            if (PlansGrid.SelectedItem is TreatmentPlan plan) GoalsGrid.ItemsSource = _plans.ListGoals(plan.PlanId);
+            PlanStatusText.Text = "تم تحديث متابعة الهدف.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void AddConsent_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var method = (ConsentMethodInput.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            _consents.Add(_patient.PatientId, new PatientConsentDraft(
+                ConsentTypeInput.Text, ConsentVersionInput.Text, method, Clean(ConsentNotesInput.Text)));
+            ConsentTypeInput.Clear();
+            ConsentNotesInput.Clear();
+            ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
+            ConsentStatusText.Text = "تم تسجيل الموافقة مع الاحتفاظ بنوع النموذج وإصداره وتاريخ التسجيل.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void WithdrawConsent_Click(object sender, RoutedEventArgs e)
+    {
+        if (ConsentsGrid.SelectedItem is not PatientConsent selected)
+        {
+            MessageBox.Show("اختر موافقة من السجل أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (selected.IsWithdrawn)
+        {
+            MessageBox.Show("تم سحب هذه الموافقة بالفعل.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show("سيتم تسجيل سحب الموافقة مع الاحتفاظ بسجلها. هل تريد المتابعة؟", "تأكيد", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            _consents.Withdraw(selected.ConsentId, Clean(ConsentNotesInput.Text));
+            ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
+            ConsentStatusText.Text = "تم تسجيل سحب الموافقة. لم يتم حذف السجل الأصلي.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void AddDiagnosis_Click(object sender, RoutedEventArgs e)
+    {
+        var status = (DiagnosisStatusInput.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Active";
+        try
+        {
+            _repository.AddDiagnosis(_patient.PatientId, new PatientDiagnosisDraft(
+                DiagnosisDescriptionInput.Text, Clean(DiagnosisCodeInput.Text), status, Clean(DiagnosisNotesInput.Text)));
+            DiagnosisDescriptionInput.Clear(); DiagnosisCodeInput.Clear(); DiagnosisNotesInput.Clear();
+            DiagnosesGrid.ItemsSource = _repository.ListDiagnoses(_patient.PatientId);
+            DiagnosisStatusText.Text = "تم تسجيل التشخيص.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void AddMedication_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            _repository.AddMedication(_patient.PatientId, new PatientMedicationDraft(
+                MedicationNameInput.Text, Clean(MedicationDoseInput.Text), Clean(MedicationInstructionsInput.Text),
+                MedicationStartInput.SelectedDate is { } date ? DateOnly.FromDateTime(date) : null));
+            MedicationNameInput.Clear(); MedicationDoseInput.Clear(); MedicationInstructionsInput.Clear(); MedicationStartInput.SelectedDate = null;
+            MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
+            MedicationStatusText.Text = "تمت إضافة سجل الدواء. أدخل البيانات كما قررها الطبيب.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void DiscontinueMedication_Click(object sender, RoutedEventArgs e)
+    {
+        if (MedicationsGrid.SelectedItem is not PatientMedication selected)
+        {
+            MessageBox.Show("حدد سجل دواء أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show("سيتم تسجيل الدواء كموقوف مع الاحتفاظ بسجله. هل تريد المتابعة؟", "تأكيد", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try
+        {
+            _repository.DiscontinueMedication(selected.MedicationId);
+            MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
+            MedicationStatusText.Text = "تم تسجيل إيقاف الدواء.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private static void ShowError(Exception ex) => MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+}

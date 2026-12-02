@@ -1,0 +1,30 @@
+<Window x:Class="Clinic.Desktop.Views.SessionEditorWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="جلسة سريرية جديدة" Height="850" Width="900" WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F5F8F7">
+  <Grid Margin="20">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel>
+      <TextBlock Text="جلسة سريرية جديدة" FontSize="23" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock x:Name="PatientNameText" Foreground="#60716D" Margin="0,5,0,10"/>
+      <WrapPanel>
+        <StackPanel Width="180"><TextBlock Text="التاريخ" Margin="4"/><DatePicker x:Name="SessionDate"/></StackPanel>
+        <StackPanel Width="140"><TextBlock Text="الوقت (HH:mm)" Margin="4"/><TextBox x:Name="SessionTime" Text="09:00"/></StackPanel>
+        <StackPanel Width="130"><TextBlock Text="المدة بالدقائق" Margin="4"/><TextBox x:Name="DurationInput" Text="50"/></StackPanel>
+        <StackPanel Width="200"><TextBlock Text="نوع الجلسة" Margin="4"/><ComboBox x:Name="SessionType"><ComboBoxItem Content="جلسة متابعة"/><ComboBoxItem Content="جلسة أولى"/><ComboBoxItem Content="جلسة تقييم"/><ComboBoxItem Content="أخرى"/></ComboBox></StackPanel>
+      </WrapPanel>
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+        <TextBlock Text="شكوى المريض / الملاحظات الذاتية" Margin="4,10,4,0"/><TextBox x:Name="SubjectiveInput" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="التقييم السريري للطبيب" Margin="4,8,4,0"/><TextBox x:Name="AssessmentInput" MinHeight="70" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="التطور منذ الجلسة السابقة" Margin="4,8,4,0"/><TextBox x:Name="ProgressInput" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="الأهداف العلاجية" Margin="4,8,4,0"/><TextBox x:Name="GoalsInput" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="الخطة" Margin="4,8,4,0"/><TextBox x:Name="PlanInput" MinHeight="75" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+        <TextBlock Text="المتابعة المقبلة" Margin="4,8,4,0"/><TextBox x:Name="FollowUpInput" MinHeight="60" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+      </StackPanel>
+    </ScrollViewer>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" FlowDirection="LeftToRight">
+      <Button Content="حفظ مسودة الجلسة" Click="Save_Click" Width="170"/>
+      <Button Content="إلغاء" Click="Cancel_Click" Background="#65736F" Width="110"/>
+    </StackPanel>
+  </Grid>
+</Window>
