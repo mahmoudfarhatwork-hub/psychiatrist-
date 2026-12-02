@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Threading;
 using System.Windows;
 using Clinic.Desktop.Views;
 using Clinic.Infrastructure.Backup;
@@ -13,6 +14,8 @@ public partial class App : System.Windows.Application
     private ClinicPaths? _paths;
     private SecurityBootstrap? _security;
     private bool _sessionTransition;
+    private Mutex? _instanceMutex;
+    private bool _ownsInstanceMutex;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -27,6 +30,18 @@ public partial class App : System.Windows.Application
 
         try
         {
+            // A single clinic profile must never be opened by two processes concurrently.
+            _instanceMutex = new Mutex(false, @"Local\\PsychiatricClinic.SingleInstance");
+            try { _ownsInstanceMutex = _instanceMutex.WaitOne(0); }
+            catch (AbandonedMutexException) { _ownsInstanceMutex = true; }
+            if (!_ownsInstanceMutex)
+            {
+                MessageBox.Show("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية.",
+                    "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Information);
+                Shutdown();
+                return;
+            }
+
             // Load our reproducibly built SQLCipher Community Edition library before any
             // Microsoft.Data.Sqlite connection is created. A stock SQLite DLL is rejected.
             SqlCipherNativeProvider.Initialize();
@@ -67,7 +82,7 @@ public partial class App : System.Windows.Application
         }
         finally { CryptographicOperations.ZeroMemory(databaseKey); }
 
-        // This call intentionally fails closed if the official SQLCipher native runtime is absent.
+        // This call intentionally fails closed if the SQLCipher Community Edition native runtime is absent.
         _database.Initialize();
         var main = new MainWindow(_database, _paths);
         MainWindow = main;
@@ -111,6 +126,12 @@ public partial class App : System.Windows.Application
     protected override void OnExit(ExitEventArgs e)
     {
         _database?.Dispose();
+        if (_ownsInstanceMutex)
+        {
+            try { _instanceMutex?.ReleaseMutex(); }
+            catch (ApplicationException) { }
+        }
+        _instanceMutex?.Dispose();
         base.OnExit(e);
     }
 }
