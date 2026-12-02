@@ -1,1 +1,1 @@
-All seven source bundle segments have been uploaded. GitHub Actions must verify and extract the archive before the pull request is opened.
+Twelve transport segments are uploaded. Verify the combined archive, extract the application source, validate required files, remove transport artifacts, and commit the source to this feature branch.
