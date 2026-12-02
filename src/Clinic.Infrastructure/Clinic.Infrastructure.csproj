@@ -6,5 +6,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.15" />
     <PackageReference Include="SQLitePCLRaw.provider.dynamic_cdecl" Version="2.1.11" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <Content Include="..\..\Native\SQLCipher\Community\win-x64\**\*"
+             Link="Native\SQLCipher\Community\win-x64\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             Condition="Exists('..\..\Native\SQLCipher\Community\win-x64\sqlcipher.dll')" />
   </ItemGroup>
 </Project>
