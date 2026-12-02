@@ -59,7 +59,7 @@ public partial class ClinicalRecordWindow : Window
         MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
         PlansGrid.ItemsSource = _plans.ListPlans(_patient.PatientId);
         ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
-        AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
+        RefreshAttachmentLists();
     }
 
     private void ViewHistoryVersions_Click(object sender, RoutedEventArgs e)
@@ -164,10 +164,14 @@ public partial class ClinicalRecordWindow : Window
         try
         {
             var method = (ConsentMethodInput.SelectedItem as ComboBoxItem)?.Tag?.ToString();
+            var evidenceId = ConsentEvidenceAttachmentInput.SelectedValue is Guid selectedEvidence
+                ? selectedEvidence
+                : (Guid?)null;
             _consents.Add(_patient.PatientId, new PatientConsentDraft(
-                ConsentTypeInput.Text, ConsentVersionInput.Text, method, Clean(ConsentNotesInput.Text)));
+                ConsentTypeInput.Text, ConsentVersionInput.Text, method, Clean(ConsentNotesInput.Text), evidenceId));
             ConsentTypeInput.Clear();
             ConsentNotesInput.Clear();
+            ConsentEvidenceAttachmentInput.SelectedIndex = -1;
             ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
             ConsentStatusText.Text = "تم تسجيل الموافقة مع الاحتفاظ بنوع النموذج وإصداره وتاريخ التسجيل.";
         }
@@ -441,7 +445,7 @@ public partial class ClinicalRecordWindow : Window
             await using var source = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
                 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var saved = await _attachments.AddForPatientAsync(_patient.PatientId, file.Name, source);
-            AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
+            RefreshAttachmentLists();
             AttachmentStatusText.Text = $"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).";
         }
         catch (Exception ex)
@@ -460,10 +464,92 @@ public partial class ClinicalRecordWindow : Window
     {
         try
         {
-            AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
+            RefreshAttachmentLists();
             AttachmentStatusText.Text = "تم تحديث قائمة المرفقات.";
         }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void RefreshAttachmentLists()
+    {
+        var attachments = _attachments.ListForPatient(_patient.PatientId);
+        AttachmentsGrid.ItemsSource = attachments;
+        ConsentEvidenceAttachmentInput.ItemsSource = attachments
+            .Where(item => item.MediaType is "application/pdf" or "image/png" or "image/jpeg")
+            .ToList();
+        ConsentEvidenceAttachmentInput.SelectedIndex = -1;
+    }
+
+    private async void PreviewAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        if (AttachmentsGrid.SelectedItem is not PatientAttachment selected)
+        {
+            MessageBox.Show("اختر مرفقًا من القائمة أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (selected.MediaType is not ("image/png" or "image/jpeg"))
+        {
+            MessageBox.Show(
+                "المعاينة الداخلية متاحة حاليًا لصور PNG وJPG فقط. ملف PDF أو WEBP سيظل مشفرًا داخل النظام ولن يتم فتحه في برنامج خارجي.",
+                "نوع الملف غير مدعوم للمعاينة",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
+        byte[]? plaintext = null;
+        LongOperationActivityChanged?.Invoke(true);
+        try
+        {
+            AttachmentStatusText.Text = "جارٍ فك تشفير الصورة في الذاكرة والتحقق من بصمتها...";
+            var result = await _attachments.ReadForPatientAsync(_patient.PatientId, selected.AttachmentId);
+            plaintext = result.Content;
+            var image = DecodeAttachmentPreview(plaintext, result.Attachment.MediaType);
+            var preview = new AttachmentPreviewWindow(result.Attachment.DisplayName, image) { Owner = this };
+            preview.ShowDialog();
+            AttachmentStatusText.Text = "انتهت المعاينة. لم يتم إنشاء ملف مؤقت غير مشفر.";
+        }
+        catch (Exception ex)
+        {
+            AttachmentStatusText.Text = "تعذر معاينة المرفق أو فشل التحقق منه.";
+            ShowError(ex);
+        }
+        finally
+        {
+            if (plaintext is not null)
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(plaintext);
+            LongOperationActivityChanged?.Invoke(false);
+        }
+    }
+
+    private static System.Windows.Media.Imaging.BitmapSource DecodeAttachmentPreview(byte[] content, string mediaType)
+    {
+        using var stream = new MemoryStream(content, writable: false);
+        var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(
+            stream,
+            System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
+            System.Windows.Media.Imaging.BitmapCacheOption.OnDemand);
+        if (decoder.Frames.Count == 0)
+            throw new InvalidDataException("ملف الصورة لا يحتوي على إطار صالح.");
+
+        var frame = decoder.Frames[0];
+        var width = frame.PixelWidth;
+        var height = frame.PixelHeight;
+        if (width <= 0 || height <= 0 || width > 16000 || height > 16000 ||
+            checked((long)width * height) > 40_000_000)
+            throw new InvalidDataException("أبعاد الصورة أكبر من حد المعاينة الآمن.");
+
+        stream.Position = 0;
+        var image = new System.Windows.Media.Imaging.BitmapImage();
+        image.BeginInit();
+        image.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+        image.CreateOptions = System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat;
+        image.DecodePixelWidth = Math.Min(1800, width);
+        image.StreamSource = stream;
+        image.EndInit();
+        image.Freeze();
+        return image;
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
