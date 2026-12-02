@@ -10,14 +10,24 @@ public sealed class SqliteConsentRepository(SqlCipherDatabase database)
     {
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT ConsentId,PatientId,ConsentType,FormVersion,RecordedAt,Method,IsWithdrawn,Notes FROM Consents WHERE PatientId=$patient ORDER BY RecordedAt DESC;";
+        command.CommandText = """
+            SELECT c.ConsentId,c.PatientId,c.ConsentType,c.FormVersion,c.RecordedAt,c.Method,
+                   c.IsWithdrawn,c.Notes,ce.AttachmentId,a.DisplayName
+            FROM Consents c
+            LEFT JOIN ConsentEvidence ce ON ce.ConsentId=c.ConsentId
+            LEFT JOIN Attachments a ON a.AttachmentId=ce.AttachmentId
+            WHERE c.PatientId=$patient
+            ORDER BY c.RecordedAt DESC;
+            """;
         command.Parameters.AddWithValue("$patient", patientId.ToString("D"));
         using var reader = command.ExecuteReader();
         var rows = new List<PatientConsent>();
         while (reader.Read()) rows.Add(new PatientConsent(Guid.Parse(reader.GetString(0)), Guid.Parse(reader.GetString(1)),
             reader.GetString(2), reader.GetString(3), DateTimeOffset.Parse(reader.GetString(4)),
             reader.IsDBNull(5) ? null : reader.GetString(5), reader.GetInt32(6) == 1,
-            reader.IsDBNull(7) ? null : reader.GetString(7)));
+            reader.IsDBNull(7) ? null : reader.GetString(7),
+            reader.IsDBNull(8) ? null : Guid.Parse(reader.GetString(8)),
+            reader.IsDBNull(9) ? null : reader.GetString(9)));
         return rows;
     }
 
@@ -54,7 +64,35 @@ public sealed class SqliteConsentRepository(SqlCipherDatabase database)
             command.Parameters.AddWithValue("$notes", (object?)Clean(draft.Notes) ?? DBNull.Value);
             command.ExecuteNonQuery();
         }
-        AuditWriter.Write(connection, transaction, "ConsentRecorded", "Consent", id.ToString("D"), draft.ConsentType.Trim());
+        if (draft.EvidenceAttachmentId is Guid evidenceId)
+        {
+            using var evidence = connection.CreateCommand();
+            evidence.Transaction = transaction;
+            evidence.CommandText = """
+                SELECT 1 FROM Attachments
+                WHERE AttachmentId=$attachment AND PatientId=$patient
+                  AND MediaType IN ('application/pdf','image/png','image/jpeg');
+                """;
+            evidence.Parameters.AddWithValue("$attachment", evidenceId.ToString("D"));
+            evidence.Parameters.AddWithValue("$patient", patientId.ToString("D"));
+            if (evidence.ExecuteScalar() is null)
+                throw new InvalidOperationException("مستند الموافقة يجب أن يكون مرفقًا PDF أو صورة ضمن ملف المريض نفسه.");
+
+            using var link = connection.CreateCommand();
+            link.Transaction = transaction;
+            link.CommandText = """
+                INSERT INTO ConsentEvidence(ConsentId,AttachmentId,LinkedAt)
+                VALUES($consent,$attachment,$linked);
+                """;
+            link.Parameters.AddWithValue("$consent", id.ToString("D"));
+            link.Parameters.AddWithValue("$attachment", evidenceId.ToString("D"));
+            link.Parameters.AddWithValue("$linked", now);
+            link.ExecuteNonQuery();
+        }
+        AuditWriter.Write(connection, transaction, "ConsentRecorded", "Consent", id.ToString("D"),
+            draft.EvidenceAttachmentId is Guid linkedId
+                ? $"Type={draft.ConsentType.Trim()};EvidenceAttachmentId={linkedId:D}"
+                : draft.ConsentType.Trim());
         transaction.Commit();
         return id;
     }

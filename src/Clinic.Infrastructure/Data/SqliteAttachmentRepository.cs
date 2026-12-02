@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Clinic.Domain.Models;
 using Microsoft.Data.Sqlite;
 
@@ -54,6 +55,78 @@ public sealed class SqliteAttachmentRepository
                 DateTimeOffset.Parse(reader.GetString(5))));
         }
         return rows;
+    }
+
+    /// <summary>
+    /// Decrypts an attachment for the selected patient only and verifies its database hash and size.
+    /// The returned plaintext byte array is owned by the caller and must be zeroed after preview/export.
+    /// </summary>
+    public async Task<(PatientAttachment Attachment, byte[] Content)> ReadForPatientAsync(
+        Guid patientId,
+        Guid attachmentId,
+        CancellationToken cancellationToken = default)
+    {
+        if (patientId == Guid.Empty) throw new ArgumentException("Patient ID is required.", nameof(patientId));
+        if (attachmentId == Guid.Empty) throw new ArgumentException("Attachment ID is required.", nameof(attachmentId));
+
+        string displayName;
+        string mediaType;
+        long plainSize;
+        string encryptedPath;
+        string expectedHash;
+        DateTimeOffset createdAt;
+        using (var connection = _database.OpenConnection())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = """
+                SELECT DisplayName, MediaType, PlainSize, EncryptedPath, Sha256, CreatedAt
+                FROM Attachments
+                WHERE AttachmentId=$attachment AND PatientId=$patient;
+                """;
+            command.Parameters.AddWithValue("$attachment", attachmentId.ToString("D"));
+            command.Parameters.AddWithValue("$patient", patientId.ToString("D"));
+            using var reader = command.ExecuteReader();
+            if (!reader.Read())
+                throw new KeyNotFoundException("المرفق غير موجود ضمن ملف هذا المريض.");
+            displayName = reader.GetString(0);
+            mediaType = reader.GetString(1);
+            plainSize = reader.GetInt64(2);
+            encryptedPath = reader.GetString(3);
+            expectedHash = reader.GetString(4);
+            createdAt = DateTimeOffset.Parse(reader.GetString(5));
+        }
+
+        using var store = _database.CreateAttachmentStore(_storageRoot);
+        var content = await store.ReadAsync(attachmentId, encryptedPath, cancellationToken);
+        try
+        {
+            if (content.LongLength != plainSize)
+                throw new InvalidDataException("حجم المرفق بعد فك التشفير لا يطابق الفهرس.");
+            byte[] storedDigest;
+            try { storedDigest = Convert.FromHexString(expectedHash); }
+            catch (FormatException ex) { throw new InvalidDataException("بصمة المرفق في قاعدة البيانات غير صالحة.", ex); }
+
+            var actualDigest = SHA256.HashData(content);
+            try
+            {
+                if (storedDigest.Length != actualDigest.Length ||
+                    !CryptographicOperations.FixedTimeEquals(storedDigest, actualDigest))
+                    throw new CryptographicException("بصمة المرفق لا تطابق السجل المحفوظ.");
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(storedDigest);
+                CryptographicOperations.ZeroMemory(actualDigest);
+            }
+
+            return (new PatientAttachment(
+                attachmentId, patientId, displayName, mediaType, plainSize, createdAt), content);
+        }
+        catch
+        {
+            CryptographicOperations.ZeroMemory(content);
+            throw;
+        }
     }
 
     private static bool IsExpectedFileSignature(string extension, ReadOnlySpan<byte> header)

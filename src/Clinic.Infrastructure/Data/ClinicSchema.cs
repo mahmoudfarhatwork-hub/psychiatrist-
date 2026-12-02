@@ -180,6 +180,11 @@ internal static class ClinicSchema
       Sha256 TEXT NOT NULL, CreatedAt TEXT NOT NULL,
       CHECK((PatientId IS NOT NULL) OR (SessionId IS NOT NULL))
     );
+    CREATE TABLE IF NOT EXISTS ConsentEvidence (
+      ConsentId TEXT PRIMARY KEY NOT NULL REFERENCES Consents(ConsentId),
+      AttachmentId TEXT NOT NULL UNIQUE REFERENCES Attachments(AttachmentId),
+      LinkedAt TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS Payments (
       PaymentId TEXT PRIMARY KEY NOT NULL, PatientId TEXT NOT NULL REFERENCES Patients(PatientId),
       SessionId TEXT NULL REFERENCES Sessions(SessionId), AmountMinor INTEGER NOT NULL CHECK(AmountMinor >= 0),
@@ -328,5 +333,23 @@ internal static class ClinicSchema
     CREATE TRIGGER IF NOT EXISTS TR_CustomFieldValues_NoDelete
       BEFORE DELETE ON CustomFieldValues
       BEGIN SELECT RAISE(ABORT, 'Custom field values cannot be deleted'); END;
+
+    CREATE TRIGGER IF NOT EXISTS TR_ConsentEvidence_SamePatientAndType
+      BEFORE INSERT ON ConsentEvidence
+      WHEN NOT EXISTS(
+        SELECT 1
+        FROM Consents c
+        INNER JOIN Attachments a ON a.AttachmentId=NEW.AttachmentId
+        WHERE c.ConsentId=NEW.ConsentId
+          AND c.PatientId=a.PatientId
+          AND a.MediaType IN ('application/pdf','image/png','image/jpeg')
+      )
+      BEGIN SELECT RAISE(ABORT, 'Consent evidence must be a PDF/image attachment belonging to the same patient'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_ConsentEvidence_NoUpdate
+      BEFORE UPDATE ON ConsentEvidence
+      BEGIN SELECT RAISE(ABORT, 'Consent evidence links are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_ConsentEvidence_NoDelete
+      BEFORE DELETE ON ConsentEvidence
+      BEGIN SELECT RAISE(ABORT, 'Consent evidence links cannot be deleted'); END;
     """;
 }
