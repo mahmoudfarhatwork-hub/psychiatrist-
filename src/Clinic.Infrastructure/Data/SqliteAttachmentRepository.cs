@@ -56,6 +56,18 @@ public sealed class SqliteAttachmentRepository
         return rows;
     }
 
+    private static bool IsExpectedFileSignature(string extension, ReadOnlySpan<byte> header)
+    {
+        return extension.ToLowerInvariant() switch
+        {
+            ".pdf" => header.Length >= 5 && header[..5].SequenceEqual("%PDF-"u8),
+            ".png" => header.Length >= 8 && header[..8].SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".jpg" or ".jpeg" => header.Length >= 3 && header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF,
+            ".webp" => header.Length >= 12 && header[..4].SequenceEqual("RIFF"u8) && header[8..12].SequenceEqual("WEBP"u8),
+            _ => false
+        };
+    }
+
     public async Task<PatientAttachment> AddForPatientAsync(
         Guid patientId,
         string displayName,
@@ -73,6 +85,21 @@ public sealed class SqliteAttachmentRepository
         var extension = Path.GetExtension(safeName);
         if (!AllowedMediaTypes.TryGetValue(extension, out var mediaType))
             throw new InvalidDataException("الأنواع المسموحة حاليًا: PDF وPNG وJPG وWEBP فقط.");
+        if (!source.CanRead || !source.CanSeek)
+            throw new InvalidDataException("مصدر الملف يجب أن يكون قابلًا للقراءة والبحث.");
+
+        var originalPosition = source.Position;
+        var header = new byte[12];
+        try
+        {
+            var headerLength = await source.ReadAsync(header.AsMemory(), cancellationToken);
+            if (!IsExpectedFileSignature(extension, header.AsSpan(0, headerLength)))
+                throw new InvalidDataException("امتداد الملف لا يطابق نوع محتواه.");
+        }
+        finally
+        {
+            source.Position = originalPosition;
+        }
 
         using var store = _database.CreateAttachmentStore(_storageRoot);
         var saved = await store.SaveAsync(source, cancellationToken);
@@ -113,9 +140,9 @@ public sealed class SqliteAttachmentRepository
 
             AuditWriter.Write(connection, transaction, "PatientAttachmentAdded", "Attachment",
                 saved.AttachmentId.ToString("D"), $"MediaType={mediaType};SizeBytes={saved.Size}");
+            var attachment = new PatientAttachment(saved.AttachmentId, patientId, safeName, mediaType, saved.Size, createdAt);
             transaction.Commit();
-
-            return new PatientAttachment(saved.AttachmentId, patientId, safeName, mediaType, saved.Size, createdAt);
+            return attachment;
         }
         catch
         {
