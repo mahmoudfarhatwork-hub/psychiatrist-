@@ -140,6 +140,32 @@
           </DockPanel>
         </Grid>
       </TabItem>
+      <TabItem Header="مرفقات المريض">
+        <Grid Margin="12">
+          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <Border Background="White" CornerRadius="8" Padding="14" Margin="2">
+            <DockPanel>
+              <StackPanel>
+                <TextBlock Text="مرفقات الملف الطبي" FontSize="17" FontWeight="Bold" Foreground="#173F3A"/>
+                <TextBlock Text="تُشفّر الملفات عند الحفظ، ويُخزّن اسم العرض ونوع الملف وحجمه فقط في فهرس المرفقات. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف." TextWrapping="Wrap" Foreground="#60716D" Margin="0,6,0,0"/>
+              </StackPanel>
+              <Button Content="إضافة مرفق مشفّر" Click="AddAttachment_Click" VerticalAlignment="Center" HorizontalAlignment="Left"/>
+            </DockPanel>
+          </Border>
+          <DataGrid x:Name="AttachmentsGrid" Grid.Row="1" Margin="2,8" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionUnit="FullRow">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="اسم الملف" Binding="{Binding DisplayName}" Width="2*"/>
+              <DataGridTextColumn Header="النوع" Binding="{Binding MediaType}" Width="180"/>
+              <DataGridTextColumn Header="الحجم (بايت)" Binding="{Binding PlainSize}" Width="130"/>
+              <DataGridTextColumn Header="تاريخ الإضافة" Binding="{Binding CreatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
+            </DataGrid.Columns>
+          </DataGrid>
+          <DockPanel Grid.Row="2" Margin="2,4">
+            <TextBlock x:Name="AttachmentStatusText" Foreground="#60716D" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <Button Content="تحديث القائمة" Click="RefreshAttachments_Click" HorizontalAlignment="Left" Background="#47635E"/>
+          </DockPanel>
+        </Grid>
+      </TabItem>
     </TabControl>
     <TextBlock Grid.Row="2" Text="السجلات التاريخية لا تُستبدل بصمت. تسجيل التشخيصات والأدوية هنا هو توثيق لقرار الطبيب وليس توصية آلية." Foreground="#7A5B23" Margin="4,10,4,0" TextWrapping="Wrap"/>
   </Grid>
