@@ -22,6 +22,25 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            curl
+            tcl
+            perl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-autotools
+
+      - name: Build pinned SQLCipher Community Edition
+        shell: msys2 {0}
+        run: bash Native/SQLCipher/Community/build-msys2.sh
+
       - name: Install Python for source/schema validation
         uses: actions/setup-python@v5
         with:
