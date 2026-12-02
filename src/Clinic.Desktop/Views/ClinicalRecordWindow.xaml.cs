@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using Microsoft.Win32;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
@@ -14,6 +15,7 @@ public partial class ClinicalRecordWindow : Window
     private readonly SqliteTreatmentPlanRepository _plans;
     private readonly SqliteConsentRepository _consents;
     private readonly SqliteAttachmentRepository _attachments;
+    private readonly SqlCipherDatabase _repositoryDatabase;
 
     public event Action<bool>? NativeFileDialogActivityChanged;
     public event Action<bool>? LongOperationActivityChanged;
@@ -22,6 +24,7 @@ public partial class ClinicalRecordWindow : Window
     {
         InitializeComponent();
         _patient = patient;
+        _repositoryDatabase = database;
         _repository = new SqliteClinicalRecordRepository(database);
         _plans = new SqliteTreatmentPlanRepository(database);
         _consents = new SqliteConsentRepository(database);
@@ -238,6 +241,175 @@ public partial class ClinicalRecordWindow : Window
         catch (Exception ex) { ShowError(ex); }
     }
 
+
+    private void PrintClinicalSummary_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new PrintDialog();
+        NativeFileDialogActivityChanged?.Invoke(true);
+        try
+        {
+            if (dialog.ShowDialog() != true) return;
+            var document = BuildClinicalSummary();
+            dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,
+                $"Clinical-Summary-{_patient.FileNumber}");
+            MessageBox.Show("تم إرسال الملخص إلى الطابعة المختارة. يمكن اختيار Microsoft Print to PDF لحفظ نسخة PDF محلية.",
+                "تم الإرسال", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { ShowError(ex); }
+        finally { NativeFileDialogActivityChanged?.Invoke(false); }
+    }
+
+    private FlowDocument BuildClinicalSummary()
+    {
+        var document = new FlowDocument
+        {
+            FlowDirection = FlowDirection.RightToLeft,
+            FontFamily = new System.Windows.Media.FontFamily("Arial"),
+            FontSize = 12,
+            PagePadding = new Thickness(42)
+        };
+        AddReportHeading(document, "الملخص الطبي والنفسي");
+        AddReportLine(document, "اسم المريض", _patient.FullName);
+        AddReportLine(document, "رقم الملف", _patient.FileNumber);
+        AddReportLine(document, "تاريخ استخراج التقرير", DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+
+        AddReportHeading(document, "التاريخ الطبي والنفسي");
+        var history = _repository.GetCurrentHistory(_patient.PatientId);
+        if (history is null)
+            AddReportLine(document, "الحالة", "لا يوجد تاريخ طبي أو نفسي مسجل.");
+        else
+        {
+            AddReportLine(document, "الشكوى الأساسية", history.ChiefComplaint);
+            AddReportLine(document, "التاريخ النفسي السابق", history.PsychiatricHistory);
+            AddReportLine(document, "مسار الأعراض", history.SymptomCourse);
+            AddReportLine(document, "التاريخ العائلي والاجتماعي", history.FamilySocialHistory);
+            AddReportLine(document, "ملخص التاريخ الطبي", history.MedicalSummary);
+            AddReportLine(document, "العمليات السابقة", history.Surgeries);
+            AddReportLine(document, "الأمراض المزمنة", history.ChronicConditions);
+            AddReportLine(document, "الحساسية", history.Allergies);
+            AddReportLine(document, "الأدوية الحالية", history.CurrentMedications);
+            AddReportLine(document, "الأدوية السابقة", history.PreviousMedications);
+            AddReportLine(document, "رقم إصدار التاريخ", history.VersionNo.ToString());
+        }
+
+        AddReportHeading(document, "التشخيصات المسجلة");
+        var diagnoses = _repository.ListDiagnoses(_patient.PatientId);
+        if (diagnoses.Count == 0) AddReportLine(document, "الحالة", "لا توجد تشخيصات مسجلة.");
+        foreach (var diagnosis in diagnoses)
+        {
+            AddReportLine(document, "التشخيص", diagnosis.Description);
+            AddReportLine(document, "الكود", diagnosis.Code);
+            AddReportLine(document, "الحالة", diagnosis.Status);
+            AddReportLine(document, "التاريخ", diagnosis.DiagnosedAt.ToLocalTime().ToString("dd/MM/yyyy"));
+            AddReportLine(document, "ملاحظات", diagnosis.Notes);
+        }
+
+        AddReportHeading(document, "سجل الأدوية");
+        var medications = _repository.ListMedications(_patient.PatientId);
+        if (medications.Count == 0) AddReportLine(document, "الحالة", "لا توجد سجلات أدوية.");
+        foreach (var medication in medications)
+        {
+            AddReportLine(document, "الدواء", medication.Name);
+            AddReportLine(document, "الجرعة المسجلة", medication.Dose);
+            AddReportLine(document, "الحالة", medication.Status);
+            AddReportLine(document, "التعليمات", medication.Instructions);
+            AddReportLine(document, "تاريخ البداية", medication.StartedAt?.ToString("dd/MM/yyyy"));
+            AddReportLine(document, "تاريخ النهاية", medication.EndedAt?.ToString("dd/MM/yyyy"));
+        }
+
+        AddReportHeading(document, "الخطط العلاجية والأهداف");
+        var plans = _plans.ListPlans(_patient.PatientId);
+        if (plans.Count == 0) AddReportLine(document, "الحالة", "لا توجد خطط علاجية مسجلة.");
+        foreach (var plan in plans)
+        {
+            AddReportLine(document, "الخطة", plan.Description);
+            AddReportLine(document, "حالة الخطة", plan.Status);
+            AddReportLine(document, "تاريخ البدء", plan.StartedAt.ToString("dd/MM/yyyy"));
+            AddReportLine(document, "موعد المراجعة", plan.ReviewAt?.ToString("dd/MM/yyyy"));
+            foreach (var goal in _plans.ListGoals(plan.PlanId))
+            {
+                AddReportLine(document, "الهدف", goal.GoalText);
+                AddReportLine(document, "حالة التقدم", goal.ProgressStatus);
+                AddReportLine(document, "ملاحظات المراجعة", goal.ReviewNotes);
+            }
+        }
+
+        AddReportHeading(document, "التقييمات المسجلة");
+        var assessmentRepository = new SqliteAssessmentRepository(_repositoryDatabase);
+        var assessments = assessmentRepository.ListForPatient(_patient.PatientId);
+        if (assessments.Count == 0) AddReportLine(document, "الحالة", "لا توجد تقييمات مسجلة.");
+        foreach (var assessment in assessments)
+        {
+            AddReportLine(document, "اسم التقييم", $"{assessment.TemplateName} — الإصدار {assessment.TemplateVersion}");
+            AddReportLine(document, "التاريخ", assessment.TakenAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
+            AddReportLine(document, "الدرجة التي أدخلها الطبيب", assessment.TotalScore?.ToString() ?? "غير مسجلة");
+            AddReportLine(document, "ملاحظات", assessment.Notes);
+        }
+
+        AddReportHeading(document, "الوصفات الطبية");
+        var prescriptionRepository = new SqlitePrescriptionRepository(_repositoryDatabase);
+        var prescriptions = prescriptionRepository.ListLatestForPatient(_patient.PatientId);
+        if (prescriptions.Count == 0) AddReportLine(document, "الحالة", "لا توجد وصفات مسجلة.");
+        foreach (var prescription in prescriptions)
+        {
+            AddReportLine(document, "الوصفة", $"الإصدار {prescription.VersionNo} — {prescription.IssuedAt.ToLocalTime():dd/MM/yyyy}");
+            AddReportLine(document, "ملاحظات الطبيب", prescription.Notes);
+            foreach (var item in prescriptionRepository.ListItems(prescription.VersionId))
+            {
+                AddReportLine(document, "الدواء", item.MedicationName);
+                AddReportLine(document, "الجرعة المدخلة", item.Dose);
+                AddReportLine(document, "الطريق", item.Route);
+                AddReportLine(document, "التكرار", item.Frequency);
+                AddReportLine(document, "المدة", item.Duration);
+                AddReportLine(document, "التعليمات", item.Instructions);
+            }
+        }
+
+        AddReportHeading(document, "الموافقات والإقرارات");
+        var consents = _consents.List(_patient.PatientId);
+        if (consents.Count == 0) AddReportLine(document, "الحالة", "لا توجد موافقات مسجلة.");
+        foreach (var consent in consents)
+        {
+            AddReportLine(document, "نوع الموافقة", consent.ConsentType);
+            AddReportLine(document, "إصدار النموذج", consent.FormVersion);
+            AddReportLine(document, "تاريخ التسجيل", consent.RecordedAt.ToLocalTime().ToString("dd/MM/yyyy"));
+            AddReportLine(document, "الحالة", consent.IsWithdrawn ? "تم سحب الموافقة" : "سارية حسب السجل");
+            AddReportLine(document, "ملاحظات", consent.Notes);
+        }
+
+        AddReportHeading(document, "المرفقات");
+        var attachments = _attachments.ListForPatient(_patient.PatientId);
+        if (attachments.Count == 0) AddReportLine(document, "الحالة", "لا توجد مرفقات.");
+        foreach (var attachment in attachments)
+            AddReportLine(document, "ملف", $"{attachment.DisplayName} — {attachment.MediaType} — {attachment.CreatedAt.ToLocalTime():dd/MM/yyyy}");
+
+        document.Blocks.Add(new Paragraph(new Run(
+            "هذا الملخص يعرض البيانات المسجلة في النظام وقت الطباعة، ولا يضيف تشخيصًا أو توصية طبية تلقائية."))
+        {
+            Margin = new Thickness(0, 22, 0, 0),
+            FontSize = 10
+        });
+        return document;
+    }
+
+    private static void AddReportHeading(FlowDocument document, string heading)
+    {
+        document.Blocks.Add(new Paragraph(new Run(heading))
+        {
+            FontSize = 17,
+            FontWeight = FontWeights.Bold,
+            Margin = new Thickness(0, 18, 0, 6)
+        });
+    }
+
+    private static void AddReportLine(FlowDocument document, string label, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+        document.Blocks.Add(new Paragraph(new Run($"{label}: {value}"))
+        {
+            Margin = new Thickness(0, 1, 0, 1)
+        });
+    }
 
     private async void AddAttachment_Click(object sender, RoutedEventArgs e)
     {

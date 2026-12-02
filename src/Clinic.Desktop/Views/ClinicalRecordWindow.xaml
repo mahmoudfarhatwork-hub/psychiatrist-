@@ -7,6 +7,7 @@
       <StackPanel>
         <TextBlock Text="السجل الطبي والنفسي" FontSize="22" FontWeight="Bold" Foreground="White"/>
         <TextBlock x:Name="PatientHeader" Foreground="#DCEAE6" Margin="0,4,0,0"/>
+        <Button Content="طباعة الملخص السريري / PDF" Click="PrintClinicalSummary_Click" HorizontalAlignment="Right" Margin="0,8,0,0" Padding="16,7"/>
       </StackPanel>
     </Border>
     <TabControl Grid.Row="1" FontSize="14">
