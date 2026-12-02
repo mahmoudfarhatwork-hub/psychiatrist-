@@ -150,6 +150,28 @@ public partial class MainWindow : Window
         RefreshAll();
     }
 
+    private void OpenAssessments_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedPatient is not { } patient)
+        {
+            ShowMessage("اختر مريضًا من الجدول أولًا.");
+            MainTabs.SelectedIndex = 1;
+            return;
+        }
+        if (patient.Status == PatientStatus.Archived)
+        {
+            ShowMessage("لا يمكن إضافة تقييم إلى ملف مؤرشف.");
+            return;
+        }
+        try
+        {
+            var window = new AssessmentWorkspaceWindow(patient, _database) { Owner = this };
+            ShowOwnedDialog(window);
+            RefreshAll();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
     private void AddSession_Click(object sender, RoutedEventArgs e)
     {
         var patient = SelectedPatient;
