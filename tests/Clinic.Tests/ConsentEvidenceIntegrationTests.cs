@@ -59,6 +59,28 @@ public sealed class ConsentEvidenceIntegrationTests
                 _ = await attachments.ReadForPatientAsync(first.PatientId, secondEvidence.AttachmentId);
             });
 
+            var originalHash = Convert.ToHexString(SHA256.HashData(pdfBytes));
+            using (var connection = database.OpenConnection())
+            using (var tamperHash = connection.CreateCommand())
+            {
+                tamperHash.CommandText = "UPDATE Attachments SET Sha256=$hash WHERE AttachmentId=$id;";
+                tamperHash.Parameters.AddWithValue("$hash", new string('0', 64));
+                tamperHash.Parameters.AddWithValue("$id", firstEvidence.AttachmentId.ToString("D"));
+                tamperHash.ExecuteNonQuery();
+            }
+            await Assert.ThrowsAsync<CryptographicException>(async () =>
+            {
+                _ = await attachments.ReadForPatientAsync(first.PatientId, firstEvidence.AttachmentId);
+            });
+            using (var connection = database.OpenConnection())
+            using (var restoreHash = connection.CreateCommand())
+            {
+                restoreHash.CommandText = "UPDATE Attachments SET Sha256=$hash WHERE AttachmentId=$id;";
+                restoreHash.Parameters.AddWithValue("$hash", originalHash);
+                restoreHash.Parameters.AddWithValue("$id", firstEvidence.AttachmentId.ToString("D"));
+                restoreHash.ExecuteNonQuery();
+            }
+
             Assert.Throws<InvalidOperationException>(() =>
                 consents.Add(first.PatientId, new PatientConsentDraft(
                     "Wrong-patient evidence test", "1.0", "PaperSignature", null, secondEvidence.AttachmentId)));
