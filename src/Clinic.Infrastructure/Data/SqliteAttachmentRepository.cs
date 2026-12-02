@@ -74,6 +74,7 @@ public sealed class SqliteAttachmentRepository
         long plainSize;
         string encryptedPath;
         string expectedHash;
+        DateTimeOffset createdAt;
         using (var connection = _database.OpenConnection())
         using (var command = connection.CreateCommand())
         {
@@ -92,7 +93,7 @@ public sealed class SqliteAttachmentRepository
             plainSize = reader.GetInt64(2);
             encryptedPath = reader.GetString(3);
             expectedHash = reader.GetString(4);
-            _ = DateTimeOffset.Parse(reader.GetString(5));
+            createdAt = DateTimeOffset.Parse(reader.GetString(5));
         }
 
         using var store = _database.CreateAttachmentStore(_storageRoot);
@@ -119,7 +120,7 @@ public sealed class SqliteAttachmentRepository
             }
 
             return (new PatientAttachment(
-                attachmentId, patientId, displayName, mediaType, plainSize, DateTimeOffset.UtcNow), content);
+                attachmentId, patientId, displayName, mediaType, plainSize, createdAt), content);
         }
         catch
         {
