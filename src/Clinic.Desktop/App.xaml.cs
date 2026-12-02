@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Windows;
 using Clinic.Desktop.Views;
+using Clinic.Infrastructure.Backup;
 using Clinic.Infrastructure.Data;
 using Clinic.Infrastructure.Security;
 
@@ -35,7 +36,10 @@ public partial class App : System.Windows.Application
             byte[] databaseKey;
             if (!_security.IsConfigured)
             {
-                var setup = new SetupWindow(_security);
+                var restoreService = string.IsNullOrWhiteSpace(_sqlCipherLicense)
+                    ? null
+                    : new CleanInstallBackupRestoreService(_paths, _security, _sqlCipherLicense);
+                var setup = new SetupWindow(_security, restoreService);
                 if (setup.ShowDialog() != true || setup.DatabaseKey is null) { Shutdown(); return; }
                 databaseKey = setup.DatabaseKey;
             }
