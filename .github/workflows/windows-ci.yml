@@ -22,6 +22,14 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Install Python for source/schema validation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate XAML, event handlers and database schema
+        run: python scripts/validate_source.py
+
       - name: Install .NET 10 SDK
         uses: actions/setup-dotnet@v4
         with:
