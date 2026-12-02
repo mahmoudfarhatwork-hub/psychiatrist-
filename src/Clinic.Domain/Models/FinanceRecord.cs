@@ -35,5 +35,11 @@ public sealed record FinanceSummary(
     public long NetMinor => PaymentsMinor - ExpensesMinor;
 }
 
-public sealed record PaymentDraft(Guid PatientId, long AmountMinor, string Currency, string? Method, string? Notes);
+public sealed record PaymentDraft(
+    Guid PatientId,
+    long AmountMinor,
+    string Currency,
+    string? Method,
+    string? Notes,
+    Guid? SessionId = null);
 public sealed record ExpenseDraft(string Category, long AmountMinor, string Currency, string? Description);
