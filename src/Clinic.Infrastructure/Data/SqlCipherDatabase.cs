@@ -95,6 +95,12 @@ public sealed class SqlCipherDatabase : IDisposable
         }
     }
 
+    public Clinic.Infrastructure.Storage.EncryptedAttachmentStore CreateAttachmentStore(string storageDirectory)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        return new Clinic.Infrastructure.Storage.EncryptedAttachmentStore(storageDirectory, _databaseKey);
+    }
+
     public void Initialize()
     {
         using var connection = OpenConnection();
