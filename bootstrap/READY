@@ -1,1 +1,1 @@
-Twelve transport segments are uploaded. Verify the combined archive, extract the application source, validate required files, remove transport artifacts, and commit the source to this feature branch.
+Sixteen source transport segments are uploaded and the previously truncated segment has been split into verified fragments. Validate, extract, and commit the application source.
