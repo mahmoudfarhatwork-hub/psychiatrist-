@@ -103,7 +103,7 @@ public partial class ClinicalRecordWindow : Window
         {
             var status = (PlanStatusInput.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Active";
             var started = DateOnly.FromDateTime(PlanStartedInput.SelectedDate ?? DateTime.Today);
-            var review = PlanReviewInput.SelectedDate is { } reviewDate ? DateOnly.FromDateTime(reviewDate) : null;
+            DateOnly? review = PlanReviewInput.SelectedDate is { } reviewDate ? DateOnly.FromDateTime(reviewDate) : null;
             _plans.CreatePlan(_patient.PatientId, new TreatmentPlanDraft(PlanDescriptionInput.Text, status, started, review));
             PlanDescriptionInput.Clear();
             PlanStartedInput.SelectedDate = DateTime.Today;
