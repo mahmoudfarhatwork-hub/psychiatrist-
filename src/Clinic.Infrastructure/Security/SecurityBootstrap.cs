@@ -352,6 +352,7 @@ public sealed partial class SecurityBootstrap
                 File.GetAttributes(_paths.SecurityStatePath) | FileAttributes.Hidden);
         }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 
     private void SyncRecoveryEnvelopeMirror(SecurityStateDocument state)
