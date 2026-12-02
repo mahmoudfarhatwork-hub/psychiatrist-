@@ -105,6 +105,7 @@
           <DockPanel Margin="0,6,0,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
               <Button Content="+ حجز موعد" Click="AddAppointment_Click"/>
+              <Button Content="تقويم اليوم/الأسبوع/الشهر" Click="OpenCalendar_Click" Background="#315D55"/>
               <Button Content="حضر" Click="MarkAttended_Click" Background="#47635E"/>
               <Button Content="لم يحضر" Click="MarkNoShow_Click" Background="#8D5B44"/>
               <Button Content="إلغاء" Click="CancelAppointment_Click" Background="#8D5B44"/>

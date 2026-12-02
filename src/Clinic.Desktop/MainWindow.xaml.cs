@@ -24,6 +24,8 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<SessionListItem> _sessionRows = [];
     private readonly ObservableCollection<Appointment> _appointmentRows = [];
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(15) };
+    private readonly DispatcherTimer _appointmentReminderTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly HashSet<Guid> _remindedAppointmentIds = [];
     private DateTime _lastActivityUtc = DateTime.UtcNow;
     private bool _lockRequested;
     private bool _nativeDialogOpen;
@@ -49,10 +51,12 @@ public partial class MainWindow : Window
         // InputManager observes activity in the main window AND owned modal windows.
         InputManager.Current.PreProcessInput += OnPreProcessInput;
         _idleTimer.Tick += (_, _) => CheckIdleLock();
-        Loaded += (_, _) => { RecordActivity(); _idleTimer.Start(); RefreshAll(); };
+        _appointmentReminderTimer.Tick += CheckAppointmentReminders;
+        Loaded += (_, _) => { RecordActivity(); _idleTimer.Start(); _appointmentReminderTimer.Start(); RefreshAll(); };
         Closed += (_, _) =>
         {
             _idleTimer.Stop();
+            _appointmentReminderTimer.Stop();
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
             ClearSensitiveDataForLock();
         };
@@ -166,6 +170,17 @@ public partial class MainWindow : Window
         try
         {
             var window = new CustomFieldsWindow(patient, _database) { Owner = this };
+            ShowOwnedDialog(window);
+            RefreshAll();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void OpenCalendar_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var window = new AppointmentCalendarWindow(_appointments) { Owner = this };
             ShowOwnedDialog(window);
             RefreshAll();
         }
@@ -399,6 +414,33 @@ public partial class MainWindow : Window
     }
 
     private void RecordActivity() => _lastActivityUtc = DateTime.UtcNow;
+
+    private void CheckAppointmentReminders(object? sender, EventArgs e)
+    {
+        // Keep reminder content generic so patient names never appear in desktop notifications.
+        if (!IsLoaded || _lockRequested || _nativeDialogOpen || _longOperationActive || _activeDialog is not null)
+            return;
+
+        try
+        {
+            var now = DateTimeOffset.Now;
+            var upcoming = _appointments.List(now, now.AddMinutes(10))
+                .Where(x => x.Status == AppointmentStatus.Booked)
+                .OrderBy(x => x.StartsAt)
+                .ToArray();
+            foreach (var appointment in upcoming)
+            {
+                if (!_remindedAppointmentIds.Add(appointment.AppointmentId)) continue;
+                MessageBox.Show(
+                    $"لديك موعد محجوز يبدأ الساعة {appointment.StartsAt.ToLocalTime():HH:mm}.",
+                    "تذكير موعد محلي", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch
+        {
+            // A reminder lookup must not interrupt normal clinical work.
+        }
+    }
 
     private void CheckIdleLock()
     {
