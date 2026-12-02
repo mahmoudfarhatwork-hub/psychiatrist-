@@ -334,6 +334,16 @@ internal static class ClinicSchema
       BEFORE DELETE ON CustomFieldValues
       BEGIN SELECT RAISE(ABORT, 'Custom field values cannot be deleted'); END;
 
+    CREATE TRIGGER IF NOT EXISTS TR_Payments_SessionSamePatient
+      BEFORE INSERT ON Payments
+      WHEN NEW.SessionId IS NOT NULL AND NOT EXISTS(
+        SELECT 1 FROM Sessions s
+        WHERE s.SessionId=NEW.SessionId
+          AND s.PatientId=NEW.PatientId
+          AND s.Status<>2
+      )
+      BEGIN SELECT RAISE(ABORT, 'Payment session must belong to the same patient and not be cancelled'); END;
+
     CREATE TRIGGER IF NOT EXISTS TR_ConsentEvidence_SamePatientAndType
       BEFORE INSERT ON ConsentEvidence
       WHEN NOT EXISTS(
