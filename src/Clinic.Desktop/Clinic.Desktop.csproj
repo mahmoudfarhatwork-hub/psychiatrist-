@@ -11,5 +11,10 @@
     <ProjectReference Include="..\Clinic.Domain\Clinic.Domain.csproj" />
     <ProjectReference Include="..\Clinic.Application\Clinic.Application.csproj" />
     <ProjectReference Include="..\Clinic.Infrastructure\Clinic.Infrastructure.csproj" />
+    <Content Include="..\..\Native\SQLCipher\Community\win-x64\**\*"
+             Link="Native\SQLCipher\Community\win-x64\%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest"
+             Condition="Exists('..\..\Native\SQLCipher\Community\win-x64\sqlcipher.dll')" />
   </ItemGroup>
-</Project>
+</Project
