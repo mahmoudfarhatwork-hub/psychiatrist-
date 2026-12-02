@@ -56,17 +56,9 @@ public static class SqlCipherNativeProvider
         var version = GetCipherVersion(connection);
         if (string.IsNullOrWhiteSpace(version))
             throw new InvalidOperationException("The loaded native library does not expose SQLCipher. Plain SQLite is not permitted.");
-        using var integrity = connection.CreateCommand();
-        integrity.CommandText = "PRAGMA cipher_integrity_check;";
-        using var reader = integrity.ExecuteReader();
-        // SQLCipher Community Edition may return the single text row "ok" when the
-        // encrypted in-memory probe passes; some versions return no rows. Only error text fails.
-        while (reader.Read())
-        {
-            var result = reader.IsDBNull(0) ? string.Empty : reader.GetString(0);
-            if (!string.Equals(result, "ok", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidDataException("SQLCipher startup encryption self-check failed: " + result);
-        }
+        // cipher_integrity_check requires an on-disk database file. The keyed in-memory
+        // write plus cipher_version rejects stock SQLite here; the real page-HMAC check is
+        // executed by SqlCipherDatabase.VerifyDatabaseIntegrity on the clinic DB and backups.
         return version;
     }
 
