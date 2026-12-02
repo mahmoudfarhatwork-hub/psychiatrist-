@@ -39,7 +39,8 @@ public sealed class AssessmentTemplateRulesTests
     public void ChoiceAnswerMustBelongToTheTemplateVersion()
     {
         var question = new AssessmentQuestion(Guid.NewGuid(), Guid.NewGuid(), "اختيار", "SingleChoice", ["أ", "ب"], 0);
-        Assert.Equal("\"أ\"", AssessmentTemplateRules.NormalizeAnswer(question, "أ"));
+        var normalized = AssessmentTemplateRules.NormalizeAnswer(question, "أ");
+        Assert.Equal("أ", JsonSerializer.Deserialize<string>(normalized));
         Assert.Throws<ArgumentException>(() => AssessmentTemplateRules.NormalizeAnswer(question, "ج"));
     }
 

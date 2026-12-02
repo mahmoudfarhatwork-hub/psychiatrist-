@@ -146,6 +146,66 @@ def validate_schema() -> tuple[int, int]:
         if consent_state[0] != 1 or "Withdrawal recorded" not in consent_state[1]:
             fail("Consent withdrawal evidence was not retained")
 
+        template_v1 = "99999999-9999-4999-8999-999999999991"
+        template_v2 = "99999999-9999-4999-8999-999999999992"
+        question_v1 = "99999999-9999-4999-8999-999999999993"
+        question_v2 = "99999999-9999-4999-8999-999999999994"
+        assessment_id = "99999999-9999-4999-8999-999999999995"
+        result_id = "99999999-9999-4999-8999-999999999996"
+        connection.execute(
+            "INSERT INTO AssessmentTemplates(TemplateId,Name,VersionNo,Description,ScoringMethod,IsActive,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (template_v1, "Synthetic Assessment", 1, None, None, 1, now),
+        )
+        connection.execute(
+            "INSERT INTO AssessmentQuestions(QuestionId,TemplateId,Prompt,AnswerType,OptionsJson,ScoreRuleJson,SortOrder) VALUES(?,?,?,?,?,?,?)",
+            (question_v1, template_v1, "Synthetic question v1", "Text", None, None, 0),
+        )
+        connection.execute(
+            "INSERT INTO Assessments(AssessmentId,PatientId,TemplateId,TemplateVersion,TakenAt,TotalScore,Notes,CreatedAt) VALUES(?,?,?,?,?,?,?,?)",
+            (assessment_id, patient_id, template_v1, 1, now, None, None, now),
+        )
+        connection.execute(
+            "INSERT INTO AssessmentResults(ResultId,AssessmentId,QuestionId,AnswerJson,Score,Notes) VALUES(?,?,?,?,?,?)",
+            (result_id, assessment_id, question_v1, '"synthetic answer"', None, None),
+        )
+        # A prior template may only be retired; its identity and clinical content stay immutable.
+        connection.execute("UPDATE AssessmentTemplates SET IsActive=0 WHERE TemplateId=?", (template_v1,))
+        connection.execute(
+            "INSERT INTO AssessmentTemplates(TemplateId,Name,VersionNo,Description,ScoringMethod,IsActive,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (template_v2, "Synthetic Assessment", 2, None, None, 1, now),
+        )
+        connection.execute(
+            "INSERT INTO AssessmentQuestions(QuestionId,TemplateId,Prompt,AnswerType,OptionsJson,ScoreRuleJson,SortOrder) VALUES(?,?,?,?,?,?,?)",
+            (question_v2, template_v2, "Synthetic question v2", "Text", None, None, 0),
+        )
+        immutable_mutations = (
+            ("UPDATE AssessmentTemplates SET Name='Tampered' WHERE TemplateId=?", template_v1),
+            ("UPDATE AssessmentTemplates SET IsActive=1 WHERE TemplateId=?", template_v1),
+            ("DELETE FROM AssessmentTemplates WHERE TemplateId=?", template_v1),
+            ("UPDATE AssessmentQuestions SET Prompt='Tampered' WHERE QuestionId=?", question_v1),
+            ("DELETE FROM AssessmentQuestions WHERE QuestionId=?", question_v1),
+            ("UPDATE Assessments SET TotalScore=999 WHERE AssessmentId=?", assessment_id),
+            ("DELETE FROM Assessments WHERE AssessmentId=?", assessment_id),
+            ("UPDATE AssessmentResults SET AnswerJson='Tampered' WHERE ResultId=?", result_id),
+            ("DELETE FROM AssessmentResults WHERE ResultId=?", result_id),
+        )
+        for sql, key in immutable_mutations:
+            try:
+                connection.execute(sql, (key,))
+            except sqlite3.IntegrityError:
+                pass
+            else:
+                fail("Assessment version/result immutability trigger did not reject a mutation")
+        try:
+            connection.execute(
+                "INSERT INTO AssessmentResults(ResultId,AssessmentId,QuestionId,AnswerJson,Score,Notes) VALUES(?,?,?,?,?,?)",
+                ("99999999-9999-4999-8999-999999999997", assessment_id, question_v2, '"wrong template"', None, None),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            fail("Assessment result accepted a question from another template version")
+
         payment_id = "66666666-6666-4666-8666-666666666666"
         expense_id = "77777777-7777-4777-8777-777777777777"
         connection.execute(
@@ -178,7 +238,7 @@ def main() -> None:
     print(f"PASS: {xml_count} XAML/project XML files parsed")
     print(f"PASS: {handler_count} XAML event-handler references resolved")
     print(f"PASS: SQLite schema created ({tables} tables, {triggers} triggers)")
-    print("PASS: synthetic FK, clinical/session history immutability, append-only audit, consent withdrawal retention, and finance aggregate checks")
+    print("PASS: synthetic FK, clinical/session/assessment version immutability, template-question ownership, append-only audit, consent withdrawal retention, and finance aggregate checks")
     print("LIMITATION: this script does not compile C#, execute WPF, or verify SQLCipher encryption/licensing.")
 
 

@@ -202,5 +202,50 @@ internal static class ClinicSchema
     INSERT INTO SchemaInfo(Id, Version, UpdatedAt)
       VALUES(1, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       ON CONFLICT(Id) DO UPDATE SET Version=excluded.Version, UpdatedAt=excluded.UpdatedAt;
+
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentTemplates_ImmutableContent
+      BEFORE UPDATE ON AssessmentTemplates
+      WHEN OLD.TemplateId IS NOT NEW.TemplateId OR OLD.Name IS NOT NEW.Name OR
+           OLD.VersionNo IS NOT NEW.VersionNo OR OLD.Description IS NOT NEW.Description OR
+           OLD.ScoringMethod IS NOT NEW.ScoringMethod OR OLD.CreatedAt IS NOT NEW.CreatedAt OR
+           (OLD.IsActive=0 AND NEW.IsActive=1)
+      BEGIN SELECT RAISE(ABORT, 'Assessment template versions are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentTemplates_NoDelete
+      BEFORE DELETE ON AssessmentTemplates
+      BEGIN SELECT RAISE(ABORT, 'Assessment template versions cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentQuestions_NoUpdate
+      BEFORE UPDATE ON AssessmentQuestions
+      BEGIN SELECT RAISE(ABORT, 'Assessment questions are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentQuestions_NoDelete
+      BEFORE DELETE ON AssessmentQuestions
+      BEGIN SELECT RAISE(ABORT, 'Assessment questions cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Assessments_TemplateVersionMatch
+      BEFORE INSERT ON Assessments
+      WHEN NOT EXISTS(
+        SELECT 1 FROM AssessmentTemplates
+        WHERE TemplateId=NEW.TemplateId AND VersionNo=NEW.TemplateVersion
+      )
+      BEGIN SELECT RAISE(ABORT, 'Assessment template version does not match its template'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Assessments_NoUpdate
+      BEFORE UPDATE ON Assessments
+      BEGIN SELECT RAISE(ABORT, 'Recorded assessments are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Assessments_NoDelete
+      BEFORE DELETE ON Assessments
+      BEGIN SELECT RAISE(ABORT, 'Recorded assessments cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentResults_QuestionMatchesTemplate
+      BEFORE INSERT ON AssessmentResults
+      WHEN NOT EXISTS(
+        SELECT 1
+        FROM Assessments a
+        INNER JOIN AssessmentQuestions q ON q.TemplateId=a.TemplateId
+        WHERE a.AssessmentId=NEW.AssessmentId AND q.QuestionId=NEW.QuestionId
+      )
+      BEGIN SELECT RAISE(ABORT, 'Assessment result question must belong to the recorded template'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentResults_NoUpdate
+      BEFORE UPDATE ON AssessmentResults
+      BEGIN SELECT RAISE(ABORT, 'Assessment responses are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_AssessmentResults_NoDelete
+      BEFORE DELETE ON AssessmentResults
+      BEGIN SELECT RAISE(ABORT, 'Assessment responses cannot be deleted'); END;
     """;
 }
