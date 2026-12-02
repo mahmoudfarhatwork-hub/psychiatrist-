@@ -1,1 +1,1 @@
-Sixteen source transport segments are uploaded and the previously truncated segment has been split into verified fragments. Validate, extract, and commit the application source.
+All 16 source transport segments are ordered using explicit numeric names. Verify, extract, and commit the source bundle.
