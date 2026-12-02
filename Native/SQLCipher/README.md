@@ -1,52 +1,55 @@
-# SQLCipher Windows runtime and licensing gate
+# SQLCipher Community Edition — Windows x64
 
-The application is deliberately fail-closed: it must not create or open an ordinary, unencrypted SQLite database.
+The application uses a native SQLCipher Community Edition build created from the official source repository. The app must fail closed if this native runtime is missing or if its encryption probe fails. Plain SQLite is not an allowed fallback.
 
-## Required .NET packages
+## Pinned native build
 
-The current project references `Microsoft.Data.Sqlite.Core` and the legacy `SQLitePCLRaw.bundle_zetetic` 2.x batteries package. These references alone do **not** prove that the official SQLCipher native runtime is present.
+- Upstream repository: https://github.com/sqlcipher/sqlcipher
+- Source tag: v4.21.0
+- Pinned source commit: 367f8d64f4252a7c1dd478a56ebe4b31c66b1867
+- Build target: Windows x64, MSYS2 UCRT64
+- Crypto library: OpenSSL from the UCRT64 package repository
+- Codec: SQLCipher Community Edition with SQLITE_HAS_CODEC and temporary-store protections
+- Dynamic provider: SQLitePCLRaw.provider.dynamic_cdecl 2.1.11
 
-Zetetic's current .NET integration documentation describes this setup:
+The reproducible build script is `Community/build-msys2.sh`. Windows CI builds the native library from the pinned upstream source and verifies the expected DLL export before .NET compilation.
 
-1. Use `Microsoft.Data.Sqlite.Core` (not `Microsoft.Data.Sqlite`, which brings a competing native SQLite dependency).
-2. Add the official platform-specific native package for the executable project, such as `sqlcipher-windows`.
-3. Add the supported SQLCipher SQLitePCLRaw provider. For projects that still use the SQLitePCLRaw 2.x batteries model, use the matching `SQLitePCLRaw.bundle_zetetic` package as described by Zetetic.
-4. Initialize the SQLCipher provider early in the application lifecycle and confirm `PRAGMA cipher_version` returns a non-empty value.
+## Native distribution
 
-Official .NET integration packages are distributed via Zetetic's Commercial Edition / Enterprise licensing and local NuGet package sources. The exact package versions must be selected as a compatible set from the vendor's release package. Do not guess a provider/native package version or substitute a public third-party `e_sqlcipher` bundle.
+The build output in `Community/win-x64` includes:
+- `sqlcipher.dll`
+- Required non-system native dependencies discovered from the DLL import table
+- SQLCipher license text
+- OpenSSL Apache 2.0 license text
+- Build metadata identifying upstream commit and toolchain
 
-References:
-- https://www.zetetic.net/sqlcipher/sqlcipher-for-dotnet/
-- https://www.zetetic.net/sqlcipher/license/
+The publish step copies the native runtime next to the application binaries and verifies that the SQLCipher DLL and license files are present.
 
-## Licensing
+## Community Edition licensing
 
-Commercial and Enterprise .NET packages require a valid license code. No license, vendor NuGet package, or native SQLCipher runtime is included in this repository. A trial license is for internal evaluation only; it is not permission to redistribute a production application.
+This build uses the SQLCipher Community Edition source, not the vendor's commercial .NET package. SQLCipher Community Edition is distributed under a BSD-style license. Preserve its copyright, license, and disclaimer text in user-accessible distribution materials. OpenSSL is separately licensed; the exact license notice for the built OpenSSL dependency is included with the native output.
 
-For a development run, set the process-scoped variable before startup:
+Before distributing a production application, generate and review a complete license inventory for all managed packages, transitive packages, native binaries, and system dependencies. Do not remove any required notice.
 
-```powershell
-$env:PSYCHIATRIC_CLINIC_SQLCIPHER_LICENSE = Read-Host "SQLCipher license code"
-.\scripts\Run-Dev.ps1
-```
+## Runtime gate
 
-The application imports the value, protects a local copy with Windows DPAPI for the current user, and clears the process environment variable. Never commit a license code to Git.
+The app loads `sqlcipher.dll` through SQLitePCLRaw's dynamic Cdecl provider before creating any `Microsoft.Data.Sqlite` connection. It runs a keyed in-memory database test and requires a non-empty `PRAGMA cipher_version`; it also runs `PRAGMA cipher_integrity_check`. The database layer repeats the provider/version check before opening the clinic database. A plain SQLite library is rejected.
 
-## Runtime enforcement
+The Windows CI must pass tests for:
+1. SQLCipher version detection.
+2. Creation of an encrypted database whose header is not a plaintext SQLite header.
+3. Failure to open/verify with a wrong key.
+4. Missing native library failure before creating a clinic DB.
+5. Encrypted backup and clean-install restore on a new Windows profile.
 
-At startup the application applies `PRAGMA cipher_license` on an in-memory connection, checks the SQLCipher provider, and refuses to continue when the licensed runtime is unavailable. It has no plaintext SQLite fallback.
+## Manual acceptance still required
 
-Do not place a standard SQLite `sqlite3.dll` in this directory or rename an unrelated binary to `sqlcipher.dll`.
+CI is not a substitute for desktop acceptance. Before real patient data is considered:
+- Install and launch on a clean Windows 10/11 x64 machine.
+- Check database, WAL/SHM/journal, temp files, backup, and attachment storage.
+- Reboot, login, idle lock, manual lock, and restore.
+- Test interrupted backup/restore and file permissions.
+- Review encryption configuration and key lifecycle independently.
+- Use synthetic data only.
 
-## Required Windows acceptance tests
-
-After the exact vendor packages are installed:
-
-- Build and publish x64 using the approved distribution terms.
-- Confirm the application loads the SQLCipher provider and an encrypted database is created.
-- Confirm the database cannot be opened without the database key.
-- Inspect the database, WAL/journal, temporary files, backup and restore behavior.
-- Test key lifecycle, DPAPI, recovery, abrupt process termination and clean-install recovery.
-- Use synthetic records only. Do not test with real patient records.
-
-A successful .NET build alone does not verify that SQLCipher is loaded or that database files are encrypted.
+A successful CI run is necessary but does not certify clinical or legal readiness.
