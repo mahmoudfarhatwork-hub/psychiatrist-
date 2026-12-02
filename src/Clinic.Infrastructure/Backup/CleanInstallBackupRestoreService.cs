@@ -15,7 +15,7 @@ public sealed class CleanInstallBackupRestoreService
 {
     private readonly ClinicPaths _paths;
     private readonly SecurityBootstrap _security;
-    private readonly string _sqlCipherLicense;
+    private readonly string? _sqlCipherLicense;
     private readonly object _ownerToken = new();
 
     public CleanInstallBackupRestoreService(
@@ -158,15 +158,7 @@ public sealed class CleanInstallBackupRestoreService
 
             // The new DPAPI-protected key, new password verifier, and rotated recovery envelope
             // are persisted only after the restored database and attachments pass verification.
-            try
-            {
-                _security.CommitNewDeviceRestore(pending.SecurityChange);
-            }
-            catch when (_security.IsConfigured)
-            {
-                // The authoritative security-state file was atomically written. The recovery-envelope
-                // mirror is recreated from that state when the application starts.
-            }
+            _security.CommitNewDeviceRestore(pending.SecurityChange);
 
             committed = true;
             pending.MarkCommitted();
@@ -202,7 +194,8 @@ public sealed class CleanInstallBackupRestoreService
 
     private void EnsureEmptyInstallTarget()
     {
-        if (_security.IsConfigured || File.Exists(_paths.SecurityStatePath) || File.Exists(_paths.DatabasePath))
+        if (_security.IsConfigured || File.Exists(_paths.SecurityStatePath) ||
+            File.Exists(_paths.RecoveryEnvelopePath) || File.Exists(_paths.DatabasePath))
             throw new IOException("A configured profile or existing clinic database was found. Restore will not overwrite it.");
 
         if (Directory.Exists(_paths.PatientFilesPath) &&
