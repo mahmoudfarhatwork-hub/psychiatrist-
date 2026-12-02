@@ -8,7 +8,7 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5"><IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets><PrivateAssets>all</PrivateAssets></PackageReference>
     <Content Include="..\..\Native\SQLCipher\Community\win-x64\**\*"
-             Link="Native\SQLCipher\Community\win-x64\%(RecursiveDir)%(Filename)%(Extension)"
+             Link="%(Filename)%(Extension)"
              CopyToOutputDirectory="PreserveNewest"
              Condition="Exists('..\..\Native\SQLCipher\Community\win-x64\sqlcipher.dll')" />
   </ItemGroup>
