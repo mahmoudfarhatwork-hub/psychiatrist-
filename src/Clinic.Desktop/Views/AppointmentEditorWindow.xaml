@@ -1,0 +1,21 @@
+<Window x:Class="Clinic.Desktop.Views.AppointmentEditorWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="حجز موعد" Height="560" Width="650" WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F5F8F7">
+  <Grid Margin="22">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <TextBlock Text="حجز موعد جديد" FontSize="23" FontWeight="Bold" Foreground="#173F3A" Margin="4,4,4,14"/>
+    <StackPanel Grid.Row="1">
+      <TextBlock Text="المريض" Margin="4"/><ComboBox x:Name="PatientPicker" DisplayMemberPath="FullName" SelectedValuePath="PatientId"/>
+      <WrapPanel Margin="0,8">
+        <StackPanel Width="190"><TextBlock Text="التاريخ" Margin="4"/><DatePicker x:Name="AppointmentDate"/></StackPanel>
+        <StackPanel Width="150"><TextBlock Text="الوقت (HH:mm)" Margin="4"/><TextBox x:Name="AppointmentTime" Text="10:00"/></StackPanel>
+        <StackPanel Width="140"><TextBlock Text="المدة بالدقائق" Margin="4"/><TextBox x:Name="DurationInput" Text="50"/></StackPanel>
+      </WrapPanel>
+      <TextBlock Text="ملاحظات إدارية غير سريرية" Margin="4"/><TextBox x:Name="NotesInput" MinHeight="95" AcceptsReturn="True" TextWrapping="Wrap"/>
+      <TextBlock Text="سيتم رفض الحجز إذا تداخل مع موعد آخر للطبيب." Foreground="#7A5B23" Margin="4,12"/>
+    </StackPanel>
+    <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" FlowDirection="LeftToRight">
+      <Button Content="حفظ الموعد" Click="Save_Click" Width="130"/>
+      <Button Content="إلغاء" Click="Cancel_Click" Background="#65736F" Width="100"/>
+    </StackPanel>
+  </Grid>
+</Window>

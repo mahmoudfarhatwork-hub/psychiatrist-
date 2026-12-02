@@ -1,0 +1,62 @@
+<Window x:Class="Clinic.Desktop.Views.CustomFieldsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="الحقول المخصصة" Height="760" Width="1000" MinHeight="650" MinWidth="820"
+        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F3F7F5">
+  <Grid Margin="18">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <StackPanel Margin="4,2,4,12">
+      <TextBlock Text="الحقول المخصصة لملف المريض" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock x:Name="PatientHeader" Foreground="#60716D" Margin="0,5,0,0"/>
+      <TextBlock Text="القيم تحفظ كسجلات إضافية بإصدارات مستقلة، ولا تغيّر بيانات الملف الأساسية أو السجلات الطبية السابقة."
+                 Foreground="#7A5B23" TextWrapping="Wrap" Margin="0,6,0,0"/>
+    </StackPanel>
+    <TabControl Grid.Row="1">
+      <TabItem Header="بيانات المريض">
+        <Grid Margin="12">
+          <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="FieldsPanel"/>
+          </ScrollViewer>
+          <Button Grid.Row="1" Content="حفظ القيم" Click="SaveCustomFields_Click"
+                  HorizontalAlignment="Right" Padding="22,10" Margin="0,10,0,0"/>
+        </Grid>
+      </TabItem>
+      <TabItem Header="إدارة الحقول">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="14">
+            <TextBlock Text="إنشاء حقل أو إصدار جديد" FontSize="19" FontWeight="Bold" Foreground="#173F3A"/>
+            <TextBlock Text="القسم" Margin="3,8,3,2"/>
+            <TextBox x:Name="SectionNameInput" Height="34" Text="بيانات إضافية"/>
+            <TextBlock Text="اسم الحقل" Margin="3,8,3,2"/>
+            <TextBox x:Name="FieldNameInput" Height="34"/>
+            <TextBlock Text="نوع القيمة" Margin="3,8,3,2"/>
+            <ComboBox x:Name="FieldTypePicker" SelectedIndex="0" Height="34">
+              <ComboBoxItem Content="نص" Tag="Text"/>
+              <ComboBoxItem Content="رقم" Tag="Number"/>
+              <ComboBoxItem Content="تاريخ" Tag="Date"/>
+              <ComboBoxItem Content="نعم / لا" Tag="Boolean"/>
+            </ComboBox>
+            <TextBlock Text="ترتيب الظهور" Margin="3,8,3,2"/>
+            <TextBox x:Name="SortOrderInput" Height="34" Text="0"/>
+            <CheckBox x:Name="RequiredInput" Content="حقل إلزامي" IsChecked="True" Margin="3,10"/>
+            <Button Content="حفظ تعريف الحقل" Click="CreateField_Click" HorizontalAlignment="Right" Padding="20,9"/>
+            <TextBlock x:Name="DefinitionStatusText" Foreground="#60716D" TextWrapping="Wrap" Margin="3,8"/>
+            <TextBlock Text="الحقول النشطة" FontSize="17" FontWeight="Bold" Margin="3,14,3,6"/>
+            <DataGrid x:Name="DefinitionsGrid" AutoGenerateColumns="False" IsReadOnly="True" Height="260">
+              <DataGrid.Columns>
+                <DataGridTextColumn Header="القسم" Binding="{Binding SectionName}" Width="*"/>
+                <DataGridTextColumn Header="اسم الحقل" Binding="{Binding FieldName}" Width="*"/>
+                <DataGridTextColumn Header="النوع" Binding="{Binding DataType}" Width="100"/>
+                <DataGridCheckBoxColumn Header="إلزامي" Binding="{Binding IsRequired}" Width="85"/>
+                <DataGridTextColumn Header="الإصدار" Binding="{Binding TemplateVersion}" Width="85"/>
+              </DataGrid.Columns>
+            </DataGrid>
+          </StackPanel>
+        </ScrollViewer>
+      </TabItem>
+    </TabControl>
+    <TextBlock Grid.Row="2" Text="ملاحظة: إصدار تعريف جديد لا يعيد تفسير قيم الإصدار السابق ولا ينسخها تلقائيًا إلى الحقل الجديد."
+               Foreground="#60716D" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="5,10,5,0"/>
+  </Grid>
+</Window>
