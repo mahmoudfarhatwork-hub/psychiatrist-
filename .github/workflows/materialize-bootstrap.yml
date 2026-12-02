@@ -26,7 +26,7 @@ jobs:
           test -s bootstrap/READY
           mapfile -t parts < <(find bootstrap -maxdepth 1 -type f -name 'segment-*.b64' | sort)
           test "${#parts[@]}" -eq 16
-          cat "${parts[@]}" | base64 --decode | xz --decompress --stdout | tar --extract --directory .
+          cat "${parts[@]}" | base64 --decode | xz --decompress --stdout | tar --extract --strip-components=1 --directory .
           test -s PsychiatricClinic.sln
           test -s README_AR.md
           rm -rf bootstrap
