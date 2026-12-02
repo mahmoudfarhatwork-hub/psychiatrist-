@@ -18,14 +18,14 @@ if [[ "$actual_commit" != "$SQLCIPHER_COMMIT" ]]; then
   exit 1
 fi
 
-if [[ ! -f /mingw64/lib/libcrypto.a ]]; then
+if [[ ! -f /ucrt64/lib/libcrypto.a ]]; then
   echo "The OpenSSL static library was not found in the MINGW64 toolchain." >&2
   exit 1
 fi
 
 cd "$SOURCE_DIR"
 export CFLAGS="-O2 -DSQLITE_HAS_CODEC -DSQLITE_TEMP_STORE=2 -DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_THREADSAFE=1"
-export LDFLAGS="-static-libgcc -Wl,-Bstatic -lcrypto -Wl,-Bdynamic -lws2_32 -ladvapi32 -lbcrypt -lcrypt32"
+export LDFLAGS="-static-libgcc -lcrypto -lws2_32 -ladvapi32 -lbcrypt -lcrypt32"
 ./configure --prefix="$PREFIX" --with-tempstore=yes --enable-shared --disable-static --enable-fts5
 make -j2
 make install
@@ -53,11 +53,11 @@ copy_dependencies() {
     if [[ -f "$OUTPUT_DIR/$dependency" ]]; then
       continue
     fi
-    if [[ ! -f "/mingw64/bin/$dependency" ]]; then
+    if [[ ! -f "/ucrt64/bin/$dependency" ]]; then
       echo "Unresolved non-system dependency: $dependency (from $image)" >&2
       exit 1
     fi
-    cp "/mingw64/bin/$dependency" "$OUTPUT_DIR/$dependency"
+    cp "/ucrt64/bin/$dependency" "$OUTPUT_DIR/$dependency"
     copy_dependencies "$OUTPUT_DIR/$dependency"
   done < <(objdump -p "$image" | awk '/DLL Name:/ { print $3 }')
 }
@@ -76,7 +76,7 @@ curl --fail --location --silent --show-error https://www.apache.org/licenses/LIC
   echo "SQLCipher: $SQLCIPHER_TAG"
   echo "SQLCipher commit: $actual_commit"
   echo "Build compiler: $(gcc --version | head -n 1)"
-  echo "OpenSSL package: $(pacman -Q mingw-w64-x86_64-openssl)"
+  echo "OpenSSL package: $(pacman -Q mingw-w64-ucrt-x86_64-openssl)"
   echo "OpenSSL version: $(pkg-config --modversion openssl)"
   echo "Target: Windows x64 / MINGW64"
   echo "Configuration: Community Edition source, SQLITE_HAS_CODEC, TEMP_STORE=2, OpenSSL crypto provider"
