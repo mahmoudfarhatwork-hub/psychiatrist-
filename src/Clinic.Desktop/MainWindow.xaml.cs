@@ -150,6 +150,28 @@ public partial class MainWindow : Window
         RefreshAll();
     }
 
+    private void OpenCustomFields_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedPatient is not { } patient)
+        {
+            ShowMessage("اختر مريضًا من الجدول أولًا.");
+            MainTabs.SelectedIndex = 1;
+            return;
+        }
+        if (patient.Status == PatientStatus.Archived)
+        {
+            ShowMessage("لا يمكن تعديل الحقول لملف مؤرشف.");
+            return;
+        }
+        try
+        {
+            var window = new CustomFieldsWindow(patient, _database) { Owner = this };
+            ShowOwnedDialog(window);
+            RefreshAll();
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
     private void OpenPrescriptions_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedPatient is not { } patient)

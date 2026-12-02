@@ -202,6 +202,8 @@ internal static class ClinicSchema
       TemplateVersion INTEGER NOT NULL, ValueJson TEXT NOT NULL, CreatedAt TEXT NOT NULL,
       CHECK((PatientId IS NOT NULL) OR (SessionId IS NOT NULL))
     );
+    CREATE UNIQUE INDEX IF NOT EXISTS UX_CustomFieldDefinitions_NameVersion
+      ON CustomFieldDefinitions(SectionName COLLATE NOCASE,FieldName COLLATE NOCASE,TemplateVersion);
     CREATE TABLE IF NOT EXISTS AuditLogs (
       AuditId TEXT PRIMARY KEY NOT NULL, OccurredAt TEXT NOT NULL, Action TEXT NOT NULL,
       EntityType TEXT NOT NULL, EntityId TEXT NULL, Outcome TEXT NOT NULL,
@@ -296,5 +298,35 @@ internal static class ClinicSchema
     CREATE TRIGGER IF NOT EXISTS TR_PrescriptionItems_NoDelete
       BEFORE DELETE ON PrescriptionItems
       BEGIN SELECT RAISE(ABORT, 'Prescription items cannot be deleted'); END;
+
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldDefinitions_ImmutableContent
+      BEFORE UPDATE ON CustomFieldDefinitions
+      WHEN OLD.FieldId IS NOT NEW.FieldId OR OLD.SectionName IS NOT NEW.SectionName OR
+           OLD.FieldName IS NOT NEW.FieldName OR OLD.DataType IS NOT NEW.DataType OR
+           OLD.IsRequired IS NOT NEW.IsRequired OR OLD.SortOrder IS NOT NEW.SortOrder OR
+           OLD.TemplateVersion IS NOT NEW.TemplateVersion OR OLD.CreatedAt IS NOT NEW.CreatedAt OR
+           (OLD.IsActive=0 AND NEW.IsActive=1)
+      BEGIN SELECT RAISE(ABORT, 'Custom field definitions are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldDefinitions_NoDelete
+      BEFORE DELETE ON CustomFieldDefinitions
+      BEGIN SELECT RAISE(ABORT, 'Custom field definitions cannot be deleted'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldValues_FieldVersionMatch
+      BEFORE INSERT ON CustomFieldValues
+      WHEN NOT EXISTS(
+        SELECT 1 FROM CustomFieldDefinitions
+        WHERE FieldId=NEW.FieldId AND TemplateVersion=NEW.TemplateVersion
+      )
+      BEGIN SELECT RAISE(ABORT, 'Custom field value does not match its definition version'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldValues_ExclusiveOwner
+      BEFORE INSERT ON CustomFieldValues
+      WHEN (NEW.PatientId IS NULL AND NEW.SessionId IS NULL) OR
+           (NEW.PatientId IS NOT NULL AND NEW.SessionId IS NOT NULL)
+      BEGIN SELECT RAISE(ABORT, 'Custom field value must have exactly one owner'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldValues_NoUpdate
+      BEFORE UPDATE ON CustomFieldValues
+      BEGIN SELECT RAISE(ABORT, 'Custom field values are immutable'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_CustomFieldValues_NoDelete
+      BEFORE DELETE ON CustomFieldValues
+      BEGIN SELECT RAISE(ABORT, 'Custom field values cannot be deleted'); END;
     """;
 }

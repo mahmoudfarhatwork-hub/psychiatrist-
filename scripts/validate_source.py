@@ -255,6 +255,60 @@ def validate_schema() -> tuple[int, int]:
         else:
             fail("Prescription version sequence trigger accepted a skipped version")
 
+        field_v1 = "99999999-9999-4999-8999-999999999971"
+        field_v2 = "99999999-9999-4999-8999-999999999972"
+        field_value = "99999999-9999-4999-8999-999999999973"
+        connection.execute(
+            "INSERT INTO CustomFieldDefinitions(FieldId,SectionName,FieldName,DataType,IsRequired,SortOrder,TemplateVersion,IsActive,CreatedAt) VALUES(?,?,?,?,?,?,?,?,?)",
+            (field_v1, "Synthetic section", "Synthetic field", "Text", 1, 0, 1, 1, now),
+        )
+        connection.execute(
+            "INSERT INTO CustomFieldValues(ValueId,PatientId,SessionId,FieldId,TemplateVersion,ValueJson,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            (field_value, patient_id, None, field_v1, 1, '"synthetic value"', now),
+        )
+        # A new definition version retires but never mutates the old definition or its values.
+        connection.execute("UPDATE CustomFieldDefinitions SET IsActive=0 WHERE FieldId=?", (field_v1,))
+        connection.execute(
+            "INSERT INTO CustomFieldDefinitions(FieldId,SectionName,FieldName,DataType,IsRequired,SortOrder,TemplateVersion,IsActive,CreatedAt) VALUES(?,?,?,?,?,?,?,?,?)",
+            (field_v2, "Synthetic section", "Synthetic field", "Number", 1, 0, 2, 1, now),
+        )
+        connection.execute(
+            "INSERT INTO CustomFieldValues(ValueId,PatientId,SessionId,FieldId,TemplateVersion,ValueJson,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+            ("99999999-9999-4999-8999-999999999974", patient_id, None, field_v2, 2, "123.5", now),
+        )
+        field_mutations = (
+            ("UPDATE CustomFieldDefinitions SET FieldName='Tampered' WHERE FieldId=?", field_v1),
+            ("UPDATE CustomFieldDefinitions SET IsActive=1 WHERE FieldId=?", field_v1),
+            ("DELETE FROM CustomFieldDefinitions WHERE FieldId=?", field_v1),
+            ("UPDATE CustomFieldValues SET ValueJson='Tampered' WHERE ValueId=?", field_value),
+            ("DELETE FROM CustomFieldValues WHERE ValueId=?", field_value),
+        )
+        for sql, key in field_mutations:
+            try:
+                connection.execute(sql, (key,))
+            except sqlite3.IntegrityError:
+                pass
+            else:
+                fail("Custom-field definition/value immutability trigger did not reject a mutation")
+        try:
+            connection.execute(
+                "INSERT INTO CustomFieldValues(ValueId,PatientId,SessionId,FieldId,TemplateVersion,ValueJson,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+                ("99999999-9999-4999-8999-999999999975", patient_id, None, field_v2, 1, '"wrong version"', now),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            fail("Custom field value accepted a mismatched definition version")
+        try:
+            connection.execute(
+                "INSERT INTO CustomFieldValues(ValueId,PatientId,SessionId,FieldId,TemplateVersion,ValueJson,CreatedAt) VALUES(?,?,?,?,?,?,?)",
+                ("99999999-9999-4999-8999-999999999976", patient_id, session_id, field_v2, 2, '"two owners"', now),
+            )
+        except sqlite3.IntegrityError:
+            pass
+        else:
+            fail("Custom field value accepted two owners")
+
         payment_id = "66666666-6666-4666-8666-666666666666"
         expense_id = "77777777-7777-4777-8777-777777777777"
         connection.execute(
@@ -287,7 +341,7 @@ def main() -> None:
     print(f"PASS: {xml_count} XAML/project XML files parsed")
     print(f"PASS: {handler_count} XAML event-handler references resolved")
     print(f"PASS: SQLite schema created ({tables} tables, {triggers} triggers)")
-    print("PASS: synthetic FK, clinical/session/assessment/prescription immutability, template ownership and prescription version sequencing, append-only audit, consent withdrawal retention, and finance aggregate checks")
+    print("PASS: synthetic FK, clinical/session/assessment/prescription/custom-field immutability, template/field version ownership, prescription version sequencing, append-only audit, consent withdrawal retention, and finance aggregate checks")
     print("LIMITATION: this script does not compile C#, execute WPF, or verify SQLCipher encryption/licensing.")
 
 
