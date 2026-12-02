@@ -8,7 +8,7 @@ SOURCE_DIR="$WORK_ROOT/source"
 PREFIX="$WORK_ROOT/install"
 OUTPUT_DIR="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}/Native/SQLCipher/Community/win-x64"
 
-rm -rf "$WORK_ROOT"
+rm -rf "$WORK_ROOT" "$OUTPUT_DIR"
 mkdir -p "$WORK_ROOT" "$OUTPUT_DIR"
 
 git clone --depth 1 --branch "$SQLCIPHER_TAG" https://github.com/sqlcipher/sqlcipher.git "$SOURCE_DIR"
@@ -24,7 +24,7 @@ if [[ ! -f /ucrt64/lib/libcrypto.dll.a ]]; then
 fi
 
 cd "$SOURCE_DIR"
-export CFLAGS="-O2 -DSQLITE_HAS_CODEC -DSQLITE_TEMP_STORE=2 -DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_THREADSAFE=1"
+export CFLAGS="-O2 -DSQLITE_HAS_CODEC -DSQLITE_TEMP_STORE=2 -DSQLITE_EXTRA_INIT=sqlcipher_extra_init -DSQLITE_EXTRA_INIT_MUTEXED=sqlcipher_extra_init -DSQLITE_EXTRA_SHUTDOWN=sqlcipher_extra_shutdown -DSQLITE_THREADSAFE=1"
 export LDFLAGS="-static-libgcc -lcrypto -lws2_32 -ladvapi32 -lbcrypt -lcrypt32"
 ./configure --prefix="$PREFIX" --with-tempstore=yes --enable-shared --disable-static --enable-fts5
 make -j2
