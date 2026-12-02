@@ -1,1 +1,1 @@
-All 16 source transport segments are ordered using explicit numeric names. Verify, extract, and commit the source bundle.
+All source segments verified; extract the single top-level project folder into the repository root and commit the application source.
