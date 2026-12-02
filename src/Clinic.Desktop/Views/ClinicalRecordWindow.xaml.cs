@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Microsoft.Win32;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
 
@@ -11,14 +12,19 @@ public partial class ClinicalRecordWindow : Window
     private readonly SqliteClinicalRecordRepository _repository;
     private readonly SqliteTreatmentPlanRepository _plans;
     private readonly SqliteConsentRepository _consents;
+    private readonly SqliteAttachmentRepository _attachments;
 
-    public ClinicalRecordWindow(Patient patient, SqlCipherDatabase database)
+    public event Action<bool>? NativeFileDialogActivityChanged;
+    public event Action<bool>? LongOperationActivityChanged;
+
+    public ClinicalRecordWindow(Patient patient, SqlCipherDatabase database, string patientFilesDirectory)
     {
         InitializeComponent();
         _patient = patient;
         _repository = new SqliteClinicalRecordRepository(database);
         _plans = new SqliteTreatmentPlanRepository(database);
         _consents = new SqliteConsentRepository(database);
+        _attachments = new SqliteAttachmentRepository(database, patientFilesDirectory);
         PatientHeader.Text = $"{patient.FullName}  •  {patient.FileNumber}";
         DiagnosisStatusInput.SelectedIndex = 0;
         LoadAll();
@@ -49,6 +55,7 @@ public partial class ClinicalRecordWindow : Window
         MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
         PlansGrid.ItemsSource = _plans.ListPlans(_patient.PatientId);
         ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
+        AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
     }
 
     private void ViewHistoryVersions_Click(object sender, RoutedEventArgs e)
@@ -226,6 +233,62 @@ public partial class ClinicalRecordWindow : Window
             _repository.DiscontinueMedication(selected.MedicationId);
             MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
             MedicationStatusText.Text = "تم تسجيل إيقاف الدواء.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+
+    private async void AddAttachment_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFileDialog
+        {
+            CheckFileExists = true,
+            Multiselect = false,
+            Filter = "ملفات PDF وصور|*.pdf;*.png;*.jpg;*.jpeg;*.webp|كل الملفات|*.*"
+        };
+        bool? selected;
+        NativeFileDialogActivityChanged?.Invoke(true);
+        try { selected = dialog.ShowDialog(this); }
+        finally
+        {
+            NativeFileDialogActivityChanged?.Invoke(false);
+            LongOperationActivityChanged?.Invoke(false);
+        }
+        if (selected != true) return;
+
+        try
+        {
+            var file = new FileInfo(dialog.FileName);
+            if (!file.Exists) throw new FileNotFoundException("الملف المحدد غير موجود.");
+            if (file.Length <= 0 || file.Length > 50L * 1024 * 1024)
+                throw new InvalidDataException("حجم المرفق يجب أن يكون أكبر من صفر ولا يتجاوز 50 ميجابايت.");
+
+            AttachmentStatusText.Text = "جارٍ تشفير المرفق وحفظه...";
+            LongOperationActivityChanged?.Invoke(true);
+            await using var source = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
+                81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
+            var saved = await _attachments.AddForPatientAsync(_patient.PatientId, file.Name, source);
+            AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
+            AttachmentStatusText.Text = $"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).";
+        }
+        catch (Exception ex)
+        {
+            AttachmentStatusText.Text = "تعذر حفظ المرفق.";
+            ShowError(ex);
+        }
+        finally
+        {
+            LongOperationActivityChanged?.Invoke(false);
+            NativeFileDialogActivityChanged?.Invoke(false);
+        }
+    }
+
+    private void RefreshAttachments_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            AttachmentsGrid.ItemsSource = _attachments.ListForPatient(_patient.PatientId);
+            AttachmentStatusText.Text = "تم تحديث قائمة المرفقات.";
         }
         catch (Exception ex) { ShowError(ex); }
     }
