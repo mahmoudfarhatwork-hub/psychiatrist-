@@ -62,8 +62,23 @@ public sealed partial class SecurityBootstrap
         if (IsConfigured)
             throw new InvalidOperationException("Clinic security is already configured; restore was not committed.");
 
-        WriteState(pending.State);
-        pending.MarkCommitted();
+        // Prepare the recovery envelope before writing the authoritative state. If the state
+        // write fails, remove the mirror so the next first-run attempt remains clean.
         SyncRecoveryEnvelopeMirror(pending.State);
+        try
+        {
+            WriteState(pending.State);
+            pending.MarkCommitted();
+        }
+        catch
+        {
+            if (!IsConfigured)
+            {
+                try { if (File.Exists(_paths.RecoveryEnvelopePath)) File.Delete(_paths.RecoveryEnvelopePath); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            throw;
+        }
     }
 }
