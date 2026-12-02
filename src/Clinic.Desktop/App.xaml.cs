@@ -31,7 +31,7 @@ public partial class App : System.Windows.Application
         try
         {
             // A single clinic profile must never be opened by two processes concurrently.
-            _instanceMutex = new Mutex(false, @"Local\\PsychiatricClinic.SingleInstance");
+            _instanceMutex = new Mutex(false, @"Local\PsychiatricClinic.SingleInstance");
             try { _ownsInstanceMutex = _instanceMutex.WaitOne(0); }
             catch (AbandonedMutexException) { _ownsInstanceMutex = true; }
             if (!_ownsInstanceMutex)
