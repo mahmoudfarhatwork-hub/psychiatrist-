@@ -114,12 +114,17 @@
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Border Background="White" CornerRadius="8" Padding="12" Margin="2">
             <Grid>
-              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <StackPanel><TextBlock Text="نوع الموافقة *"/><TextBox x:Name="ConsentTypeInput" ToolTip="مثل: موافقة على بدء المتابعة أو مشاركة تقرير"/></StackPanel>
               <StackPanel Grid.Column="1"><TextBlock Text="إصدار النموذج *"/><TextBox x:Name="ConsentVersionInput" Text="1.0"/></StackPanel>
               <StackPanel Grid.Column="2"><TextBlock Text="طريقة التسجيل"/><ComboBox x:Name="ConsentMethodInput" SelectedIndex="0"><ComboBoxItem Content="توقيع ورقي" Tag="PaperSignature"/><ComboBoxItem Content="موافقة إلكترونية محلية" Tag="LocalElectronic"/><ComboBoxItem Content="موافقة شفهية موثقة" Tag="DocumentedVerbal"/></ComboBox></StackPanel>
               <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Margin="0,8,0,0"><TextBlock Text="ملاحظات التوثيق"/><TextBox x:Name="ConsentNotesInput" Height="54" AcceptsReturn="True" TextWrapping="Wrap"/></StackPanel>
+              <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Margin="0,8,0,0">
+                <TextBlock Text="مستند الموافقة الموقع (اختياري — يجب إضافته أولًا في تبويب المرفقات)"/>
+                <ComboBox x:Name="ConsentEvidenceAttachmentInput" DisplayMemberPath="DisplayName" SelectedValuePath="AttachmentId"
+                          ToolTip="يربط مستند PDF أو صورة بالموافقة في سجل غير قابل للحذف."/>
+              </StackPanel>
             </Grid>
           </Border>
           <DataGrid x:Name="ConsentsGrid" Grid.Row="1" Margin="2,8" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" SelectionUnit="FullRow">
@@ -129,6 +134,7 @@
               <DataGridTextColumn Header="طريقة التسجيل" Binding="{Binding Method}" Width="170"/>
               <DataGridTextColumn Header="تاريخ التسجيل" Binding="{Binding RecordedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
               <DataGridCheckBoxColumn Header="مسحوبة" Binding="{Binding IsWithdrawn}" Width="90"/>
+              <DataGridTextColumn Header="مستند التوقيع" Binding="{Binding EvidenceDisplayName}" Width="2*"/>
               <DataGridTextColumn Header="ملاحظات" Binding="{Binding Notes}" Width="2*"/>
             </DataGrid.Columns>
           </DataGrid>
@@ -148,7 +154,7 @@
             <DockPanel>
               <StackPanel>
                 <TextBlock Text="مرفقات الملف الطبي" FontSize="17" FontWeight="Bold" Foreground="#173F3A"/>
-                <TextBlock Text="تُشفّر الملفات عند الحفظ، ويُخزّن اسم العرض ونوع الملف وحجمه فقط في فهرس المرفقات. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف." TextWrapping="Wrap" Foreground="#60716D" Margin="0,6,0,0"/>
+                <TextBlock Text="تُشفّر الملفات عند الحفظ ولا تُنشأ نسخة مؤقتة مكشوفة للمعاينة. المعاينة داخل التطبيق حاليًا لصور PNG وJPG فقط؛ ملفات PDF وWEBP تظل محفوظة ومشفرة دون فتح خارجي. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف." TextWrapping="Wrap" Foreground="#60716D" Margin="0,6,0,0"/>
               </StackPanel>
               <Button Content="إضافة مرفق مشفّر" Click="AddAttachment_Click" VerticalAlignment="Center" HorizontalAlignment="Left"/>
             </DockPanel>
@@ -162,8 +168,11 @@
             </DataGrid.Columns>
           </DataGrid>
           <DockPanel Grid.Row="2" Margin="2,4">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+              <Button Content="معاينة المحدد" Click="PreviewAttachment_Click" Background="#47635E"/>
+              <Button Content="تحديث القائمة" Click="RefreshAttachments_Click" Background="#47635E"/>
+            </StackPanel>
             <TextBlock x:Name="AttachmentStatusText" Foreground="#60716D" VerticalAlignment="Center" TextWrapping="Wrap"/>
-            <Button Content="تحديث القائمة" Click="RefreshAttachments_Click" HorizontalAlignment="Left" Background="#47635E"/>
           </DockPanel>
         </Grid>
       </TabItem>
