@@ -63,9 +63,9 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             var sessions = new SqliteSessionRepository(database);
             var sessionId = sessions.Create(new SessionDraft(patient.PatientId, DateTimeOffset.UtcNow,
                 50, "Synthetic follow-up", "Subjective v1", "Assessment v1", "Progress v1", "Goal", "Plan", "Follow-up"));
-            var currentDraft = sessions.GetCurrentDraft(sessionId);
-            Assert.NotNull(currentDraft);
-            sessions.ReviseNotes(sessionId, currentDraft! with
+            var currentDraft = sessions.GetCurrentDraft(sessionId)
+                ?? throw new InvalidOperationException("Synthetic session draft was not reloaded.");
+            sessions.ReviseNotes(sessionId, currentDraft with
             {
                 SubjectiveNotes = "Subjective v2",
                 ProgressNotes = "Progress v2"
@@ -89,8 +89,7 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 x => x.AppointmentId == appointmentId);
             appointments.SetStatus(appointmentId, AppointmentStatus.Attended);
             Assert.Equal(AppointmentStatus.Attended,
-                Assert.Single(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2),
-                    )).Status);
+                Assert.Single(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2))).Status);
 
             // Clinician-authored assessment template and answers; no inferred diagnosis or automated score.
             var assessments = new SqliteAssessmentRepository(database);
@@ -128,7 +127,7 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             using (var connection = database.OpenConnection())
             using (var audit = connection.CreateCommand())
             {
-                audit.CommandText = "SELECT COUNT(*) FROM AuditLog WHERE EntityType IN ('Patient','Session','Appointment','Prescription','TreatmentPlan','CustomField');";
+                audit.CommandText = "SELECT COUNT(*) FROM AuditLogs WHERE EntityType IN ('Patient','Session','Appointment','Prescription','TreatmentPlan','CustomField');";
                 Assert.True(Convert.ToInt32(audit.ExecuteScalar()) >= 10);
             }
 
