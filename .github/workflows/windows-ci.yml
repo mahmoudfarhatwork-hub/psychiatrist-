@@ -78,6 +78,34 @@ jobs:
           & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
 
+      - name: Smoke-test Windows installer install and uninstall
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "PsychiatricClinic-Installer-Smoke"
+          $dataDir = Join-Path $env:LOCALAPPDATA "PsychiatricClinic"
+          $sentinelDir = Join-Path $dataDir "InstallerSmoke"
+          $sentinel = Join-Path $sentinelDir "preserve-user-data.txt"
+          New-Item -ItemType Directory -Path $sentinelDir -Force | Out-Null
+          Set-Content -Path $sentinel -Value "synthetic installer preservation marker"
+          try {
+            $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir") -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
+            foreach ($name in @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt")) {
+              if (-not (Test-Path (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
+            }
+            $uninstaller = Join-Path $installDir "unins000.exe"
+            if (-not (Test-Path $uninstaller)) { throw "Inno Setup uninstaller was not created." }
+            $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+            if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller failed with exit code $($uninstall.ExitCode)." }
+            if (Test-Path $installDir) { throw "Program directory remains after uninstall." }
+            if (-not (Test-Path $sentinel)) { throw "Uninstall removed the separate clinic data directory." }
+          }
+          finally {
+            if (Test-Path $sentinelDir) { Remove-Item $sentinelDir -Recurse -Force }
+            if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
+          }
+
       - name: Verify distributable files and create ZIP
         shell: pwsh
         run: |
