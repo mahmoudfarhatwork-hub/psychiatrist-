@@ -36,7 +36,7 @@ public sealed class SqlCipherNativeRuntimeTests
             }
 
             using var wrongDatabase = new SqlCipherDatabase(path, wrongKey);
-            Assert.ThrowsAny<Exception>(() => wrongDatabase.VerifyEncryptedDatabase(path));
+            Assert.ThrowsAny<Exception>(() => { wrongDatabase.VerifyEncryptedDatabase(path); });
         }
         finally
         {
