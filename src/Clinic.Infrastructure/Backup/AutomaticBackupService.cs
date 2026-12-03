@@ -48,7 +48,7 @@ public sealed class AutomaticBackupService
                 var removedExisting = PruneExpiredAutomaticBackups(_backupDirectory, localNow, _retentionDays);
                 return new AutomaticBackupResult(false, destination, existingManifest, removedExisting);
             }
-            catch (Exception ex) when (ex is InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
+            catch (Exception ex) when (IsInvalidBackupException(ex))
             {
                 // Replace only this exact app-managed daily backup after archive or SQLCipher verification proves it invalid.
                 File.Delete(destination);
@@ -65,6 +65,20 @@ public sealed class AutomaticBackupService
 
         var pruned = PruneExpiredAutomaticBackups(_backupDirectory, localNow, _retentionDays);
         return new AutomaticBackupResult(created, destination, manifest, pruned);
+    }
+
+    /// <summary>
+    /// Only treat explicit archive/data validation errors or SQLite CORRUPT/NOTADB results
+    /// as evidence that an existing daily backup is invalid. Busy, locked, I/O, and access
+    /// errors must leave the existing backup untouched.
+    /// </summary>
+    internal static bool IsInvalidBackupException(Exception exception)
+    {
+        ArgumentNullException.ThrowIfNull(exception);
+
+        return exception is InvalidDataException or System.Text.Json.JsonException ||
+               exception is Microsoft.Data.Sqlite.SqliteException sqlite &&
+               sqlite.SqliteErrorCode is 11 or 26; // SQLITE_CORRUPT or SQLITE_NOTADB
     }
 
     public static int PruneExpiredAutomaticBackups(

@@ -1,11 +1,33 @@
 using Clinic.Infrastructure.Backup;
 using Clinic.Infrastructure.Data;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Clinic.Tests;
 
 public sealed class AutomaticBackupServiceTests
 {
+    [Theory]
+    [InlineData(11, true)]  // SQLITE_CORRUPT
+    [InlineData(26, true)]  // SQLITE_NOTADB
+    [InlineData(5, false)]  // SQLITE_BUSY
+    [InlineData(6, false)]  // SQLITE_LOCKED
+    [InlineData(10, false)] // SQLITE_IOERR
+    public void ExistingDailyBackupIsOnlyDiscardedForConfirmedDatabaseCorruption(int errorCode, bool expected)
+    {
+        var exception = new SqliteException("Synthetic SQLite result.", errorCode, errorCode);
+
+        Assert.Equal(expected, AutomaticBackupService.IsInvalidBackupException(exception));
+    }
+
+    [Fact]
+    public void ExistingDailyBackupValidationDoesNotTreatTransientIoAsCorruption()
+    {
+        Assert.True(AutomaticBackupService.IsInvalidBackupException(new InvalidDataException("Invalid archive.")));
+        Assert.True(AutomaticBackupService.IsInvalidBackupException(new System.Text.Json.JsonException("Invalid manifest.")));
+        Assert.False(AutomaticBackupService.IsInvalidBackupException(new IOException("Temporary storage error.")));
+    }
+
     [Fact]
     public void RetentionRemovesOnlyExpiredAppManagedDailyBackups()
     {
