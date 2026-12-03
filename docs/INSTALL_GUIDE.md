@@ -17,7 +17,7 @@ This guide applies to the development preview and uses synthetic data only.
 
 ## Installer-based launch
 
-The per-user Inno Setup installer is being added on the release-hardening branch. Use it only after the branch's Windows CI has produced and validated `PsychiatricClinic-Setup.exe`. The installer targets the current user's LocalAppData Programs folder and does not require administrator elevation. It is not code-signed in this development stage.
+The per-user Inno Setup installer is built by PR #5 Windows CI and has passed an automated silent install/uninstall smoke test, including required-file checks and a synthetic user-data preservation check. The installer targets the current user's LocalAppData Programs folder and does not require administrator elevation. It is not code-signed; SmartScreen may display an unknown-publisher warning. It is still a development-preview installer, not a production-approved clinical release.
 
 ## Data location and uninstall
 

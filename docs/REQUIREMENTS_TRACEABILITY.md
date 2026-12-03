@@ -4,7 +4,7 @@
 |---|---|---|
 | Local Windows single-user app | WPF .NET 10, Arabic RTL, local-first | Windows Release build passed; manual UI acceptance pending |
 | First-run and doctor login | Password verifier, DPAPI key, recovery code, 10-minute lock | Security unit tests passed; full manual lifecycle pending |
-| SQLCipher encrypted DB | Official-source Community Edition v4.21.0 native build, fail-closed provider | Windows CI native build and selected DB crypto tests passed; WAl/SHM/journal/temp inspection remains |
+| SQLCipher encrypted DB | Official-source Community Edition v4.21.0 native build, fail-closed provider, schema-version compatibility guard | Windows CI native build, crypto tests, and schema mismatch rejection tests passed; on-device WAL/SHM/journal/temp inspection remains |
 | Patient file and stable ID | Create/search/update/archive | Build/schema checks; full UI workflow acceptance pending |
 | Medical and psychiatric history | Versioned clinical history and read-only history viewer | Build/schema checks; full UI workflow acceptance pending |
 | Session documentation | Versioned session notes and history | Finance/session integration includes patient/session relation; full clinical flow pending |
@@ -22,8 +22,8 @@
 | Backup creation | Encrypted DB/attachments archive, recovery envelope, manifest and hash checks | SQLCipher/clean recovery paths tested; full user acceptance pending |
 | Same-install restore | Safety backup, staged replacement, rollback on error | Source and tests exist; failure-injection/manual restore pending |
 | Clean-install recovery | Recovery code, key rewrap, new password/recovery code | Integration/unit tests on Windows CI; manual new-profile test pending |
-| Scheduled backup | Daily verified backup and 30-day retention on release-hardening branch | Branch tests/CI pending; app must be open |
-| Installer | Per-user Inno Setup script on release-hardening branch | Build/package validation pending; upgrade/uninstall acceptance and signing pending |
+| Scheduled backup | Daily verified backup and 30-day retention on release-hardening branch | Windows CI passed; multi-day/timezone acceptance remains; app must be open |
+| Installer | Per-user Inno Setup script and self-contained x64 bundle | CI build and automated install/uninstall smoke test passed; manual upgrade/reinstall and signing pending |
 | Arabic/English localization | Arabic RTL interface; English incomplete | Complete EN/AR visual/language review pending |
 | Theme/accessibility | Theme controls and accessibility review incomplete | Pending |
 | PDF preview | Not implemented | Pending; PDFs remain encrypted attachment/evidence files |

@@ -4,7 +4,7 @@ Last updated: 2026-12-03
 
 ## Release line
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, and related tests. Its Windows CI passed on 2026-12-03; the PR remains open and unmerged. This document is a development status record, not a clinical release approval.
+Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, safer schema-version handling, and related tests. Latest verified PR head: `c04e6f415beb462d46128de5d58818667abda91f`, Windows CI run [47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679), 54/54 tests passed. PR #5 remains open, draft, and unmerged. This document is a development status record, not a clinical release approval.
 
 ## Implemented in merged source
 
@@ -43,20 +43,21 @@ Windows Actions run: [47067699657](https://github.com/mahmoudfarhatwork-hub/psyc
 
 Earlier PR-specific tests also exercised native SQLCipher encrypted-file header / wrong-key / missing-runtime behavior, clean-install recovery, encrypted attachment integrity, and same-patient consent evidence. PR #4 adds SQLCipher-backed finance/session integration assertions.
 
-## Release-hardening PR #5 — Windows CI passed; not merged
+## Release-hardening PR #5 — latest Windows CI passed; not merged
 
 Branch: `feat/release-hardening-auto-backups-installer`  
-Verified commit: `e48c91a43b1887f6d43f596a3c263b70e9b2c2c3`  
-Windows Actions run: [47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583)
+Verified commit: `c04e6f415beb462d46128de5d58818667abda91f`  
+Windows Actions run: [47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679)
 
 - SQLCipher Community native Windows x64 build: passed.
 - XAML, event-handler, source, and schema validation: passed.
 - Windows Release build: passed.
-- Automated .NET tests: 45 passed, 0 failed, 0 skipped.
+- Automated .NET tests: 54 passed, 0 failed, 0 skipped.
 - Self-contained Windows x64 publish and required distribution-file checks: passed.
 - Per-user Inno Setup installer compilation: passed.
 - Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
 - Windows preview ZIP, installer, and test-results artifacts were uploaded.
+- Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
 The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
 

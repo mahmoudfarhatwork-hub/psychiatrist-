@@ -14,11 +14,11 @@ A local-first Windows desktop application for one psychiatrist, built with WPF a
 - AES-256-GCM encrypted attachments, with in-memory PNG/JPG preview and patient-linked consent evidence.
 - SQLCipher Community Edition encrypted local database, Windows DPAPI key protection, password login, recovery code, idle lock, and a single-instance guard.
 - Encrypted backup archive, integrity verification, same-install restore with rollback, and clean-profile recovery using the recovery code.
-- Daily encrypted backups with 30-day retention and a per-user Windows installer are implemented on PR #5; its Windows CI passed, but the PR is not merged and manual desktop acceptance remains outstanding.
+- Daily encrypted backups with 30-day retention, a per-user installer, and fail-closed database schema-version checks are included in open PR #5. The PR is not merged; the branch remains a development preview and needs manual desktop/security/clinical acceptance.
 
 ## Build and verification
 
-The Windows workflow builds SQLCipher Community Edition from pinned official source, validates XAML/schema, builds Release, runs automated tests, publishes a self-contained Windows x64 bundle, and checks package contents. PR #4's merged baseline passed 35 tests. The release-hardening PR #5 branch subsequently passed 45 tests, installer install/uninstall smoke checks, and Windows packaging in run [47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583).
+The Windows workflow builds SQLCipher Community Edition from pinned official source, validates XAML/schema, builds Release, runs automated tests, publishes a self-contained Windows x64 bundle, and checks package contents. PR #4's merged baseline passed 35 tests. Latest PR #5 head `c04e6f415beb462d46128de5d58818667abda91f` passed 54/54 automated tests, Windows x64 publishing, installer build, install/uninstall smoke tests, and artifact verification in [run 47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679). This is automated evidence only; see the release gates below and in `docs/TEST_PLAN.md`.
 
 - [Arabic overview](README_AR.md)
 - [Implementation and release status](docs/IMPLEMENTATION_STATUS.md)

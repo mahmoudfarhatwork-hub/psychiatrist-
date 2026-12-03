@@ -27,17 +27,18 @@ The CI log contains warnings from MSYS2/Tcl and GitHub runner Node deprecation n
 
 ## PR #5 release-hardening CI — passed, not merged
 
-Windows Actions [run 47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583), verified commit `e48c91a43b1887f6d43f596a3c263b70e9b2c2c3`:
+Windows Actions [run 47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679), verified commit `c04e6f415beb462d46128de5d58818667abda91f`:
 
 | Check | Result |
 |---|---|
 | SQLCipher Community native Windows x64 build | Passed |
 | XAML, event-handler, source, and schema validation | Passed |
 | Windows Release build | Passed |
-| .NET automated tests | 45 passed, 0 failed, 0 skipped |
+| .NET automated tests | 54 passed, 0 failed, 0 skipped |
 | Self-contained Windows x64 publish and package checks | Passed |
 | Per-user Inno Setup compilation | Passed |
 | Installer install/uninstall smoke test | Passed; required files checked and a separate synthetic user-data marker survived uninstall |
+| Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
 | Preview ZIP, installer, and test-results artifact upload | Passed |
 
 These are automated CI results for the PR branch; PR #5 is still open and unmerged. Manual desktop acceptance, upgrade/reinstall testing, and security review remain required. The daily-backup scheduler operates only while the WPF application is running.
