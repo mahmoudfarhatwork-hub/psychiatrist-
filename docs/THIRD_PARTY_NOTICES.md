@@ -1,13 +1,26 @@
 # Third-party dependencies and notices
 
-This file records source-level package references and the native SQLCipher build. It is not a complete generated license report for a final distributable.
+This is a source-level inventory and notice guide. It is not yet a complete generated dependency-license report for a production release.
 
-- `Microsoft.Data.Sqlite.Core` 10.0.15: Microsoft package. Include the license notice for the exact restored package and all transitive dependencies.
-- `SQLitePCLRaw.provider.dynamic_cdecl` 2.1.11: SQLitePCLRaw dynamic native provider. It supplies the managed provider bridge; it does not ship the SQLCipher native library.
-- SQLCipher Community Edition v4.21.0 (official source commit `367f8d64f4252a7c1dd478a56ebe4b31c66b1867`): built in Windows CI from the official upstream repository. Preserve the bundled SQLCipher copyright, license, and disclaimer text.
-- OpenSSL UCRT64 native dependency: bundled with its applicable license notice; build metadata identifies package and version. Review the exact dependency inventory before every production release.
-- `System.Security.Cryptography.ProtectedData` 10.0.15: Microsoft package. Include its license notice and transitive dependencies.
+## Managed packages
 
-The older SQLCipher Zetetic commercial bundle is no longer selected. The deprecated public `bundle_e_sqlcipher` route is not used.
+- `Microsoft.Data.Sqlite.Core` 10.0.15.
+- `SQLitePCLRaw.provider.dynamic_cdecl` 2.1.11.
+- `System.Security.Cryptography.ProtectedData` 10.0.15.
+- Other direct/transitive packages are resolved by the .NET restore graph. Generate a full SPDX or equivalent package and license report for the exact Release lock/restore output before a production release.
 
-Before distributing a production application, generate a complete dependency and binary license report from exact restored packages and native DLLs. Place required notices in a user-accessible About/Licenses view and in the distribution folder. Do not commit commercial license codes, unverified native binaries, or patient data.
+## Native dependencies
+
+- SQLCipher Community Edition v4.21.0, from official upstream source commit `367f8d64f4252a7c1dd478a56ebe4b31c66b1867`, built on Windows x64/MSYS2 UCRT64. Preserve the bundled SQLCipher copyright, license and disclaimer file.
+- OpenSSL native dependency built from the MSYS2 UCRT64 package. The current CI build metadata records OpenSSL package/version and the output includes the applicable Apache 2.0 notice file.
+- Other native DLLs discovered from the SQLCipher import table are copied into the distribution bundle; they must remain alongside the executable.
+
+## Distribution notes
+
+- The self-contained ZIP includes the EXE, .NET runtime files, SQLCipher/OpenSSL DLLs, build metadata, and license notices.
+- The release-hardening branch builds a per-user Inno Setup installer. The installer is not code-signed at this stage; Windows SmartScreen may show an unknown-publisher warning.
+- Do not remove or rename native dependencies or license notices.
+- No commercial SQLCipher license code is embedded in the repository.
+- The CI build toolchain itself (MSYS2/Inno Setup) is not the same as the runtime payload. Review exact redistributed binary contents before release.
+
+Before distributing a production application, generate a full managed and native dependency inventory from the exact Release artifact, review every notice and license, and make notices accessible to users. Do not commit private license codes, unverified native binaries, or patient data.
