@@ -146,7 +146,7 @@ public sealed class ScheduledBackupCoordinator(
             var created = await backup.CreateBackupAsync(destination, cancellationToken);
             await backup.VerifyBackupAsync(created, cancellationToken);
 
-            var retentionWarning = PruneScheduledBackups(settings.RetentionCount);
+            var (retentionWarning, retainedCount) = PruneScheduledBackups(settings.RetentionCount);
             store.Save(settings with
             {
                 LastSuccessLocalDate = localDate,
@@ -155,7 +155,7 @@ public sealed class ScheduledBackupCoordinator(
             });
 
             var message = retentionWarning is null
-                ? $"Daily encrypted backup created and verified. Retained scheduled copies: {Math.Min(settings.RetentionCount, CountScheduledBackups())}."
+                ? $"Daily encrypted backup created and verified. Retained scheduled copies: {retainedCount}."
                 : $"Daily encrypted backup was verified. Retention cleanup warning: {retentionWarning}";
             return new ScheduledBackupResult(ScheduledBackupStatus.Completed, message, created);
         }
@@ -195,7 +195,7 @@ public sealed class ScheduledBackupCoordinator(
         }
     }
 
-    private string? PruneScheduledBackups(int retentionCount)
+    private (string? Warning, int Count) PruneScheduledBackups(int retentionCount)
     {
         try
         {
@@ -208,16 +208,19 @@ public sealed class ScheduledBackupCoordinator(
             foreach (var oldFile in files.Skip(retentionCount))
                 oldFile.Delete();
 
-            return null;
+            return (null, Math.Min(files.Count, retentionCount));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return ex.GetType().Name;
+            return (ex.GetType().Name, CountScheduledBackupsSafely());
         }
     }
 
-    private int CountScheduledBackups() =>
-        Directory.EnumerateFiles(_backupsDirectory, "Scheduled-*.pcbackup", SearchOption.TopDirectoryOnly).Count();
+    private int CountScheduledBackupsSafely()
+    {
+        try { return Directory.EnumerateFiles(_backupsDirectory, "Scheduled-*.pcbackup", SearchOption.TopDirectoryOnly).Count(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return 0; }
+    }
 
     private static string SafeError(Exception exception)
     {
