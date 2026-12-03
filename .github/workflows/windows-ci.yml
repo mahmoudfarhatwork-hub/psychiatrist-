@@ -69,11 +69,20 @@ jobs:
       - name: Publish self-contained Windows x64 preview
         run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false --output publish/windows-x64
 
+      - name: Build per-user Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed." }
+          & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+
       - name: Verify distributable files and create ZIP
         shell: pwsh
         run: |
           $publish = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64"
-          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
+          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "libcrypto-4-x64.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
           foreach ($file in $required) {
             $fullPath = Join-Path $publish $file
             if (-not (Test-Path $fullPath)) { throw "Required distributable file is missing: $file" }
@@ -81,15 +90,20 @@ jobs:
           if ((Get-Item (Join-Path $publish "PsychiatricClinic.exe")).Length -lt 100000) {
             throw "Published application executable is unexpectedly small."
           }
+          $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
+          if (-not (Test-Path $setup)) { throw "Windows installer is missing: $setup" }
+          if ((Get-Item $setup).Length -lt 10000000) { throw "Windows installer is unexpectedly small." }
+          Get-FileHash $setup -Algorithm SHA256 | Format-List
           Compress-Archive -Path (Join-Path $publish "*") -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "PsychiatricClinic-Windows-x64-preview.zip") -CompressionLevel Optimal
 
-      - name: Upload Windows x64 preview
+      - name: Upload Windows x64 preview and installer
         uses: actions/upload-artifact@v4
         with:
           name: PsychiatricClinic-Windows-x64-preview
           path: |
             publish/windows-x64/**
             PsychiatricClinic-Windows-x64-preview.zip
+            installer/out/PsychiatricClinic-Setup.exe
           if-no-files-found: error
 
       - name: Upload test results
