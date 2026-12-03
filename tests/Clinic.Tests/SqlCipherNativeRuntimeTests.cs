@@ -69,12 +69,12 @@ public sealed class SqlCipherNativeRuntimeTests
             command.ExecuteNonQuery();
 
             var markerBytes = Encoding.UTF8.GetBytes(markerText);
-            var databaseBytes = File.ReadAllBytes(path);
+            var databaseBytes = ReadSharedFile(path);
             Assert.True(databaseBytes.AsSpan().IndexOf(markerBytes) < 0);
 
             var walPath = path + "-wal";
             Assert.True(File.Exists(walPath), "WAL should exist while the database connection is open.");
-            var walBytes = File.ReadAllBytes(walPath);
+            var walBytes = ReadSharedFile(walPath);
             Assert.True(walBytes.Length > 32, "WAL should contain the committed synthetic write.");
             Assert.True(walBytes.AsSpan().IndexOf(markerBytes) < 0);
         }
@@ -83,6 +83,18 @@ public sealed class SqlCipherNativeRuntimeTests
             CryptographicOperations.ZeroMemory(key);
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
+    }
+
+    private static byte[] ReadSharedFile(string path)
+    {
+        using var stream = new FileStream(
+            path,
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete);
+        using var buffer = new MemoryStream();
+        stream.CopyTo(buffer);
+        return buffer.ToArray();
     }
 
     [Fact]
