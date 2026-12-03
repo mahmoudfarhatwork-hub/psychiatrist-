@@ -105,10 +105,42 @@ public sealed class SqlCipherDatabase : IDisposable
     public void Initialize()
     {
         using var connection = OpenConnection();
+        EnsureCompatibleSchemaVersion(connection);
+
         using var command = connection.CreateCommand();
         command.CommandText = "PRAGMA journal_mode=WAL;" + ClinicSchema.Sql;
         command.ExecuteNonQuery();
+
+        EnsureCompatibleSchemaVersion(connection);
         VerifyDatabaseIntegrity(connection);
+    }
+
+    private static void EnsureCompatibleSchemaVersion(SqliteConnection connection)
+    {
+        using var markerCommand = connection.CreateCommand();
+        markerCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='SchemaInfo';";
+        var hasSchemaMarker = Convert.ToInt32(markerCommand.ExecuteScalar()) == 1;
+
+        if (!hasSchemaMarker)
+        {
+            using var existingTablesCommand = connection.CreateCommand();
+            existingTablesCommand.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';";
+            if (Convert.ToInt32(existingTablesCommand.ExecuteScalar()) != 0)
+                throw new InvalidDataException(
+                    "The clinic database has tables but no schema-version marker. Automatic initialization was stopped to protect existing data.");
+            return;
+        }
+
+        using var versionCommand = connection.CreateCommand();
+        versionCommand.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
+        var versionValue = versionCommand.ExecuteScalar();
+        if (versionValue is null || versionValue is DBNull)
+            throw new InvalidDataException("The clinic database schema-version marker is missing or invalid.");
+
+        var databaseVersion = Convert.ToInt32(versionValue);
+        if (databaseVersion != ClinicSchema.Version)
+            throw new InvalidDataException(
+                $"Unsupported clinic database schema version {databaseVersion}; this application supports version {ClinicSchema.Version}. The database was not modified.");
     }
 
     public void VerifyEncryptedDatabase(string databasePath)

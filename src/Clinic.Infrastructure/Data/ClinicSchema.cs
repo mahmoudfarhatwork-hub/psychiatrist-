@@ -231,7 +231,7 @@ internal static class ClinicSchema
     );
     INSERT INTO SchemaInfo(Id, Version, UpdatedAt)
       VALUES(1, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      ON CONFLICT(Id) DO UPDATE SET Version=excluded.Version, UpdatedAt=excluded.UpdatedAt;
+      ON CONFLICT(Id) DO NOTHING;
 
     CREATE TRIGGER IF NOT EXISTS TR_AssessmentTemplates_ImmutableContent
       BEFORE UPDATE ON AssessmentTemplates
