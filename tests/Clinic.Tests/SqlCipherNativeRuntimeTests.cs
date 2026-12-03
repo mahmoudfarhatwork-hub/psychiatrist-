@@ -47,6 +47,44 @@ public sealed class SqlCipherNativeRuntimeTests
     }
 
     [Fact]
+    public void DatabaseAndWriteAheadLogDoNotContainSyntheticPlaintext()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicSqlCipherTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var path = Path.Combine(root, "clinic.db");
+        var key = RandomNumberGenerator.GetBytes(32);
+        const string markerText = "SYNTHETIC-PLAINTEXT-MUST-NEVER-APPEAR-IN-DATABASE-FILES-7F29C1";
+
+        try
+        {
+            using var database = new SqlCipherDatabase(path, key);
+            database.Initialize();
+            using var connection = database.OpenConnection();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TABLE PrivacyProbe(Value TEXT NOT NULL); INSERT INTO PrivacyProbe(Value) VALUES($value);";
+            command.Parameters.AddWithValue("$value", markerText);
+            command.ExecuteNonQuery();
+
+            var markerBytes = Encoding.UTF8.GetBytes(markerText);
+            var databaseBytes = File.ReadAllBytes(path);
+            Assert.True(databaseBytes.AsSpan().IndexOf(markerBytes) < 0);
+
+            var walPath = path + "-wal";
+            Assert.True(File.Exists(walPath), "WAL should exist while the database connection is open.");
+            var walBytes = File.ReadAllBytes(walPath);
+            Assert.True(walBytes.Length > 32, "WAL should contain the committed synthetic write.");
+            Assert.True(walBytes.AsSpan().IndexOf(markerBytes) < 0);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
     public void MissingNativeLibraryFailsBeforeOpeningDatabase()
     {
         var root = Path.Combine(Path.GetTempPath(), "ClinicSqlCipherTests", Guid.NewGuid().ToString("N"));
