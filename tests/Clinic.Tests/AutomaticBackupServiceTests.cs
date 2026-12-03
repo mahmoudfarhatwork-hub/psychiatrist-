@@ -1,4 +1,5 @@
 using Clinic.Infrastructure.Backup;
+using Clinic.Infrastructure.Data;
 using Xunit;
 
 namespace Clinic.Tests;
@@ -78,8 +79,8 @@ public sealed class AutomaticBackupServiceTests
             Assert.False(second.Created);
             Assert.Equal(first.BackupPath, second.BackupPath);
             Assert.True(File.Exists(first.BackupPath));
-            Assert.True(first.Manifest.Files.Any(x => x.RelativePath == "clinic.db"));
-            Assert.True(first.Manifest.Files.Any(x => x.RelativePath == "recovery-envelope.json"));
+            Assert.Contains(first.Manifest.Files, x => x.RelativePath == "clinic.db");
+            Assert.Contains(first.Manifest.Files, x => x.RelativePath == "recovery-envelope.json");
         }
         finally
         {
