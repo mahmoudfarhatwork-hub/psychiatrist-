@@ -2,32 +2,32 @@
 
 | Spec module | Source status | Verification status |
 |---|---|---|
-| Local Windows single-user app | WPF .NET 10 shell; no cloud/remote services | Release build passed; manual UI acceptance pending |
-| Local first-run and doctor login | Setup, password login, recovery code and idle lock | Security unit tests passed; manual UI lifecycle pending |
-| Patient file and stable ID | Create/search/edit/archive with stable GUID identifier | Build passed; DB-backed integration pending SQLCipher |
-| Medical and psychiatric history | Versioned data and read-only historical viewer | Build passed; DB-backed integration pending |
-| Session documentation | Create/revise workflow and immutable history viewer | Build passed; DB-backed integration pending |
-| Diagnoses and medication history | Doctor-entered records and discontinuation history | Build passed; DB-backed integration pending |
-| Assessment templates/results | Versioned templates, questions, clinician-entered answers and history | Rules/schema checks passed; UI+DB runtime pending |
-| Treatment plans and goals | Plans, progress state and review notes | Build passed; DB-backed integration pending |
-| Custom patient fields | Versioned text, number, date and boolean definitions/values | Rules/schema checks passed; DB-backed integration pending |
-| Appointments and calendar | Create/list/status, overlap prevention, day/week/month view, local reminder | Calendar-range tests passed; UI/DB/reminder acceptance pending |
-| Consent | Version metadata, recording method and withdrawal evidence retained | Schema check passed; signed-document attachment linkage pending |
-| Medication prescriptions | Versioned doctor-entered orders and local print flow | Rule/schema checks passed; print+DB runtime pending |
-| Documents and attachments | Encrypted attachment storage and repository; preview UI pending | AES-GCM round-trip/tamper unit tests passed |
-| Clinical summary/report | Clinical summary assembled for Windows print dialog; not a dedicated PDF engine | Build passed; manual printer/PDF output pending |
-| Finance | EGP payments/expenses, local receipt IDs, monthly aggregates | Amount validation and synthetic aggregate checks passed; DB/UI integration pending |
-| Audit history | Append-only audit events and SQL triggers protecting selected records | Synthetic schema checks passed; full audit event coverage review pending |
-| Local encrypted database | Fail-closed SQLCipher access with license/provider validation | Not operationally verified; native runtime and license absent |
-| Backup creation | Encrypted DB/attachment archive, recovery envelope, manifest/hash checks | Source implemented; SQLCipher-backed runtime test pending |
-| Same-install backup restore | Pre-restore safety backup, staged replacement and rollback | Source implemented; runtime failure-injection test pending |
-| Clean-install recovery | Import/restore on new Windows profile/device using recovery code | Not implemented |
-| Arabic/English localization | Arabic RTL first; English LTR resources and language switching incomplete | Arabic source present; visual review pending |
-| Theme/accessibility | Theme controls and full accessibility review | Pending |
-| Scheduled backup | Automatic schedule, retention and failure notification | Pending |
-| Installer and app icon | Windows installer, upgrade/uninstall behavior and icon | Pending |
-| User guide | Installation, security, backup, restore, and workflow guide | Pending |
+| Local Windows single-user app | WPF .NET 10, Arabic RTL, local-first | Windows Release build passed; manual UI acceptance pending |
+| First-run and doctor login | Password verifier, DPAPI key, recovery code, 10-minute lock | Security unit tests passed; full manual lifecycle pending |
+| SQLCipher encrypted DB | Official-source Community Edition v4.21.0 native build, fail-closed provider | Windows CI native build and selected DB crypto tests passed; WAl/SHM/journal/temp inspection remains |
+| Patient file and stable ID | Create/search/update/archive | Build/schema checks; full UI workflow acceptance pending |
+| Medical and psychiatric history | Versioned clinical history and read-only history viewer | Build/schema checks; full UI workflow acceptance pending |
+| Session documentation | Versioned session notes and history | Finance/session integration includes patient/session relation; full clinical flow pending |
+| Diagnoses and medication history | Doctor-entered records and discontinuation history | Build/schema checks; clinician-side workflow acceptance pending |
+| Assessment templates/results | Versioned templates, clinician-entered answers, history | Rule tests/schema checks passed; manual UI acceptance pending |
+| Treatment plans and goals | Doctor-entered treatment goals and progress | Build/schema checks; manual acceptance pending |
+| Custom patient fields | Versioned text, number, date and boolean | Rule tests/schema checks passed; manual UI acceptance pending |
+| Appointments and calendar | Overlap prevention, day/week/month views and reminders | Range tests passed; manual reminder/calendar acceptance pending |
+| Consent evidence | Same-patient append-only PDF/PNG/JPG evidence link and withdrawal retention | SQLCipher integration test passed; manual workflow pending |
+| Medication prescriptions | Versioned doctor-entered prescriptions and print flow | Rules/schema checks passed; manual print acceptance pending |
+| Documents and attachments | AES-GCM encrypted storage, PNG/JPG in-memory preview | Round-trip/tamper/integrity tests passed; manual no-temp-file acceptance pending |
+| Clinical summary | Windows print dialog; not a dedicated PDF generator | Build passed; actual printer/PDF output pending |
+| Finance | EGP payments/expenses, session linkage, date range, printable receipt | SQLCipher integration tests and Windows build passed; actual printer/user workflow pending |
+| Audit history | Append-only records and DB triggers for selected records | Synthetic schema checks passed; broader audit review pending |
+| Backup creation | Encrypted DB/attachments archive, recovery envelope, manifest and hash checks | SQLCipher/clean recovery paths tested; full user acceptance pending |
+| Same-install restore | Safety backup, staged replacement, rollback on error | Source and tests exist; failure-injection/manual restore pending |
+| Clean-install recovery | Recovery code, key rewrap, new password/recovery code | Integration/unit tests on Windows CI; manual new-profile test pending |
+| Scheduled backup | Daily verified backup and 30-day retention on release-hardening branch | Branch tests/CI pending; app must be open |
+| Installer | Per-user Inno Setup script on release-hardening branch | Build/package validation pending; upgrade/uninstall acceptance and signing pending |
+| Arabic/English localization | Arabic RTL interface; English incomplete | Complete EN/AR visual/language review pending |
+| Theme/accessibility | Theme controls and accessibility review incomplete | Pending |
+| PDF preview | Not implemented | Pending; PDFs remain encrypted attachment/evidence files |
 
 ## Release rule
 
-A successful Release build and 28 passing automated tests are development evidence only. The application must not be described or distributed as ready for clinical use until SQLCipher deployment, encryption-at-rest verification, clean-install recovery, Windows UI acceptance, backup/crash tests, installer validation, and independent security/privacy review have passed.
+A successful build and passing automated tests are necessary but do not certify clinical use. The app must not be used with real patient data until Windows UI acceptance, data-at-rest verification, backup/recovery/crash tests, installer acceptance, complete dependency-license review, and independent security/privacy/legal/clinical review have passed.
