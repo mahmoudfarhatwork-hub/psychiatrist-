@@ -15,7 +15,7 @@ public sealed record BackupManifest(int FormatVersion, int DatabaseSchemaVersion
 /// encryption: every sensitive payload inside is encrypted before it is added.
 /// </summary>
 public sealed class BackupService(SqlCipherDatabase database, string attachmentsDirectory,
-    string recoveryEnvelopePath, string backupsDirectory)
+    string recoveryEnvelopePath, string backupsDirectory) : IBackupArchiveService
 {
     public async Task<string> CreateBackupAsync(string destinationPath, CancellationToken cancellationToken = default)
     {
