@@ -13,6 +13,7 @@ public sealed class ClinicPaths
     public string SqlCipherLicensePath => Path.Combine(RootPath, "sqlcipher-license.dpapi");
     public string PatientFilesPath => Path.Combine(RootPath, "PatientFiles");
     public string BackupsPath => Path.Combine(RootPath, "Backups");
+    public string BackupSchedulePath => Path.Combine(RootPath, "backup-schedule.json");
 
     public ClinicPaths(string? rootPath = null)
     {
