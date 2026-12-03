@@ -14,11 +14,11 @@ A local-first Windows desktop application for one psychiatrist, built with WPF a
 - AES-256-GCM encrypted attachments, with in-memory PNG/JPG preview and patient-linked consent evidence.
 - SQLCipher Community Edition encrypted local database, Windows DPAPI key protection, password login, recovery code, idle lock, and a single-instance guard.
 - Encrypted backup archive, integrity verification, same-install restore with rollback, and clean-profile recovery using the recovery code.
-- A daily encrypted-backup/retention implementation and per-user Windows installer are being validated on the release-hardening branch; see the status document before treating either as a released feature.
+- Daily encrypted backups with 30-day retention and a per-user Windows installer are implemented on PR #5; its Windows CI passed, but the PR is not merged and manual desktop acceptance remains outstanding.
 
 ## Build and verification
 
-The Windows workflow builds SQLCipher Community Edition from pinned official source, validates XAML/schema, builds Release, runs automated tests, publishes a self-contained Windows x64 bundle, and checks package contents. PR #4's verified run passed 35 tests, 0 failures, with 0 warnings and 0 build errors.
+The Windows workflow builds SQLCipher Community Edition from pinned official source, validates XAML/schema, builds Release, runs automated tests, publishes a self-contained Windows x64 bundle, and checks package contents. PR #4's merged baseline passed 35 tests. The release-hardening PR #5 branch subsequently passed 45 tests, installer install/uninstall smoke checks, and Windows packaging in run [47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583).
 
 - [Arabic overview](README_AR.md)
 - [Implementation and release status](docs/IMPLEMENTATION_STATUS.md)

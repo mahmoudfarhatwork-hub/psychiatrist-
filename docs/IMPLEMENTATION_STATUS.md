@@ -4,7 +4,7 @@ Last updated: 2026-12-03
 
 ## Release line
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#4. Release-hardening branch: `feat/release-hardening-auto-backups-installer`; its daily backup, retention, installer, and related tests are pending their own Windows CI and merge. This document is a development status record, not a clinical release approval.
+Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, and related tests. Its Windows CI passed on 2026-12-03; the PR remains open and unmerged. This document is a development status record, not a clinical release approval.
 
 ## Implemented in merged source
 
@@ -43,14 +43,22 @@ Windows Actions run: [47067699657](https://github.com/mahmoudfarhatwork-hub/psyc
 
 Earlier PR-specific tests also exercised native SQLCipher encrypted-file header / wrong-key / missing-runtime behavior, clean-install recovery, encrypted attachment integrity, and same-patient consent evidence. PR #4 adds SQLCipher-backed finance/session integration assertions.
 
-## Release-hardening branch (not yet approved for merge)
+## Release-hardening PR #5 — Windows CI passed; not merged
 
-The current branch adds:
-- One verified encrypted daily backup while the app is running, with 30-day retention for only app-managed `Automatic-yyyyMMdd.pcbackup` files.
-- A per-user x64 Windows installer script.
-- Tests for retention behavior and actual daily backup generation/verification.
+Branch: `feat/release-hardening-auto-backups-installer`  
+Verified commit: `e48c91a43b1887f6d43f596a3c263b70e9b2c2c3`  
+Windows Actions run: [47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583)
 
-This branch must pass its own Windows CI, package validation, and installer build before these features are described as merged or released. The scheduled backup is a UI-process timer: it does not run when the app is closed, Windows is asleep, or the device is off. Manual/off-device backups remain necessary.
+- SQLCipher Community native Windows x64 build: passed.
+- XAML, event-handler, source, and schema validation: passed.
+- Windows Release build: passed.
+- Automated .NET tests: 45 passed, 0 failed, 0 skipped.
+- Self-contained Windows x64 publish and required distribution-file checks: passed.
+- Per-user Inno Setup installer compilation: passed.
+- Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
+- Windows preview ZIP, installer, and test-results artifacts were uploaded.
+
+The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
 
 ## Not yet accepted / remaining engineering
 
@@ -58,7 +66,7 @@ This branch must pass its own Windows CI, package validation, and installer buil
 - Advanced finance reconciliation, export, and expanded reporting.
 - Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
 - Full GUI end-to-end tests and a human WPF acceptance run.
-- Windows installer install/upgrade/uninstall/reinstall acceptance; code signing and full generated dependency-license inventory.
+- Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed an install/uninstall smoke test only.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
 - Independent security/privacy/legal review and clinic-side clinical/workflow acceptance.
 

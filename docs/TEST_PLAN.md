@@ -25,7 +25,22 @@ The CI log contains warnings from MSYS2/Tcl and GitHub runner Node deprecation n
 - Assessment, prescription, custom-field rules, and appointment calendar range logic.
 - Synthetic schema/relational invariants and XAML handler references.
 
-The current release-hardening branch adds tests for app-managed backup retention and actual daily encrypted backup generation/verification. These remain pending until its own Windows CI passes and the branch is merged.
+## PR #5 release-hardening CI — passed, not merged
+
+Windows Actions [run 47079898583](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47079898583), verified commit `e48c91a43b1887f6d43f596a3c263b70e9b2c2c3`:
+
+| Check | Result |
+|---|---|
+| SQLCipher Community native Windows x64 build | Passed |
+| XAML, event-handler, source, and schema validation | Passed |
+| Windows Release build | Passed |
+| .NET automated tests | 45 passed, 0 failed, 0 skipped |
+| Self-contained Windows x64 publish and package checks | Passed |
+| Per-user Inno Setup compilation | Passed |
+| Installer install/uninstall smoke test | Passed; required files checked and a separate synthetic user-data marker survived uninstall |
+| Preview ZIP, installer, and test-results artifact upload | Passed |
+
+These are automated CI results for the PR branch; PR #5 is still open and unmerged. Manual desktop acceptance, upgrade/reinstall testing, and security review remain required. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
@@ -40,8 +55,8 @@ The current release-hardening branch adds tests for app-managed backup retention
 | Finance | SQLCipher-backed integration and rules | Manual receipt printing, actual printer, finance totals |
 | Attachments | AES-GCM integrity and preview tests | Manual preview, memory cleanup, crash behavior |
 | Backup and restore | SQLCipher-backed verification paths and clean-install restore tests | Full end-to-end failure injection and real Windows profile acceptance |
-| Automatic daily backups | New branch contains service and tests | Branch CI, multi-day/timezone/failure acceptance; does not run while app is closed |
-| Installer | New branch contains Inno Setup script and CI build | Install/upgrade/uninstall/reinstall acceptance and signing |
+| Automatic daily backups | PR #5 CI passed: encrypted daily archive creation/verification and retention tests | Multi-day/timezone/failure acceptance; timer runs only while app is open |
+| Installer | PR #5 CI passed: x64 build, install/uninstall smoke test, and program-file checks | Upgrade/reinstall on supported Windows environments; code signing |
 | Language/theme/accessibility | Partial Arabic RTL source | Complete EN/AR review, theme and accessibility |
 | PDF preview | Not implemented | Safe in-memory PDF page rendering |
 
