@@ -146,6 +146,21 @@
           </Border>
           <Border Background="White" CornerRadius="10" Padding="18" Margin="4">
             <StackPanel>
+              <TextBlock Text="النسخ الاحتياطي التلقائي المشفر" FontSize="18" FontWeight="Bold"/>
+              <TextBlock Text="ينفذ نسخة يومية بعد الوقت المحدد أثناء تشغيل البرنامج. إذا كان البرنامج مغلقًا، ينفذها عند فتحه لاحقًا. احتفظ بنسخة إضافية خارج هذا الجهاز للحماية من تلف القرص." TextWrapping="Wrap" Foreground="#60716D" Margin="0,8"/>
+              <CheckBox x:Name="AutoBackupEnabledInput" Content="تفعيل النسخ اليومي التلقائي" IsChecked="True" Margin="4,8"/>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="الوقت المحلي (HH:mm)" VerticalAlignment="Center" Margin="4"/>
+                <TextBox x:Name="AutoBackupTimeInput" Width="90" Text="18:00"/>
+                <TextBlock Text="عدد النسخ المجدولة المحتفظ بها" VerticalAlignment="Center" Margin="12,0,4,0"/>
+                <TextBox x:Name="BackupRetentionInput" Width="65" Text="14"/>
+                <Button Content="حفظ الإعدادات" Click="SaveBackupSchedule_Click" Margin="8,0"/>
+              </StackPanel>
+              <TextBlock x:Name="BackupScheduleStatusText" TextWrapping="Wrap" Foreground="#60716D" Margin="4,8"/>
+            </StackPanel>
+          </Border>
+          <Border Background="White" CornerRadius="10" Padding="18" Margin="4">
+            <StackPanel>
               <TextBlock Text="التحقق من نسخة" FontSize="18" FontWeight="Bold"/>
               <TextBlock Text="يمكن التحقق من النسخة أو استعادتها. الاستعادة تتطلب أن تكون النسخة من نفس مفتاح قاعدة البيانات الحالي؛ ينشأ ملف أمان قبل الاستبدال وتُفحص قاعدة البيانات والمرفقات بعد الاستعادة." TextWrapping="Wrap" Foreground="#60716D" Margin="0,8"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
