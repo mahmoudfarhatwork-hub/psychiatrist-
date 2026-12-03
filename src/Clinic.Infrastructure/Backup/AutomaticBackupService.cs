@@ -48,9 +48,9 @@ public sealed class AutomaticBackupService
                 var removedExisting = PruneExpiredAutomaticBackups(_backupDirectory, localNow, _retentionDays);
                 return new AutomaticBackupResult(false, destination, existingManifest, removedExisting);
             }
-            catch (InvalidDataException)
+            catch (Exception ex) when (ex is InvalidDataException or Microsoft.Data.Sqlite.SqliteException)
             {
-                // Replace only this exact app-managed daily backup after verification proves it invalid.
+                // Replace only this exact app-managed daily backup after archive or SQLCipher verification proves it invalid.
                 File.Delete(destination);
             }
         }
