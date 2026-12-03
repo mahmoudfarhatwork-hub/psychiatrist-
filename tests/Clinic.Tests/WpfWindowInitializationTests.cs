@@ -103,7 +103,7 @@ public sealed class WpfWindowInitializationTests
 
             var backupRestore = new CleanInstallBackupRestoreService(paths, security);
             var image = new DrawingImage(new GeometryDrawing(
-                Brushes.Transparent, null, Geometry.Empty));
+                Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
 
             windows.Add(new AppointmentCalendarWindow(new SqliteAppointmentRepository(database)));
             windows.Add(new AppointmentEditorWindow([patient]));
@@ -147,4 +147,4 @@ public sealed class WpfWindowInitializationTests
 }
 
 [CollectionDefinition("WPF window initialization", DisableParallelization = true)]
-public sealed class WpfWindowInitializationCollection;
+public sealed class WpfWindowInitializationCollection { }
