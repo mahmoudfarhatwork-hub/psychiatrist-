@@ -47,4 +47,39 @@ public sealed class AutomaticBackupServiceTests
             AutomaticBackupService.PruneExpiredAutomaticBackups(
                 Path.GetTempPath(), DateTimeOffset.Now, retentionDays));
     }
+    [Fact]
+    public async Task DailyBackupCreatesVerifiedArchiveOncePerDay()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicDailyBackupIntegrationTests", Guid.NewGuid().ToString("N"));
+        var paths = new ClinicPaths(root);
+        var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            using var database = new SqlCipherDatabase(paths.DatabasePath, key);
+            database.Initialize();
+            await File.WriteAllTextAsync(paths.RecoveryEnvelopePath, """{"formatVersion":1,"synthetic":true}""");
+
+            var backup = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
+            var automatic = new AutomaticBackupService(backup, paths.BackupsPath, retentionDays: 30);
+            var now = DateTimeOffset.Now;
+
+            var first = await automatic.RunDailyBackupAsync(now);
+            var second = await automatic.RunDailyBackupAsync(now);
+
+            Assert.True(first.Created);
+            Assert.False(second.Created);
+            Assert.Equal(first.BackupPath, second.BackupPath);
+            Assert.True(File.Exists(first.BackupPath));
+            Assert.True(first.Manifest.Files.Any(x => x.RelativePath == "clinic.db"));
+            Assert.True(first.Manifest.Files.Any(x => x.RelativePath == "recovery-envelope.json"));
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
 }
