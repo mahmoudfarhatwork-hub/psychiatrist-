@@ -53,13 +53,19 @@ public sealed class AutomaticBackupServiceTests
         SqlCipherNativeProvider.Initialize();
 
         var root = Path.Combine(Path.GetTempPath(), "ClinicDailyBackupIntegrationTests", Guid.NewGuid().ToString("N"));
-        var paths = new ClinicPaths(root);
-        var key = System.Security.Cryptography.RandomNumberGenerator.GetBytes(32);
+        byte[]? key = null;
         try
         {
+            var paths = new ClinicPaths(root);
+            var security = new Clinic.Infrastructure.Security.SecurityBootstrap(paths);
+            using (var setup = security.PrepareFirstRun("Clinic-Test-Password-2026"))
+            {
+                key = setup.Result.DatabaseKey.ToArray();
+                security.CommitFirstRun(setup);
+            }
+
             using var database = new SqlCipherDatabase(paths.DatabasePath, key);
             database.Initialize();
-            await File.WriteAllTextAsync(paths.RecoveryEnvelopePath, """{"formatVersion":1,"synthetic":true}""");
 
             var backup = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
             var automatic = new AutomaticBackupService(backup, paths.BackupsPath, retentionDays: 30);
@@ -77,7 +83,8 @@ public sealed class AutomaticBackupServiceTests
         }
         finally
         {
-            System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
+            if (key is not null)
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(key);
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }
