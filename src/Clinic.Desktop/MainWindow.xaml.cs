@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using System.Windows;
 using Clinic.Application.Contracts;
 using Clinic.Domain.Models;
@@ -19,17 +20,21 @@ public partial class MainWindow : Window
     private readonly SqliteSessionRepository _sessions;
     private readonly SqliteAppointmentRepository _appointments;
     private readonly BackupService _backup;
+    private readonly BackupScheduleStore _backupScheduleStore;
+    private readonly ScheduledBackupCoordinator _scheduledBackupCoordinator;
     private readonly string _patientFilesPath;
     private readonly ObservableCollection<Patient> _patientRows = [];
     private readonly ObservableCollection<SessionListItem> _sessionRows = [];
     private readonly ObservableCollection<Appointment> _appointmentRows = [];
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly DispatcherTimer _appointmentReminderTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly DispatcherTimer _backupScheduleTimer = new() { Interval = TimeSpan.FromMinutes(1) };
     private readonly HashSet<Guid> _remindedAppointmentIds = [];
     private DateTime _lastActivityUtc = DateTime.UtcNow;
     private bool _lockRequested;
     private bool _nativeDialogOpen;
     private bool _longOperationActive;
+    private bool _scheduledBackupRunning;
     private Window? _activeDialog;
     private static readonly TimeSpan IdleLockAfter = TimeSpan.FromMinutes(10);
 
@@ -44,6 +49,9 @@ public partial class MainWindow : Window
         _sessions = new SqliteSessionRepository(database);
         _appointments = new SqliteAppointmentRepository(database);
         _backup = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
+        _backupScheduleStore = new BackupScheduleStore(paths.BackupSchedulePath);
+        _scheduledBackupCoordinator = new ScheduledBackupCoordinator(_backup, _backupScheduleStore, paths.BackupsPath);
+        LoadBackupScheduleSettings();
         PatientsGrid.ItemsSource = _patientRows;
         SessionsGrid.ItemsSource = _sessionRows;
         AppointmentsGrid.ItemsSource = _appointmentRows;
@@ -52,11 +60,13 @@ public partial class MainWindow : Window
         InputManager.Current.PreProcessInput += OnPreProcessInput;
         _idleTimer.Tick += (_, _) => CheckIdleLock();
         _appointmentReminderTimer.Tick += CheckAppointmentReminders;
-        Loaded += (_, _) => { RecordActivity(); _idleTimer.Start(); _appointmentReminderTimer.Start(); RefreshAll(); };
+        _backupScheduleTimer.Tick += CheckScheduledBackup;
+        Loaded += (_, _) => { RecordActivity(); _idleTimer.Start(); _appointmentReminderTimer.Start(); _backupScheduleTimer.Start(); RefreshAll(); };
         Closed += (_, _) =>
         {
             _idleTimer.Stop();
             _appointmentReminderTimer.Stop();
+            _backupScheduleTimer.Stop();
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
             ClearSensitiveDataForLock();
         };
@@ -302,6 +312,87 @@ public partial class MainWindow : Window
         if (SelectedAppointment is not { } appointment) { ShowMessage("اختر موعدًا أولًا."); return; }
         try { _appointments.SetStatus(appointment.AppointmentId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void LoadBackupScheduleSettings()
+    {
+        try
+        {
+            var settings = _backupScheduleStore.Load();
+            AutoBackupEnabledInput.IsChecked = settings.Enabled;
+            AutoBackupTimeInput.Text = settings.LocalTime;
+            BackupRetentionInput.Text = settings.RetentionCount.ToString(CultureInfo.InvariantCulture);
+            BackupScheduleStatusText.Text = settings.Enabled
+                ? $"النسخ التلقائي مفعل يوميًا بعد {settings.LocalTime}. آخر نسخة ناجحة: {settings.LastSuccessLocalDate?.ToString("dd/MM/yyyy") ?? "لا توجد بعد"}."
+                : "النسخ التلقائي متوقف.";
+        }
+        catch (Exception ex)
+        {
+            AutoBackupEnabledInput.IsChecked = false;
+            AutoBackupTimeInput.Text = "18:00";
+            BackupRetentionInput.Text = "14";
+            BackupScheduleStatusText.Text = $"تعذر قراءة إعدادات النسخ التلقائي؛ تم إيقافه احترازيًا. احفظ إعدادات جديدة. ({ex.GetType().Name})";
+        }
+    }
+
+    private void SaveBackupSchedule_Click(object sender, RoutedEventArgs e)
+    {
+        var localTime = AutoBackupTimeInput.Text.Trim();
+        if (!TimeOnly.TryParseExact(localTime, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
+        {
+            ShowMessage("أدخل وقت النسخ بصيغة 24 ساعة مثل 18:30.");
+            AutoBackupTimeInput.Focus();
+            return;
+        }
+        if (!int.TryParse(BackupRetentionInput.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var retention) ||
+            retention is < 1 or > 90)
+        {
+            ShowMessage("عدد النسخ المحتفظ بها يجب أن يكون رقمًا من 1 إلى 90.");
+            BackupRetentionInput.Focus();
+            return;
+        }
+
+        DateOnly? lastSuccess = null;
+        try { lastSuccess = _backupScheduleStore.Load().LastSuccessLocalDate; }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or System.Text.Json.JsonException) { }
+
+        try
+        {
+            _backupScheduleStore.Save(new BackupScheduleSettings(
+                AutoBackupEnabledInput.IsChecked == true,
+                localTime,
+                retention,
+                lastSuccess));
+            LoadBackupScheduleSettings();
+            if (AutoBackupEnabledInput.IsChecked == true)
+                BackupScheduleStatusText.Text += " ستتم المحاولة عند الموعد إذا كان البرنامج مفتوحًا، أو عند فتحه بعد الموعد.";
+        }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void CheckScheduledBackup(object? sender, EventArgs e)
+    {
+        if (_scheduledBackupRunning || _longOperationActive || _nativeDialogOpen || _lockRequested)
+            return;
+
+        _scheduledBackupRunning = true;
+        _longOperationActive = true;
+        try
+        {
+            var result = await _scheduledBackupCoordinator.RunIfDueAsync(DateTimeOffset.Now);
+            if (result.Status is ScheduledBackupStatus.Completed or ScheduledBackupStatus.Failed)
+                BackupScheduleStatusText.Text = result.Message +
+                    (result.BackupPath is null ? string.Empty : Environment.NewLine + result.BackupPath);
+        }
+        catch (Exception ex)
+        {
+            BackupScheduleStatusText.Text = $"تعذر تشغيل النسخ التلقائي: {ex.GetType().Name}.";
+        }
+        finally
+        {
+            _longOperationActive = false;
+            _scheduledBackupRunning = false;
+        }
     }
 
     private async void CreateBackup_Click(object sender, RoutedEventArgs e)
