@@ -22,7 +22,7 @@ $script:Failure = $null
 $script:AppProcess = $null
 $script:ExpectedDataDirectory = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) "PsychiatricClinic"
 $script:PatientName = "Synthetic UI Sandbox Patient"
-$script:TestPassword = "Clinic-Sandbox-Password-2026!"
+$script:TestPassword = "ClinicSandboxPassword2026"
 $script:StartedUtc = [DateTime]::UtcNow
 
 function Add-StepResult {
@@ -95,8 +95,16 @@ function Find-ByName {
 
 function Set-UiValue {
     param($Element, [string]$Value)
-    $pattern = $Element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-    $pattern.SetValue($Value)
+    try {
+        $pattern = $Element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
+        $pattern.SetValue($Value)
+    }
+    catch {
+        # PasswordBox deliberately does not expose its secret through UIA ValuePattern.
+        # Fall back to keyboard input after focusing the real control.
+        $Element.SetFocus()
+        [System.Windows.Forms.SendKeys]::SendWait($Value)
+    }
 }
 
 function Get-UiValue {
@@ -140,6 +148,7 @@ try {
 
     Add-Type -AssemblyName UIAutomationClient
     Add-Type -AssemblyName UIAutomationTypes
+    Add-Type -AssemblyName System.Windows.Forms
 
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
     if (-not $dataRoot.StartsWith($localRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
@@ -194,7 +203,7 @@ try {
 
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "قفل الآن")
     $loginWindow = Wait-Window -Title "تسجيل الدخول"
-    Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value "Definitely-Wrong-Password-2026!"
+    Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value "DefinitelyWrongPassword2026"
     Invoke-UiElement -Element (Find-ByName -Root $loginWindow -Name "دخول")
     $errorElement = Find-ByAutomationId -Root $loginWindow -AutomationId "ErrorText"
     $wrongPasswordError = Get-UiValue -Element $errorElement
