@@ -67,7 +67,19 @@ function Wait-Window {
         if ($null -ne $window) { return $window }
         Start-Sleep -Milliseconds 350
     } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
-    throw "Timed out waiting for WPF window '$Title'."
+    $windowCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Window)
+    $snapshot = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
+        [System.Windows.Automation.TreeScope]::Descendants, $windowCondition)
+    $visibleWindows = @()
+    foreach ($entry in $snapshot) {
+        try {
+            $visibleWindows += ("{0} [Offscreen={1}]" -f $entry.Current.Name, $entry.Current.IsOffscreen)
+        }
+        catch { }
+    }
+    throw ("Timed out waiting for WPF window '{0}'. Windows found: {1}" -f $Title, ($visibleWindows -join " | "))
 }
 
 function Find-ByAutomationId {
@@ -267,6 +279,9 @@ try {
     Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
     $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
     $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
+    $patientSelection = $patientsGrid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern)
+    $selectedPatientRows = $patientSelection.Current.GetSelection()
+    if ($selectedPatientRows.Count -lt 1) { throw "Synthetic patient row is visible but is not selected before opening the clinical record." }
     Add-StepResult "Search and edit synthetic patient through WPF UI" "passed" "The edited patient remained selectable in the filtered patient list."
 
     # Save a versioned synthetic clinical history and verify it survives reopening the window.
