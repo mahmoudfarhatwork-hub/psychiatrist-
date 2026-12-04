@@ -2,10 +2,10 @@
 
 | Spec module | Source status | Verification status |
 |---|---|---|
-| Local Windows single-user app | WPF .NET 10, Arabic RTL, local-first | Windows Release build passed; manual UI acceptance pending |
-| First-run and doctor login | Password verifier, DPAPI key, recovery code, 10-minute lock | Security unit tests passed; full manual lifecycle pending |
+| Local Windows single-user app | WPF .NET 10, Arabic RTL, local-first | Windows Release build and installed-app UI sandbox passed; broad manual acceptance on clinic hardware pending |
+| First-run and doctor login | Password verifier, DPAPI key, recovery code, 10-minute lock | Security unit tests and UI sandbox first-run/recovery/wrong-password/unlock path passed; 10-minute idle-lock and full manual lifecycle pending |
 | SQLCipher encrypted DB | Official-source Community Edition v4.21.0 native build, fail-closed provider, schema-version compatibility guard | Windows CI native build, crypto tests, and schema mismatch rejection tests passed; on-device WAL/SHM/journal/temp inspection remains |
-| Patient file and stable ID | Create/search/update/archive | Build/schema checks; full UI workflow acceptance pending |
+| Patient file and stable ID | Create/search/update/archive | UI sandbox created one synthetic patient; search/edit/archive and full manual UI workflow pending |
 | Medical and psychiatric history | Versioned clinical history and read-only history viewer | Build/schema checks; full UI workflow acceptance pending |
 | Session documentation | Versioned session notes and history | Finance/session integration includes patient/session relation; full clinical flow pending |
 | Diagnoses and medication history | Doctor-entered records and discontinuation history | Build/schema checks; clinician-side workflow acceptance pending |
@@ -22,8 +22,8 @@
 | Backup creation | Encrypted DB/attachments archive, recovery envelope, manifest and hash checks | SQLCipher/clean recovery paths tested; full user acceptance pending |
 | Same-install restore | Safety backup, staged replacement, rollback on error | Source and tests exist; failure-injection/manual restore pending |
 | Clean-install recovery | Recovery code, key rewrap, new password/recovery code | Integration/unit tests on Windows CI; manual new-profile test pending |
-| Scheduled backup | Daily verified backup and 30-day retention on release-hardening branch | Windows CI passed; multi-day/timezone acceptance remains; app must be open |
-| Installer | Per-user Inno Setup script and self-contained x64 bundle | CI build and automated install/uninstall smoke test passed; manual upgrade/reinstall and signing pending |
+| Scheduled backup | Daily verified backup and 30-day retention on release-hardening branch | Windows CI tests and installed-app UI observation of a non-empty daily archive passed; multi-day/timezone acceptance remains; app must be open |
+| Installer | Per-user Inno Setup script and self-contained x64 bundle | CI build, install/uninstall smoke test, and installed-app UI install/uninstall path passed; manual upgrade/reinstall and signing pending |
 | Arabic/English localization | Arabic RTL interface; English incomplete | Complete EN/AR visual/language review pending |
 | Theme/accessibility | Theme controls and accessibility review incomplete | Pending |
 | PDF preview | Not implemented | Pending; PDFs remain encrypted attachment/evidence files |
