@@ -1,0 +1,93 @@
+name: Windows UI sandbox acceptance
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "Native/**"
+      - "installer/**"
+      - "scripts/Run-Windows-UiSandbox.ps1"
+      - ".github/workflows/windows-ui-sandbox.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-ui-sandbox
+  cancel-in-progress: true
+
+jobs:
+  installed-app-ui-sandbox:
+    name: Installed WPF app on isolated Windows VM
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Prepare native SQLCipher toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            base-devel
+            git
+            curl
+            tcl
+            perl
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-binutils
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-autotools
+
+      - name: Build pinned SQLCipher Community Edition
+        shell: msys2 {0}
+        run: bash Native/SQLCipher/Community/build-msys2.sh
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore solution
+        run: dotnet restore PsychiatricClinic.sln
+
+      - name: Publish self-contained Windows x64 application
+        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true --no-restore -p:PublishSingleFile=false --output publish/windows-x64
+
+      - name: Install Inno Setup compiler
+        shell: powershell
+        run: |
+          $compiler = Join-Path \${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $compiler)) { choco install innosetup --no-progress -y }
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler is unavailable." }
+
+      - name: Build per-user installer
+        shell: powershell
+        run: |
+          $compiler = Join-Path \${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed: $LASTEXITCODE" }
+          if (-not (Test-Path "installer/out/PsychiatricClinic-Setup.exe")) { throw "Installer output is missing." }
+
+      - name: Run real WPF UI flow inside isolated runner profile
+        shell: powershell
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP "PsychiatricClinicUiSandbox"
+          $reportDir = Join-Path $env:GITHUB_WORKSPACE "artifacts/ui-sandbox"
+          $arguments = @("-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/Run-Windows-UiSandbox.ps1", "-InstallerPath", (Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"), "-InstallDirectory", $installDir, "-ReportDirectory", $reportDir)
+          $test = Start-Process -FilePath "powershell.exe" -ArgumentList $arguments -Wait -PassThru
+          if ($test.ExitCode -ne 0) { throw "Installed WPF UI sandbox failed with exit code $($test.ExitCode)." }
+
+      - name: Upload UI sandbox report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: psychiatric-clinic-windows-ui-sandbox
+          path: artifacts/ui-sandbox/**
+          if-no-files-found: warn
+          retention-days: 14
