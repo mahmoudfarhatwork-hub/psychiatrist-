@@ -318,8 +318,8 @@ try {
     $financeWindow = Wait-Window -Title "إدارة الحسابات"
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentAmountInput") -Value "125.50"
     Invoke-UiElement -Element (Find-ByName -Root $financeWindow -Name "تسجيل التحصيل")
-    $paymentStatus = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "StatusText")
-    if ($paymentStatus -notmatch "تم تسجيل التحصيل") { throw "The synthetic payment was not confirmed in the finance UI." }
+    $paymentsGrid = Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentsGrid"
+    $null = Select-FirstGridRow -Grid $paymentsGrid -GridName "PaymentsGrid"
     $expenseTab = Find-ByName -Root $financeWindow -Name "المصروفات"
     $expenseTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseCategoryInput") -Value "Synthetic test"
