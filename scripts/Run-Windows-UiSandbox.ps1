@@ -317,8 +317,36 @@ try {
     $savedMessage = Wait-Window -Title "تم الحفظ" -TimeoutSeconds 10
     Invoke-FirstButton -Root $savedMessage -ContextName "clinical history saved confirmation"
     $clinicalWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
-    Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
-    $clinicalReopened = Wait-Window -Title "السجل السريري للمريض"
+
+    # Opening the clinical record refreshes the main data grids on close, so select the
+    # synthetic patient again before testing that the same record can be reopened.
+    $patientsTab = Find-ByName -Root $main -Name "المرضى"
+    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
+    $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
+    $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
+    $selectedAgain = $patientsGrid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
+    if ($selectedAgain.Count -lt 1) { throw "Patient selection was not restored before reopening the clinical record." }
+    $clinicalReopenButton = Find-ByAutomationId -Root $main -AutomationId "OpenClinicalRecordButton"
+    Invoke-UiElement -Element $clinicalReopenButton
+    $clinicalReopened = $null
+    $reopenClock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $clinicalReopened = Find-Window -Title "السجل السريري للمريض"
+        if ($clinicalReopened) { break }
+        $notice = Find-Window -Title "معلومة"
+        if ($notice) {
+            $textCondition = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                [System.Windows.Automation.ControlType]::Text)
+            $noticeTexts = $notice.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
+            $noticeMessage = (@($noticeTexts | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join " | ")
+            Invoke-FirstButton -Root $notice -ContextName "clinical record reopen notice"
+            throw "Application displayed a notice while reopening the clinical record. Message: $noticeMessage"
+        }
+        Start-Sleep -Milliseconds 200
+    } while ($reopenClock.Elapsed.TotalSeconds -lt 12)
+    if (-not $clinicalReopened) { throw "Clinical record did not reopen after reselecting the patient." }
     $persistedComplaint = Get-UiValue -Element (Find-ByAutomationId -Root $clinicalReopened -AutomationId "ChiefComplaintInput")
     if ($persistedComplaint -ne $syntheticComplaint) { throw "The clinical history entry did not persist after reopening the clinical record." }
     $clinicalReopened.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
