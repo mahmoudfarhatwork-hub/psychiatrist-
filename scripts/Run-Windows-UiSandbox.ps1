@@ -40,8 +40,10 @@ function Find-Window {
     param([string]$Title)
     $condition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Title)
+    # Owned WPF dialogs (for example PatientEditorWindow) appear below their owner
+    # in the UI Automation tree, not necessarily as direct Desktop children.
     $matches = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
-        [System.Windows.Automation.TreeScope]::Children, $condition)
+        [System.Windows.Automation.TreeScope]::Descendants, $condition)
     foreach ($candidate in $matches) {
         try {
             if (-not $candidate.Current.IsOffscreen) { return $candidate }
@@ -279,7 +281,11 @@ catch {
 }
 finally {
     if ($script:AppProcess -and -not $script:AppProcess.HasExited) {
-        try { Stop-Process -Id $script:AppProcess.Id -Force -ErrorAction SilentlyContinue } catch { }
+        try {
+            Stop-Process -Id $script:AppProcess.Id -Force -ErrorAction SilentlyContinue
+            [void]$script:AppProcess.WaitForExit(15000)
+        }
+        catch { }
     }
 
     if ($env:GITHUB_ACTIONS -eq "true") {
