@@ -22,6 +22,7 @@ $script:Failure = $null
 $script:AppProcess = $null
 $script:ExpectedDataDirectory = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)) "PsychiatricClinic"
 $script:PatientName = "Synthetic UI Sandbox Patient"
+$script:UpdatedPatientName = "Synthetic UI Sandbox Patient Edited"
 $script:TestPassword = "ClinicSandboxPassword2026"
 $script:StartedUtc = [DateTime]::UtcNow
 
@@ -139,6 +140,23 @@ function Invoke-UiElement {
     $pattern.Invoke()
 }
 
+function Select-FirstGridRow {
+    param($Grid, [string]$GridName, [int]$TimeoutSeconds = 12)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::DataItem)
+    do {
+        $rows = $Grid.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($rows.Count -gt 0) {
+            $rows[0].GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            return $rows[0]
+        }
+        Start-Sleep -Milliseconds 250
+    } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+    throw "No selectable row appeared in grid '$GridName'."
+}
+
 function Wait-UiText {
     param($Root, [string]$AutomationId, [string]$Expected, [int]$TimeoutSeconds = 15)
     $clock = [System.Diagnostics.Stopwatch]::StartNew()
@@ -216,6 +234,88 @@ try {
     $null = Wait-UiText -Root $main -AutomationId "ActivePatientsCount" -Expected "1" -TimeoutSeconds 25
     Add-StepResult "Create synthetic patient through WPF UI" "passed" "The dashboard patient count changed to one."
 
+    # Search and edit the created patient through the actual patients tab.
+    $patientsTab = Find-ByName -Root $main -Name "المرضى"
+    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:PatientName
+    $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
+    $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "تعديل الملف")
+    $patientEdit = Wait-Window -Title "بيانات المريض"
+    $script:UpdatedPatientName = "Synthetic UI Sandbox Patient Edited"
+    Set-UiValue -Element (Find-ByAutomationId -Root $patientEdit -AutomationId "FullNameInput") -Value $script:UpdatedPatientName
+    Invoke-UiElement -Element (Find-ByName -Root $patientEdit -Name "حفظ")
+    $patientsTab = Find-ByName -Root $main -Name "المرضى"
+    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
+    $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
+    $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
+    Add-StepResult "Search and edit synthetic patient through WPF UI" "passed" "The edited patient remained selectable in the filtered patient list."
+
+    # Save a versioned synthetic clinical history and verify it survives reopening the window.
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
+    $clinicalWindow = Wait-Window -Title "السجل السريري للمريض"
+    $syntheticComplaint = "Synthetic UI sandbox clinical-history entry"
+    Set-UiValue -Element (Find-ByAutomationId -Root $clinicalWindow -AutomationId "ChiefComplaintInput") -Value $syntheticComplaint
+    Invoke-UiElement -Element (Find-ByName -Root $clinicalWindow -Name "حفظ إصدار جديد للتاريخ")
+    $savedMessage = Wait-Window -Title "تم الحفظ" -TimeoutSeconds 10
+    Invoke-UiElement -Element (Find-ByName -Root $savedMessage -Name "موافق")
+    $historyVersion = Get-UiValue -Element (Find-ByAutomationId -Root $clinicalWindow -AutomationId "HistoryVersionText")
+    if ($historyVersion -notmatch "الإصدار 1") { throw "The first clinical history version was not displayed after saving." }
+    $clinicalWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
+    $clinicalReopened = Wait-Window -Title "السجل السريري للمريض")
+    $persistedComplaint = Get-UiValue -Element (Find-ByAutomationId -Root $clinicalReopened -AutomationId "ChiefComplaintInput")
+    if ($persistedComplaint -ne $syntheticComplaint) { throw "The clinical history entry did not persist after reopening the clinical record." }
+    $clinicalReopened.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Add-StepResult "Save and reload versioned clinical history" "passed" "Synthetic history version 1 persisted after closing and reopening the clinical record."
+
+    # Create a synthetic session note attached to the selected patient.
+    $sessionsTab = Find-ByName -Root $main -Name "الجلسات"
+    $sessionsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "+ جلسة جديدة للمريض المحدد")
+    $sessionWindow = Wait-Window -Title "جلسة سريرية جديدة"
+    Set-UiValue -Element (Find-ByAutomationId -Root $sessionWindow -AutomationId "SubjectiveInput") -Value "Synthetic UI sandbox session note"
+    Set-UiValue -Element (Find-ByAutomationId -Root $sessionWindow -AutomationId "AssessmentInput") -Value "Synthetic test-only observation"
+    Invoke-UiElement -Element (Find-ByName -Root $sessionWindow -Name "حفظ مسودة الجلسة")
+    $sessionsGrid = Find-ByAutomationId -Root $main -AutomationId "SessionsGrid"
+    $null = Select-FirstGridRow -Grid $sessionsGrid -GridName "SessionsGrid"
+    Add-StepResult "Create synthetic session from WPF UI" "passed" "A session row appeared in the sessions list."
+
+    # Create a future synthetic appointment and verify the appointments grid.
+    $appointmentsTab = Find-ByName -Root $main -Name "المواعيد"
+    $appointmentsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "+ حجز موعد")
+    $appointmentWindow = Wait-Window -Title "حجز موعد"
+    $futureTime = (Get-Date).AddHours(2).ToString("HH:mm")
+    Set-UiValue -Element (Find-ByAutomationId -Root $appointmentWindow -AutomationId "AppointmentTime") -Value $futureTime
+    Set-UiValue -Element (Find-ByAutomationId -Root $appointmentWindow -AutomationId "DurationInput") -Value "30"
+    Set-UiValue -Element (Find-ByAutomationId -Root $appointmentWindow -AutomationId "NotesInput") -Value "Synthetic UI sandbox appointment"
+    Invoke-UiElement -Element (Find-ByName -Root $appointmentWindow -Name "حفظ الموعد")
+    $appointmentsGrid = Find-ByAutomationId -Root $main -AutomationId "AppointmentsGrid"
+    $null = Select-FirstGridRow -Grid $appointmentsGrid -GridName "AppointmentsGrid"
+    Add-StepResult "Create future appointment through WPF UI" "passed" "A synthetic appointment row appeared in the appointments list."
+
+    # Record a payment and an expense using synthetic values.
+    $accountsTab = Find-ByName -Root $main -Name "الحسابات"
+    $accountsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "فتح إدارة الحسابات")
+    $financeWindow = Wait-Window -Title "إدارة الحسابات"
+    Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentAmountInput") -Value "125.50"
+    Invoke-UiElement -Element (Find-ByName -Root $financeWindow -Name "تسجيل التحصيل")
+    $paymentStatus = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "StatusText")
+    if ($paymentStatus -notmatch "تم تسجيل التحصيل") { throw "The synthetic payment was not confirmed in the finance UI." }
+    $expenseTab = Find-ByName -Root $financeWindow -Name "المصروفات"
+    $expenseTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseCategoryInput") -Value "Synthetic test"
+    Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseAmountInput") -Value "25.50"
+    Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseDescriptionInput") -Value "Synthetic UI sandbox expense"
+    Invoke-UiElement -Element (Find-ByName -Root $financeWindow -Name "تسجيل المصروف")
+    $expenseStatus = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "StatusText")
+    if ($expenseStatus -notmatch "تم تسجيل المصروف") { throw "The synthetic expense was not confirmed in the finance UI." }
+    $financeWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Add-StepResult "Record synthetic payment and expense in finance UI" "passed" "Both payment and expense status messages were confirmed."
+
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "قفل الآن")
     $loginWindow = Wait-Window -Title "تسجيل الدخول"
     Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value "DefinitelyWrongPassword2026"
@@ -278,7 +378,7 @@ try {
         throw "Database has a plaintext SQLite header instead of an encrypted SQLCipher header."
     }
     $dbText = [Text.Encoding]::UTF8.GetString($dbBytes)
-    if ($dbText.Contains($script:PatientName)) { throw "Synthetic patient name appeared in plaintext in the database file." }
+    if ($dbText.Contains($script:PatientName) -or $dbText.Contains($script:UpdatedPatientName)) { throw "Synthetic patient name appeared in plaintext in the database file." }
     $stateText = Get-Content -LiteralPath $securityPath -Raw
     if ($stateText.Contains($script:TestPassword)) { throw "The synthetic password appeared in the persisted security state." }
     Add-StepResult "Check encrypted local data after app shutdown" "passed" "Database header is not plaintext SQLite; synthetic patient name and password were not found in plaintext."
