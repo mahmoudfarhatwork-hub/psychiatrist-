@@ -285,8 +285,32 @@ try {
     Add-StepResult "Search and edit synthetic patient through WPF UI" "passed" "The edited patient remained selectable in the filtered patient list."
 
     # Save a versioned synthetic clinical history and verify it survives reopening the window.
-    Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
-    $clinicalWindow = Wait-Window -Title "السجل السريري للمريض"
+    $selectedPatientName = Get-UiValue -Element $selectedPatientRows[0]
+    if ($selectedPatientName -notlike ("*" + $script:UpdatedPatientName + "*")) {
+        throw "Unexpected selected patient row before opening clinical history: $selectedPatientName"
+    }
+    $clinicalButton = Find-ByAutomationId -Root $main -AutomationId "OpenClinicalRecordButton"
+    Invoke-UiElement -Element $clinicalButton
+    $clinicalWindow = $null
+    $clinicalClock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $clinicalWindow = Find-Window -Title "السجل السريري للمريض"
+        if ($clinicalWindow) { break }
+        $notice = Find-Window -Title "معلومة"
+        if ($notice) {
+            $textCondition = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                [System.Windows.Automation.ControlType]::Text)
+            $noticeTexts = $notice.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
+            $noticeMessage = (@($noticeTexts | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join " | ")
+            Invoke-FirstButton -Root $notice -ContextName "clinical record precondition notice"
+            throw "Application displayed a notice instead of opening the clinical record. Selected row: $selectedPatientName. Notice: $noticeMessage"
+        }
+        Start-Sleep -Milliseconds 200
+    } while ($clinicalClock.Elapsed.TotalSeconds -lt 12)
+    if (-not $clinicalWindow) {
+        throw "Clinical record window did not appear within 12 seconds after invoking OpenClinicalRecordButton."
+    }
     $syntheticComplaint = "Synthetic UI sandbox clinical-history entry"
     Set-UiValue -Element (Find-ByAutomationId -Root $clinicalWindow -AutomationId "ChiefComplaintInput") -Value $syntheticComplaint
     Invoke-UiElement -Element (Find-ByName -Root $clinicalWindow -Name "حفظ إصدار جديد للتاريخ")
