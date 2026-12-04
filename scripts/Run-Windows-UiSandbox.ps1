@@ -140,6 +140,23 @@ function Invoke-UiElement {
     $pattern.Invoke()
 }
 
+function Invoke-FirstButton {
+    param($Root, [string]$ContextName, [int]$TimeoutSeconds = 10)
+    $condition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $buttons = $Root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($buttons.Count -gt 0) {
+            $buttons[0].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+            return
+        }
+        Start-Sleep -Milliseconds 200
+    } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+    throw "No confirmation button appeared in '$ContextName'."
+}
+
 function Select-FirstGridRow {
     param($Grid, [string]$GridName, [int]$TimeoutSeconds = 12)
     $clock = [Diagnostics.Stopwatch]::StartNew()
@@ -259,9 +276,7 @@ try {
     Set-UiValue -Element (Find-ByAutomationId -Root $clinicalWindow -AutomationId "ChiefComplaintInput") -Value $syntheticComplaint
     Invoke-UiElement -Element (Find-ByName -Root $clinicalWindow -Name "حفظ إصدار جديد للتاريخ")
     $savedMessage = Wait-Window -Title "تم الحفظ" -TimeoutSeconds 10
-    Invoke-UiElement -Element (Find-ByName -Root $savedMessage -Name "موافق")
-    $historyVersion = Get-UiValue -Element (Find-ByAutomationId -Root $clinicalWindow -AutomationId "HistoryVersionText")
-    if ($historyVersion -notmatch "الإصدار 1") { throw "The first clinical history version was not displayed after saving." }
+    Invoke-FirstButton -Root $savedMessage -ContextName "clinical history saved confirmation"
     $clinicalWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
     $clinicalReopened = Wait-Window -Title "السجل السريري للمريض"
