@@ -77,7 +77,7 @@ public partial class MainWindow : Window
         };
     }
 
-    private Patient? SelectedPatient => PatientsGrid.SelectedItem as Patient;
+    private Patient? SelectedPatient => PatientsGrid.SelectedItem as Patient ?? PatientsGrid.CurrentItem as Patient;
     private Appointment? SelectedAppointment => AppointmentsGrid.SelectedItem as Appointment;
     private SessionListItem? SelectedSession => SessionsGrid.SelectedItem as SessionListItem;
 
