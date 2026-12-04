@@ -57,7 +57,8 @@ Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub
 - Self-contained Windows x64 publish and required distribution-file checks: passed.
 - Per-user Inno Setup installer compilation: passed.
 - Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
-- Windows preview ZIP, installer, and test-results artifacts were uploaded.
+- Installed WPF UI sandbox: 9/9 passed on a fresh GitHub-hosted Windows 11 VM. Covered install, app launch, first-run password and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and data persistence, automatic backup creation, encrypted DB/plaintext checks, and uninstall while preserving user data.
+- Windows preview ZIP, installer, test-results, and UI acceptance JSON artifacts were uploaded. The UI artifact records 9 passed steps and no failure.
 - Installed WPF UI sandbox: 9/9 passed (per-user install, first run, password/recovery confirmation, synthetic patient creation, wrong-password rejection, unlock/persistence, daily backup, encrypted DB/plaintext check, uninstall/data preservation).
 - Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
@@ -69,7 +70,7 @@ The PR remains a draft and is not merged. CI proves only the listed automated ch
 - Advanced finance reconciliation, export, and expanded reporting.
 - Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
 - A limited installed-app WPF UI journey now runs in GitHub Actions (9 scenarios). Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
-- Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed an install/uninstall smoke test only.
+- Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
 - Independent security/privacy/legal review and clinic-side clinical/workflow acceptance.
 
@@ -82,4 +83,4 @@ The PR remains a draft and is not merged. CI proves only the listed automated ch
 
 ## Release boundary
 
-**Development preview only. Do not use real patient records.** Green CI proves only the checks actually run; it does not certify clinical suitability, regulatory compliance, or security.
+**Development preview only. Do not use real patient records.** Green CI and UI sandbox prove only the listed automated checks; they do not certify clinical suitability, regulatory compliance, legal compliance, production security, or fitness for use on clinic devices.
