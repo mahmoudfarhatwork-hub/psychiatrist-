@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Release line
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, safer schema-version handling, and related tests. Latest verified PR head: `c04e6f415beb462d46128de5d58818667abda91f`, Windows CI run [47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679), 54/54 tests passed. PR #5 remains open, draft, and unmerged. This document is a development status record, not a clinical release approval.
+Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, safer schema-version handling, a Windows-hosted WPF UI sandbox, and manual acceptance documentation. Latest verified PR head: `2da457abe518214b4b11c93846b94c0f53eea783`. Windows CI [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829) passed 54/54 tests; installed WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) passed 9/9 scenarios. PR #5 remains open, draft, and unmerged. This document is a development status record, not a clinical release approval.
 
 ## Implemented in merged source
 
@@ -43,11 +43,12 @@ Windows Actions run: [47067699657](https://github.com/mahmoudfarhatwork-hub/psyc
 
 Earlier PR-specific tests also exercised native SQLCipher encrypted-file header / wrong-key / missing-runtime behavior, clean-install recovery, encrypted attachment integrity, and same-patient consent evidence. PR #4 adds SQLCipher-backed finance/session integration assertions.
 
-## Release-hardening PR #5 — latest Windows CI passed; not merged
+## Release-hardening PR #5 — Windows CI and UI Sandbox passed; not merged
 
 Branch: `feat/release-hardening-auto-backups-installer`  
-Verified commit: `c04e6f415beb462d46128de5d58818667abda91f`  
-Windows Actions run: [47157442679](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47157442679)
+Verified commit: `2da457abe518214b4b11c93846b94c0f53eea783`  
+Windows Actions run: [47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829)  
+Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787)
 
 - SQLCipher Community native Windows x64 build: passed.
 - XAML, event-handler, source, and schema validation: passed.
@@ -57,6 +58,7 @@ Windows Actions run: [47157442679](https://github.com/mahmoudfarhatwork-hub/psyc
 - Per-user Inno Setup installer compilation: passed.
 - Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
 - Windows preview ZIP, installer, and test-results artifacts were uploaded.
+- Installed WPF UI sandbox: 9/9 passed (per-user install, first run, password/recovery confirmation, synthetic patient creation, wrong-password rejection, unlock/persistence, daily backup, encrypted DB/plaintext check, uninstall/data preservation).
 - Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
 The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
@@ -66,7 +68,7 @@ The PR remains a draft and is not merged. CI proves only the listed automated ch
 - Safe in-app PDF preview.
 - Advanced finance reconciliation, export, and expanded reporting.
 - Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
-- Full GUI end-to-end tests and a human WPF acceptance run.
+- A limited installed-app WPF UI journey now runs in GitHub Actions (9 scenarios). Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
 - Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed an install/uninstall smoke test only.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
 - Independent security/privacy/legal review and clinic-side clinical/workflow acceptance.
