@@ -67,7 +67,7 @@ jobs:
         run: dotnet test PsychiatricClinic.sln --configuration Release --no-build --logger "trx;LogFileName=clinic-tests.trx"
 
       - name: Publish self-contained Windows x64 preview
-        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false --output publish/windows-x64
+        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false --output publish/windows-x64
 
       - name: Build per-user Windows installer
         shell: pwsh
@@ -121,7 +121,19 @@ jobs:
           $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
           if (-not (Test-Path $setup)) { throw "Windows installer is missing: $setup" }
           if ((Get-Item $setup).Length -lt 10000000) { throw "Windows installer is unexpectedly small." }
-          Get-FileHash $setup -Algorithm SHA256 | Format-List
+          $symbols = @(Get-ChildItem -Path $publish -Filter "*.pdb" -File -Recurse)
+          if ($symbols.Count -gt 0) { throw "Release package contains debug symbol files: $($symbols.FullName -join ', ')" }
+          $hashFiles = @(
+            (Join-Path $publish "PsychiatricClinic.exe"),
+            (Join-Path $publish "sqlcipher.dll"),
+            (Join-Path $publish "libcrypto-4-x64.dll"),
+            $setup
+          )
+          $manifest = foreach ($file in $hashFiles) {
+            $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
+            "{0}  {1}" -f $hash.Hash.ToLowerInvariant(), [IO.Path]::GetFileName($file)
+          }
+          $manifest | Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "SHA256SUMS.txt") -Encoding ASCII
           Compress-Archive -Path (Join-Path $publish "*") -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "PsychiatricClinic-Windows-x64-preview.zip") -CompressionLevel Optimal
 
       - name: Upload Windows x64 preview and installer
@@ -131,6 +143,7 @@ jobs:
           path: |
             publish/windows-x64/**
             PsychiatricClinic-Windows-x64-preview.zip
+            SHA256SUMS.txt
             installer/out/PsychiatricClinic-Setup.exe
           if-no-files-found: error
 
