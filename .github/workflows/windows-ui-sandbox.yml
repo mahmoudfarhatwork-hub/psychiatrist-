@@ -28,6 +28,18 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
+      - name: Validate PowerShell UI sandbox script syntax
+        shell: powershell
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path "scripts/Run-Windows-UiSandbox.ps1"), [ref]$tokens, [ref]$errors) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error ("PowerShell parse error at line {0}: {1}" -f $_.Extent.StartLineNumber, $_.Message) }
+            throw "UI sandbox PowerShell script did not parse."
+          }
+          Write-Host "UI sandbox PowerShell script syntax is valid."
+          
       - name: Prepare native SQLCipher toolchain
         uses: msys2/setup-msys2@v2
         with:
