@@ -51,7 +51,7 @@
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
               <Button Content="+ مريض جديد" Click="AddPatient_Click"/>
               <Button Content="تعديل الملف" Click="EditPatient_Click" Background="#47635E"/>
-              <Button Content="السجل الطبي والنفسي" Click="OpenClinicalRecord_Click" Background="#315D55"/>
+              <Button x:Name="OpenClinicalRecordButton" AutomationProperties.AutomationId="OpenClinicalRecordButton" Content="السجل الطبي والنفسي" Click="OpenClinicalRecord_Click" Background="#315D55"/>
               <Button Content="التقييمات" Click="OpenAssessments_Click" Background="#315D55"/>
               <Button Content="الوصفات" Click="OpenPrescriptions_Click" Background="#315D55"/>
               <Button Content="حقول مخصصة" Click="OpenCustomFields_Click" Background="#315D55"/>
