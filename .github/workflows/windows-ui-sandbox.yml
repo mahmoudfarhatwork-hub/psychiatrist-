@@ -79,9 +79,7 @@ jobs:
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP "PsychiatricClinicUiSandbox"
           $reportDir = Join-Path $env:GITHUB_WORKSPACE "artifacts/ui-sandbox"
-          $arguments = @("-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "scripts/Run-Windows-UiSandbox.ps1", "-InstallerPath", (Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"), "-InstallDirectory", $installDir, "-ReportDirectory", $reportDir)
-          $test = Start-Process -FilePath "powershell.exe" -ArgumentList $arguments -Wait -PassThru
-          if ($test.ExitCode -ne 0) { throw "Installed WPF UI sandbox failed with exit code $($test.ExitCode)." }
+          & "scripts/Run-Windows-UiSandbox.ps1" -InstallerPath (Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe") -InstallDirectory $installDir -ReportDirectory $reportDir
 
       - name: Upload UI sandbox report
         if: always()
