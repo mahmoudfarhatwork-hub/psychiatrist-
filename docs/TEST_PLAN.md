@@ -85,7 +85,7 @@ These are automated CI results for the PR branch; PR #5 is still open, in Draft,
 No real patient information should be used before every release gate is completed and approved.
 
 
-## Installed WPF UI sandbox on a separate GitHub-hosted Windows VM
+## Installed WPF UI sandbox on a separate GitHub-hosted Windows VM — passed
 
 Workflow: .github/workflows/windows-ui-sandbox.yml  
 Runner: windows-2025. GitHub provisions a fresh virtual machine for each job; the runner profile and synthetic clinic data are removed during cleanup. This is a disposable CI VM, not a dedicated clinic computer or a physical-device compatibility test.
@@ -99,6 +99,8 @@ The workflow builds the pinned SQLCipher native runtime, publishes the self-cont
 - Presence of a non-empty automatic daily backup while the application is open.
 - Database header and plaintext checks after shutdown.
 - Uninstall of program files while checking that the separate user-data directory is preserved.
+
+**Observed result from run #13:** 9 passed / 0 failed. The run was executed on a clean Windows 11 GitHub-hosted VM using synthetic data only. This does not prove behavior on every Windows version or actual clinic hardware.
 
 The workflow writes a JSON report to the artifact named psychiatric-clinic-windows-ui-sandbox. Verified on commit `2da457abe518214b4b11c93846b94c0f53eea783`: workflow run 47356758787 completed successfully, and its JSON artifact reports 9 passed steps, `status: passed`, and no failure. A failed UI Automation interaction remains a failure to investigate, not a reason to mark the test as passed or skip the workflow.
 
