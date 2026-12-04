@@ -16,9 +16,6 @@ if ($env:GITHUB_ACTIONS -ne "true") {
     throw "Safety guard: this destructive sandbox script may run only on a disposable GitHub Actions runner."
 }
 
-Add-Type -AssemblyName UIAutomationClient
-Add-Type -AssemblyName UIAutomationTypes
-
 $script:Steps = [System.Collections.Generic.List[object]]::new()
 $script:Status = "failed"
 $script:Failure = $null
@@ -140,6 +137,9 @@ try {
     $dataRoot = [IO.Path]::GetFullPath($script:ExpectedDataDirectory)
     $localRoot = [IO.Path]::GetFullPath([Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData))
     $runnerTemp = [IO.Path]::GetFullPath($env:RUNNER_TEMP)
+
+    Add-Type -AssemblyName UIAutomationClient
+    Add-Type -AssemblyName UIAutomationTypes
 
     if (-not (Test-Path -LiteralPath $installer -PathType Leaf)) { throw "Installer not found: $installer" }
     if (-not $dataRoot.StartsWith($localRoot + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
