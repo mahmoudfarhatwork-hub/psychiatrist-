@@ -288,7 +288,7 @@ finally {
                 }
             }
             catch {
-                Write-Warning "Sandbox cleanup could not remove '$path': $($_.Exception.Message)"
+                Write-Warning ("Sandbox cleanup could not remove {0}: {1}" -f $path, $_.Exception.Message)
             }
         }
     }
