@@ -43,8 +43,17 @@ function Find-Window {
     param([string]$Title)
     $condition = [System.Windows.Automation.PropertyCondition]::new(
         [System.Windows.Automation.AutomationElement]::NameProperty, $Title)
-    return [System.Windows.Automation.AutomationElement]::RootElement.FindFirst(
+    $matches = [System.Windows.Automation.AutomationElement]::RootElement.FindAll(
         [System.Windows.Automation.TreeScope]::Children, $condition)
+    foreach ($candidate in $matches) {
+        try {
+            if (-not $candidate.Current.IsOffscreen) { return $candidate }
+        }
+        catch {
+            return $candidate
+        }
+    }
+    return $null
 }
 
 function Wait-Window {
