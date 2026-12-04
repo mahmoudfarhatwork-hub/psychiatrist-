@@ -264,7 +264,7 @@ try {
     if ($historyVersion -notmatch "الإصدار 1") { throw "The first clinical history version was not displayed after saving." }
     $clinicalWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "السجل الطبي والنفسي")
-    $clinicalReopened = Wait-Window -Title "السجل السريري للمريض")
+    $clinicalReopened = Wait-Window -Title "السجل السريري للمريض"
     $persistedComplaint = Get-UiValue -Element (Find-ByAutomationId -Root $clinicalReopened -AutomationId "ChiefComplaintInput")
     if ($persistedComplaint -ne $syntheticComplaint) { throw "The clinical history entry did not persist after reopening the clinical record." }
     $clinicalReopened.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
