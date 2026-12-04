@@ -352,6 +352,22 @@ try {
     $clinicalReopened.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Add-StepResult "Save and reload versioned clinical history" "passed" "Synthetic history version 1 persisted after closing and reopening the clinical record."
 
+    # Closing the clinical record refreshes the main grids and clears the selected patient.
+    # Re-select the same synthetic patient before creating a patient-linked session.
+    $patientsTab = Find-ByName -Root $main -Name "المرضى"
+    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
+    $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
+    $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
+    $sessionPatientSelection = $patientsGrid.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
+    if ($sessionPatientSelection.Count -lt 1) {
+        throw "The synthetic patient was not selected before creating the session."
+    }
+    $sessionPatientName = Get-UiValue -Element $sessionPatientSelection[0]
+    if ($sessionPatientName -notlike ("*" + $script:UpdatedPatientName + "*")) {
+        throw "Unexpected patient selected before session creation: $sessionPatientName"
+    }
+
     # Create a synthetic session note attached to the selected patient.
     $sessionsTab = Find-ByName -Root $main -Name "الجلسات"
     $sessionsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
