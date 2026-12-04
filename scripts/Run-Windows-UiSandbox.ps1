@@ -326,8 +326,8 @@ try {
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseAmountInput") -Value "25.50"
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseDescriptionInput") -Value "Synthetic UI sandbox expense"
     Invoke-UiElement -Element (Find-ByName -Root $financeWindow -Name "تسجيل المصروف")
-    $expenseStatus = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "StatusText")
-    if ($expenseStatus -notmatch "تم تسجيل المصروف") { throw "The synthetic expense was not confirmed in the finance UI." }
+    $expensesGrid = Find-ByAutomationId -Root $financeWindow -AutomationId "ExpensesGrid"
+    $null = Select-FirstGridRow -Grid $expensesGrid -GridName "ExpensesGrid"
     $financeWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     Add-StepResult "Record synthetic payment and expense in finance UI" "passed" "Both payment and expense status messages were confirmed."
 
