@@ -113,11 +113,24 @@ function Get-UiValue {
     param($Element)
     try {
         $pattern = $Element.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
-        return [string]$pattern.Current.Value
+        $value = [string]$pattern.Current.Value
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value }
     }
-    catch {
-        return [string]$Element.Current.Name
+    catch { }
+    try {
+        $pattern = $Element.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+        $value = [string]$pattern.DocumentRange.GetText(-1)
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value.Trim() }
     }
+    catch { }
+    try {
+        $pattern = $Element.GetCurrentPattern([System.Windows.Automation.LegacyIAccessiblePattern]::Pattern)
+        $value = [string]$pattern.Current.Value
+        if ([string]::IsNullOrWhiteSpace($value)) { $value = [string]$pattern.Current.Name }
+        if (-not [string]::IsNullOrWhiteSpace($value)) { return $value }
+    }
+    catch { }
+    return [string]$Element.Current.Name
 }
 
 function Invoke-UiElement {
@@ -207,10 +220,22 @@ try {
     $loginWindow = Wait-Window -Title "تسجيل الدخول"
     Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value "DefinitelyWrongPassword2026"
     Invoke-UiElement -Element (Find-ByName -Root $loginWindow -Name "دخول")
-    $errorElement = Find-ByAutomationId -Root $loginWindow -AutomationId "ErrorText"
-    $wrongPasswordError = Get-UiValue -Element $errorElement
-    if ([string]::IsNullOrWhiteSpace($wrongPasswordError)) { throw "Wrong password was not rejected with a visible error." }
-    Add-StepResult "Reject invalid login password" "passed" "Login stayed on the password window and showed an error."
+    $loginWindowAfterWrong = Wait-Window -Title "تسجيل الدخول" -TimeoutSeconds 5
+    if ($null -eq $loginWindowAfterWrong) {
+        throw "The login window closed after an invalid password; the invalid password may have been accepted."
+    }
+    $errorElement = Find-ByAutomationId -Root $loginWindowAfterWrong -AutomationId "ErrorText"
+    $wrongPasswordError = ""
+    $errorClock = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $wrongPasswordError = (Get-UiValue -Element $errorElement).Trim()
+        if (-not [string]::IsNullOrWhiteSpace($wrongPasswordError)) { break }
+        Start-Sleep -Milliseconds 200
+    } while ($errorClock.Elapsed.TotalSeconds -lt 5)
+    if ([string]::IsNullOrWhiteSpace($wrongPasswordError)) {
+        throw "Login remained open but the visible invalid-password message was not exposed to UI Automation."
+    }
+    Add-StepResult "Reject invalid login password" "passed" "Login remained open and exposed a non-empty rejection message."
 
     Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value $script:TestPassword
     Invoke-UiElement -Element (Find-ByName -Root $loginWindow -Name "دخول")
