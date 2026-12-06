@@ -1,86 +1,106 @@
-# Implementation status
+# Implementation and release status — Psychiatric Clinic
 
-Last updated: 2026-12-04
+**Updated:** 6 December 2026  
+**Repository:** `mahmoudfarhatwork-hub/psychiatrist-`  
+**Current main:** `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`  
+**Current baseline:** `0.5.4-preview`  
+**Release decision:** Development preview only. Do not use real patient information.
 
-## Release line
+## 1. Main branch and merged work
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, safer schema-version handling, a Windows-hosted WPF UI sandbox, and manual acceptance documentation. Latest verified PR head: `2da457abe518214b4b11c93846b94c0f53eea783`. Windows CI [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829) passed 54/54 tests; installed WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) passed 9/9 scenarios. PR #5 remains open, draft, and unmerged. This document is a development status record, not a clinical release approval.
+PR #5, `feat: add Windows installer and encrypted daily backups`, was squash-merged on 6 December 2026. Merge commit: `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`.
 
-## Implemented in merged source
+The merged source includes:
+- Windows x64 self-contained publish and per-user Inno Setup installer.
+- SQLCipher Community Edition v4.21.0 built from pinned official source; fail-closed runtime/provider checks and no plaintext SQLite fallback.
+- Fail-closed schema-version validation.
+- Daily encrypted backups with 30-day retention while the application is running.
+- Installer install/uninstall checks that preserve the separate user-data directory.
+- Same-install backup restore with pre-restore safety copy and rollback; clean-profile recovery using the recovery code.
+- Local single-doctor/single-Windows-profile operation; no cloud or multi-user server.
 
-- .NET 10 WPF solution with Domain, Application, Infrastructure, Desktop, and Tests projects.
-- Arabic RTL setup/login/recovery, dashboard, patients, clinical records, session history, appointments, finance, assessments, prescriptions, custom fields, calendar, and backup/recovery windows.
-- Local single-doctor/single-Windows-profile mode. No cloud sync, multi-user server, remote authentication, telemetry, or online analytics.
-- PBKDF2-HMAC-SHA256 password verifier; random 256-bit DB key protected with Windows DPAPI CurrentUser; AES-256-GCM recovery envelope.
-- Pinned SQLCipher Community Edition v4.21.0 built from official upstream source in Windows CI; dynamic Cdecl provider; startup requires a non-empty `PRAGMA cipher_version`; no plaintext SQLite fallback.
-- Patient create/search/update/archive with stable GUID-backed file numbers.
-- Versioned medical/psychiatric clinical history and immutable versioned session notes.
-- Doctor-entered diagnoses, medication history/discontinuation, and treatment plans/goals/progress notes.
-- Consent records with form/version metadata, withdrawal history, and append-only link to a same-patient PDF/PNG/JPG evidence attachment.
-- Appointment creation, listing/status, overlap prevention, day/week/month calendar, and local reminders.
-- EGP finance entry, expenses, receipt identifiers, session-linked payments, inclusive local date-range listing/summary, and selected receipt print dialog.
-- Versioned assessment templates/results, clinician-entered answers and optional manually entered overall score. No automatic diagnosis/scoring.
-- Versioned prescriptions and line items with doctor-entered medicine/dose/route/frequency/duration/instructions. No medication recommendations or dose calculator.
-- Versioned custom patient fields (text, number, date, boolean) with validation.
-- AES-256-GCM encrypted attachment storage/authentication; PNG/JPG in-memory preview after patient ownership, length, and SHA-256 checks. No PDF/WEBP in-app preview.
-- Clinical summary assembled for the Windows print dialog; it is not a dedicated PDF generation engine.
-- Encrypted backup package with SQLCipher database snapshot, encrypted attachments, recovery envelope, path/size/manifest/hash checks, same-install restore with pre-restore backup and rollback.
-- Clean-profile/device backup restore using recovery code, new DPAPI key wrapping, new password, recovery-code rotation, and refusal to overwrite an existing configured profile.
-- 10-minute idle lock, explicit lock action, single-instance mutex, append-only audit records, and database triggers protecting selected historical records.
-- Offline source/XAML/schema validator.
+## 2. Verified evidence
 
-## Verification completed on merged PR #4
+The exact PR head that was merged was `b24b78ed5c94f854a846803461cc98aefadd2b70`. Its Windows CI completed successfully before merge:
+- **54/54 .NET automated tests passed**, 0 failed, 0 skipped.
+- SQLCipher native Windows build, XAML/source/schema validation and Release build passed.
+- Self-contained Windows x64 publish and required runtime/license-file checks passed.
+- Inno Setup compilation and install/uninstall smoke test passed.
+- Preview ZIP and installer artifacts were uploaded.
 
-Windows Actions run: [47067699657](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47067699657), commit `b7af165e303dbe816a4aa953a7b82030584591e1` before merge.
+Matching-head runs:
+- [Windows build and tests — 47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114)
+- [Installed WPF UI sandbox — 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110)
 
-- SQLCipher Community native Windows x64 build: passed.
-- XAML / project XML / source / schema validation: passed.
-- Windows Release build: 0 warnings, 0 errors.
-- Automated .NET tests: 35 passed, 0 failed, 0 skipped.
-- Self-contained Windows x64 publish: passed.
-- Required distribution-file checks and ZIP packaging: passed.
-- Windows preview artifact uploaded.
+The sandbox report records **14/14 passed** on an ephemeral Windows 11 VM with synthetic data only. Covered: per-user install, app launch, first-run password/recovery setup, patient create/search/edit, clinical-history save/reload, session create, appointment create, finance payment and expense, wrong-password rejection, successful unlock and persistence, automatic backup creation, encrypted database/plaintext check, and uninstall while preserving user data.
 
-Earlier PR-specific tests also exercised native SQLCipher encrypted-file header / wrong-key / missing-runtime behavior, clean-install recovery, encrypted attachment integrity, and same-patient consent evidence. PR #4 adds SQLCipher-backed finance/session integration assertions.
+## 3. Post-merge CI status
 
-## Release-hardening PR #5 — Windows CI and UI Sandbox passed; not merged
+The first push workflow on main (run [47617249968](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47617249968)) failed before any job steps started. GitHub's job record showed no runner assigned (`runner_id=0`), no executed steps, and the job ended within seconds. A rerun had the same no-runner/no-steps result. The job log endpoint returned 404, so there is no compiler or test failure output to diagnose.
 
-Branch: `feat/release-hardening-auto-backups-installer`  
-Verified commit: `2da457abe518214b4b11c93846b94c0f53eea783`  
-Windows Actions run: [47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829)  
-Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787)
+This is currently an **Actions runner allocation/infrastructure blocker**, not evidence of a source-code compile failure. It also means the post-merge main build is not yet re-verified. The matching PR-head CI above did pass. Re-run main CI when GitHub can allocate a Windows runner.
 
-- SQLCipher Community native Windows x64 build: passed.
-- XAML, event-handler, source, and schema validation: passed.
-- Windows Release build: passed.
-- Automated .NET tests: 54 passed, 0 failed, 0 skipped.
-- Self-contained Windows x64 publish and required distribution-file checks: passed.
-- Per-user Inno Setup installer compilation: passed.
-- Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
-- Installed WPF UI sandbox: 9/9 passed on a fresh GitHub-hosted Windows 11 VM. Covered install, app launch, first-run password and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and data persistence, automatic backup creation, encrypted DB/plaintext checks, and uninstall while preserving user data.
-- Windows preview ZIP, installer, test-results, and UI acceptance JSON artifacts were uploaded. The UI artifact records 9 passed steps and no failure.
-- Installed WPF UI sandbox: 9/9 passed (per-user install, first run, password/recovery confirmation, synthetic patient creation, wrong-password rejection, unlock/persistence, daily backup, encrypted DB/plaintext check, uninstall/data preservation).
-- Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
+## 4. Windows preview package
 
-The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
+The uploaded preview artifact was built from the matching PR head before the squash merge; its source tree is the code now on main. It is versioned `0.5.4-preview`, not V1.
 
-## Not yet accepted / remaining engineering
+It contains:
+- `PsychiatricClinic.exe`
+- SQLCipher/OpenSSL native dependencies and required notices
+- `PsychiatricClinic-Setup.exe`
+- `SHA256SUMS.txt`
+- Complete self-contained Windows x64 publish folder
 
-- Safe in-app PDF preview.
-- Advanced finance reconciliation, export, and expanded reporting.
-- Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
-- A limited installed-app WPF UI journey now runs in GitHub Actions (9 scenarios). Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
-- Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
-- Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
-- Independent security/privacy/legal review and clinic-side clinical/workflow acceptance.
+The extracted Setup executable SHA-256 is:
 
-## Not verified
+`b5b15ba3d54813294ccc184487d4fbf70fce7b6b258e51ba39c6dcb47bbc7459`
 
-- That every WPF screen, modal, print dialog, and reminder works correctly on a real desktop.
-- That DB, WAL, SHM, journal, temp, crash dump, pagefile, or OS-level artifacts never expose sensitive content under every Windows configuration.
-- That setup and upgrade work across all supported Windows configurations.
-- That the application is compliant with any particular health-data law or suitable for storing real patient records.
+The installer is unsigned and may trigger a Windows SmartScreen unknown-publisher warning. Do not distribute it as a production release.
 
-## Release boundary
+## 5. Product capabilities currently in source
 
-**Development preview only. Do not use real patient records.** Green CI and UI sandbox prove only the listed automated checks; they do not certify clinical suitability, regulatory compliance, legal compliance, production security, or fitness for use on clinic devices.
+- Patient files, stable file identifiers, archive state, medical/psychiatric history versions.
+- Session notes with immutable prior versions.
+- Doctor-entered diagnoses, medication history and treatment plans.
+- Appointments, overlap prevention, calendar views and local reminders.
+- Versioned assessments with clinician-entered answers; no automated scoring or diagnosis.
+- Versioned prescriptions; no drug recommendation or dose calculator.
+- Versioned custom patient fields.
+- EGP payments/expenses, session-linked payments, date-range totals and printable receipts.
+- Encrypted attachments; PNG/JPG preview is in memory. PDF/WEBP attachments remain encrypted but have no in-app preview.
+- Consent records with withdrawal history and same-patient PDF/PNG/JPG evidence link.
+- Encrypted SQLCipher database, DPAPI-protected key, recovery code, idle lock and single-instance guard.
+- Encrypted backup, verification, same-install restore/rollback and clean-profile recovery.
+- Per-user Windows installer and daily encrypted backup while the app is open.
+
+## 6. Current V1 product-completion branch
+
+Branch: `feat/v1-product-completion`.
+
+This branch adds an **aggregate-only CSV finance summary export** for a selected date range. The CSV contains date range, currency, totals and transaction counts only; it deliberately omits patient names, receipt numbers, session IDs, notes and clinical information. The UI asks for confirmation and advises saving the export in a protected folder.
+
+The export has been committed to this branch, but **it has not yet been built or tested by CI**. No files under `tests/` or `.github/workflows/` were changed for this work.
+
+## 7. Remaining engineering and release gates
+
+### Engineering still open
+1. Safe in-app PDF preview; PDF attachments currently remain encrypted without an internal viewer.
+2. Detailed finance reconciliation and export beyond aggregate CSV totals.
+3. Complete English localization and an in-app language switch.
+4. Theme settings, accessibility review and a polished app icon.
+5. Full manual acceptance of all clinical, administrative, reminder, print and finance screens.
+6. Installer upgrade/reinstall validation across supported Windows versions.
+7. Failure-injection tests for interrupted writes, backup and restore.
+8. Full generated managed/native dependency and license inventory.
+9. Trusted code signing and an update/distribution policy.
+
+### Human approvals required
+1. Independent security review of key handling, encrypted files, backups, Windows ACLs, memory, crash dumps and OS artifacts.
+2. Privacy/legal review for the intended jurisdiction and actual clinic deployment.
+3. Psychiatrist approval of clinical workflows, labels, forms, prescriptions and printed outputs.
+4. Manual acceptance on the clinic's own Windows devices and printers.
+5. Written decision on the single-doctor/single-device product scope.
+
+## 8. Release boundary
+
+The current package is a **technical development preview**, not a commercial or clinical V1. A green CI run or sandbox scenario does not certify clinical safety, legal compliance, or security against every Windows configuration. Do not use real patient data until the independent reviews and clinic-side acceptance are complete.
