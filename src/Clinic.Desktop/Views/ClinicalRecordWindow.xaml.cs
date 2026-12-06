@@ -510,6 +510,8 @@ public partial class ClinicalRecordWindow : Window
             {
                 var pdfPreview = await PdfAttachmentPreviewWindow.CreateAsync(
                     result.Attachment.DisplayName, plaintext);
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(plaintext);
+                plaintext = null;
                 pdfPreview.Owner = this;
                 pdfPreview.ShowDialog();
             }
