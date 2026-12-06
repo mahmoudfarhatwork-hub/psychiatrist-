@@ -509,7 +509,8 @@ public partial class ClinicalRecordWindow : Window
             if (result.Attachment.MediaType == "application/pdf")
             {
                 var pdfPreview = await PdfAttachmentPreviewWindow.CreateAsync(
-                    result.Attachment.DisplayName, plaintext) { Owner = this };
+                    result.Attachment.DisplayName, plaintext);
+                pdfPreview.Owner = this;
                 pdfPreview.ShowDialog();
             }
             else
