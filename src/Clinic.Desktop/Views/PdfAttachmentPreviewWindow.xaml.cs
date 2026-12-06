@@ -37,24 +37,28 @@ public partial class PdfAttachmentPreviewWindow : Window
         UpdateNavigation();
     }
 
+    /// <summary>
+    /// Consumes the decrypted source buffer: it is zeroed as soon as the bytes are copied
+    /// into the in-memory WinRT stream, and also on every validation or loading failure.
+    /// </summary>
     public static async Task<PdfAttachmentPreviewWindow> CreateAsync(string displayName, byte[] pdfBytes)
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
-        if (pdfBytes.Length is <= 0 or > MaxPdfBytes)
-            throw new InvalidDataException("حجم ملف PDF خارج الحدود المسموح بها للمعاينة.");
-
-        if (pdfBytes.Length < 5 ||
-            pdfBytes[0] != (byte)'%' ||
-            pdfBytes[1] != (byte)'P' ||
-            pdfBytes[2] != (byte)'D' ||
-            pdfBytes[3] != (byte)'F' ||
-            pdfBytes[4] != (byte)'-')
-            throw new InvalidDataException("محتوى المرفق لا يحمل ترويسة PDF صحيحة.");
-
         var stream = new InMemoryRandomAccessStream();
         PdfDocument? document = null;
         try
         {
+            if (pdfBytes.Length is <= 0 or > MaxPdfBytes)
+                throw new InvalidDataException("حجم ملف PDF خارج الحدود المسموح بها للمعاينة.");
+
+            if (pdfBytes.Length < 5 ||
+                pdfBytes[0] != (byte)'%' ||
+                pdfBytes[1] != (byte)'P' ||
+                pdfBytes[2] != (byte)'D' ||
+                pdfBytes[3] != (byte)'F' ||
+                pdfBytes[4] != (byte)'-')
+                throw new InvalidDataException("محتوى المرفق لا يحمل ترويسة PDF صحيحة.");
+
             using (var writer = new DataWriter(stream))
             {
                 writer.WriteBytes(pdfBytes);
@@ -62,6 +66,10 @@ public partial class PdfAttachmentPreviewWindow : Window
                 await writer.FlushAsync();
                 writer.DetachStream();
             }
+
+            // The in-memory stream now owns the bytes needed by the PDF decoder.
+            // Do not keep a second plaintext copy alive during parsing or page rendering.
+            CryptographicOperations.ZeroMemory(pdfBytes);
 
             stream.Seek(0);
             document = await PdfDocument.LoadFromStreamAsync(stream);
@@ -79,8 +87,12 @@ public partial class PdfAttachmentPreviewWindow : Window
         catch
         {
             document?.Dispose();
-            stream?.Dispose();
+            stream.Dispose();
             throw;
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(pdfBytes);
         }
     }
 
