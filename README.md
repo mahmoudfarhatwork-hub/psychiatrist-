@@ -4,7 +4,7 @@ A local-first Windows desktop application built with WPF and .NET 10 for one psy
 
 **Current status: development preview only. Not approved for real patient records or clinical use.**
 
-## Current modules
+## Modules on main
 
 - Patient files and versioned medical/psychiatric history.
 - Sessions and immutable note history, diagnoses, medication history and treatment plans.
@@ -12,7 +12,7 @@ A local-first Windows desktop application built with WPF and .NET 10 for one psy
 - Appointments, overlap prevention, calendar views and local reminders.
 - Versioned custom patient fields.
 - EGP payments and expenses, session-linked payments, date-range totals and printable receipts.
-- AES-256-GCM encrypted attachments; in-memory PNG/JPG preview. PDF and WEBP remain encrypted without an in-app preview.
+- AES-256-GCM encrypted attachments; in-memory PNG/JPG preview. The PDF viewer is being developed on a separate unverified branch; WEBP remains encrypted without an in-app preview on main.
 - SQLCipher encrypted local database, Windows DPAPI key protection, password login, recovery code and idle lock.
 - Encrypted backup, verification, same-install restore/rollback and clean-profile recovery.
 - Per-user Windows installer and daily encrypted backup while the app is running.
@@ -27,11 +27,11 @@ The exact PR head passed **54/54 .NET tests** and **14/14 installed WPF UI sandb
 
 The first post-merge CI job on `main` failed before any job step ran because GitHub did not assign a Windows runner (`runner_id=0`). A rerun showed the same no-runner/no-step condition; this is not a compiler/test failure record. Main CI still needs a successful post-merge run.
 
-The separate `feat/v1-product-completion` branch adds a privacy-preserving aggregate finance CSV export. That code has not yet been built or CI-verified.
+PR #7 on branch `feat/v1-product-completion` adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. Both Actions jobs failed before any step ran because no Windows runner was assigned and no logs were produced. These new changes have not been build-verified and remain in a draft PR.
 
 ## Remaining V1 gates
 
-- In-app PDF preview.
+- Build and runtime verification of PDF preview and aggregate CSV export.
 - Complete English localization and language switching.
 - Theme settings, accessibility review and final app icon.
 - Detailed finance reconciliation and export.
