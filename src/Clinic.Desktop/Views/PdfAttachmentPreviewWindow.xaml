@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="معاينة مستند PDF" Height="820" Width="1060" MinHeight="620" MinWidth="760"
         WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft"
-        Background="#F3F7F5" Loaded="Window_Loaded" Closed="Window_Closed">
+        Background="#F3F7F5" Loaded="Window_Loaded" Closing="Window_Closing" Closed="Window_Closed">
   <Grid Margin="14">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
