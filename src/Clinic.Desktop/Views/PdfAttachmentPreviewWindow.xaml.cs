@@ -45,6 +45,7 @@ public partial class PdfAttachmentPreviewWindow : Window
     {
         ArgumentNullException.ThrowIfNull(pdfBytes);
         var stream = new InMemoryRandomAccessStream();
+        InMemoryRandomAccessStream? ownedStream = stream;
         PdfDocument? document = null;
         try
         {
@@ -80,14 +81,14 @@ public partial class PdfAttachmentPreviewWindow : Window
 
             var window = new PdfAttachmentPreviewWindow(displayName, document, stream);
             document = null;
-            stream = null!;
+            ownedStream = null;
             await window.RenderCurrentPageAsync();
             return window;
         }
         catch
         {
             document?.Dispose();
-            stream.Dispose();
+            ownedStream?.Dispose();
             throw;
         }
         finally
