@@ -50,7 +50,7 @@
 - معاينة PDF صفحة بصفحة من الذاكرة.
 - تصدير CSV لملخص مالي مجمّع للفترة المختارة دون بيانات مرضى أو تفاصيل سريرية.
 
-تشغيلا Windows CI وWPF sandbox رقم [47618135311](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135311) و[47618135306](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135306) فشلا قبل تنفيذ أي خطوة. سجلات jobs لم تحتوِ على خطوات أو Logs، وواجهة Logs أعادت 404. هذا يشير إلى مشكلة تخصيص Runner ولا يثبت نجاح أو فشل ترجمة الكود. لا تدمج PR #7 حتى تنجح اختبارات Windows وواجهة WPF.
+تشغيلا Windows CI وWPF sandbox الأحدث رقم [47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936) و[47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927) فشلا قبل تنفيذ أي خطوة؛ سجلات jobs تظهر `runner_id=0` و`steps=[]` دون Runner أو Logs. هذا لا يثبت نجاح أو فشل ترجمة الكود. صفحة حالة GitHub أظهرت أن Actions تعمل طبيعيًا في 6 ديسمبر، لذا السبب المحدد لهذا المستودع غير محسوم. لا تدمج PR #7 حتى تنجح اختبارات Windows وواجهة WPF. تم تعديل سطر TargetFramework في مشروع الاختبارات فقط لمواءمة Windows SDK؛ لم تتغير الاختبارات أو Assertions.
 
 ## الحزمة المتاحة
 
