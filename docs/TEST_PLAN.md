@@ -19,6 +19,16 @@ Main workflow run [47617249968](https://github.com/mahmoudfarhatwork-hub/psychia
 
 This is recorded as a **Windows Runner allocation/infrastructure blocker**. It is not a .NET compile or test failure. Consequently, the main merge commit has not yet received a successful post-merge CI run, even though the exact source head passed the matching PR CI before merge. Retry main CI when GitHub assigns a runner.
 
+## PR #7 — new PDF/CSV features, not yet verified
+
+PR #7 head `2514a78dab76cf6c64f2d35b461e95213fc57e25` introduces the native in-memory PDF preview and aggregate-only finance CSV export. The PR is still Draft.
+
+Actions runs triggered for the PR:
+- [Windows build and tests — 47618135311](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135311)
+- [Installed WPF UI sandbox — 47618135306](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135306)
+
+Both jobs failed before executing steps. GitHub returned job records without logs or step data, and the log endpoint returned 404. This matches the runner-allocation failure seen on main; it does not prove whether the new source compiles. **Do not merge PR #7 until the existing Windows workflows complete successfully.**
+
 ## What the 54 automated tests cover
 
 The suite includes tests for:
@@ -33,7 +43,7 @@ The suite includes tests for:
 
 Passing unit/integration tests do not prove every WPF route, clinic hardware compatibility, clinical suitability, legal compliance or full Windows at-rest security.
 
-## Installed WPF sandbox — 14 passed
+## Installed WPF sandbox — 14 passed on PR #5 head
 
 The uploaded JSON report from run 47368053110 has status=passed, failure=null, and 14 passed steps:
 1. Install per-user Windows x64 package.
@@ -53,11 +63,15 @@ The uploaded JSON report from run 47368053110 has status=passed, failure=null, a
 
 The sandbox VM is disposable and is not a clinic device. Its checks are limited to the scenarios above.
 
-## Branch-only work not yet verified
+## Branch-only features not yet verified
 
-Branch feat/v1-product-completion adds an aggregate-only finance summary CSV export for a selected date range. It intentionally contains no patient names, receipt IDs, session IDs, payment notes or clinical fields. The code and UI are committed, but this branch change has **not** yet passed build/CI. It is not part of main or the downloadable preview package.
+Branch `feat/v1-product-completion` and PR #7 contain:
+- Aggregate-only finance CSV export for the selected period; no patient names, receipt IDs, session IDs, payment notes or clinical fields.
+- Native Windows PDF preview of encrypted attachments, rendered page-by-page from memory with file/page/output limits and no plaintext disk temp files.
 
-No source files under tests/ or workflow files under .github/workflows/ were changed for this parallel product work.
+These changes have not completed build/CI or manual runtime acceptance. They are not part of main or the downloadable preview package.
+
+No source files under `tests/` or workflow files under `.github/workflows/` were changed on this parallel branch.
 
 ## Module evidence and remaining manual checks
 
@@ -70,12 +84,12 @@ No source files under tests/ or workflow files under .github/workflows/ were cha
 | Assessments/prescriptions | Rule tests and schema checks | Full UI/history/printing acceptance |
 | Appointments | Logic tests; sandbox creates a future appointment | Manual conflict and reminder behavior |
 | Finance | SQLCipher-backed tests; sandbox records payment/expense | Period filters, receipt printing and real printer |
-| Attachments | AES-GCM/tamper tests; in-memory PNG/JPG preview | Manual preview cleanup and crash behavior; PDF viewer not implemented |
+| Attachments | AES-GCM/tamper tests; PNG/JPG in-memory preview | PDF preview build/runtime/large-file/password/cleanup acceptance |
 | Backup/restore | Backup verification and clean-profile recovery paths tested | Failure injection at all restore phases; hardware acceptance |
 | Daily backup | Creation/verification/retention tests; sandbox observes non-empty archive | Multi-day/time-zone/failure acceptance; timer runs only while app is open |
 | Installer | Compile/install/uninstall smoke tests and user-data preservation | In-place upgrade/reinstall on supported Windows versions; code signing |
 | English/theme/accessibility | Arabic RTL is primary | Complete English, switcher, theme and accessibility audit |
-| Finance CSV | Aggregate-only export UI implemented on feature branch | Branch build/CI and manual export test; not in main yet |
+| Finance CSV | Aggregate-only export UI on PR #7 | Build and manual CSV contents/encoding/save-path acceptance |
 
 ## Required manual Windows acceptance — synthetic data only
 
@@ -86,7 +100,7 @@ No source files under tests/ or workflow files under .github/workflows/ were cha
 5. Create/search/edit/archive synthetic patient records; verify stable file number and audit history.
 6. Create/revise clinical history, session notes, plans, assessments and prescriptions; verify old versions remain immutable.
 7. Add/withdraw consent and link PDF/image evidence for the same patient.
-8. Add PDF/PNG/JPG/WEBP attachments; confirm only supported image formats are previewed and no plaintext temp file is left behind.
+8. Add PDF/PNG/JPG/WEBP attachments; confirm only supported formats preview, no plaintext temp files remain, and memory is released after closing.
 9. Test appointment overlap, day/week/month boundaries and reminders during dialogs/lock.
 10. Record payments/expenses; test inclusive date filters and print receipts to a real device and Microsoft Print to PDF.
 11. Tamper with backup archive paths, manifest and hashes; confirm rejection.
