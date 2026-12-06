@@ -21,13 +21,13 @@ This is recorded as a **Windows Runner allocation/infrastructure blocker**. It i
 
 ## PR #7 — new PDF/CSV features, not yet verified
 
-PR #7 head `2514a78dab76cf6c64f2d35b461e95213fc57e25` introduces the native in-memory PDF preview and aggregate-only finance CSV export. The PR is still Draft.
+PR #7 head `d989921372ec4a2789abf991bb3d2a57fda0d404` introduces the native in-memory PDF preview and aggregate-only finance CSV export. The PR is still Draft. The test project TargetFramework metadata was aligned to `net10.0-windows10.0.19041.0`; no test source files or test logic were changed.
 
-Actions runs triggered for the PR:
-- [Windows build and tests — 47618135311](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135311)
-- [Installed WPF UI sandbox — 47618135306](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135306)
+Latest Actions runs triggered for the PR head `d989921372ec4a2789abf991bb3d2a57fda0d404`:
+- [Windows build and tests — 47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936)
+- [Installed WPF UI sandbox — 47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927)
 
-Both jobs failed before executing steps. GitHub returned job records without logs or step data, and the log endpoint returned 404. This matches the runner-allocation failure seen on main; it does not prove whether the new source compiles. **Do not merge PR #7 until the existing Windows workflows complete successfully.**
+Both jobs failed before executing steps. The jobs API records have `runner_id=0`, empty runner names and empty step arrays. No compiler or test log was produced. This does not prove whether the new source compiles. GitHub Status reported Actions operational on 6 December; similar `runner_id=0` reports exist in recent public community discussions, but the cause for this repository remains unconfirmed. **Do not merge PR #7 until the existing Windows workflows complete successfully.**
 
 ## What the 54 automated tests cover
 
