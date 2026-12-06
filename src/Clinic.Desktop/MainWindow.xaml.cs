@@ -19,13 +19,17 @@ public partial class MainWindow : Window
     private readonly SqliteSessionRepository _sessions;
     private readonly SqliteAppointmentRepository _appointments;
     private readonly BackupService _backup;
+    private readonly AutomaticBackupService _automaticBackup;
     private readonly string _patientFilesPath;
     private readonly ObservableCollection<Patient> _patientRows = [];
     private readonly ObservableCollection<SessionListItem> _sessionRows = [];
     private readonly ObservableCollection<Appointment> _appointmentRows = [];
     private readonly DispatcherTimer _idleTimer = new() { Interval = TimeSpan.FromSeconds(15) };
     private readonly DispatcherTimer _appointmentReminderTimer = new() { Interval = TimeSpan.FromMinutes(1) };
+    private readonly DispatcherTimer _automaticBackupTimer = new() { Interval = TimeSpan.FromMinutes(15) };
     private readonly HashSet<Guid> _remindedAppointmentIds = [];
+    private DateOnly? _automaticBackupCompletedDate;
+    private DateTime _nextAutomaticBackupAttemptUtc = DateTime.MinValue;
     private DateTime _lastActivityUtc = DateTime.UtcNow;
     private bool _lockRequested;
     private bool _nativeDialogOpen;
@@ -44,6 +48,7 @@ public partial class MainWindow : Window
         _sessions = new SqliteSessionRepository(database);
         _appointments = new SqliteAppointmentRepository(database);
         _backup = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
+        _automaticBackup = new AutomaticBackupService(_backup, paths.BackupsPath, retentionDays: 30);
         PatientsGrid.ItemsSource = _patientRows;
         SessionsGrid.ItemsSource = _sessionRows;
         AppointmentsGrid.ItemsSource = _appointmentRows;
@@ -52,17 +57,27 @@ public partial class MainWindow : Window
         InputManager.Current.PreProcessInput += OnPreProcessInput;
         _idleTimer.Tick += (_, _) => CheckIdleLock();
         _appointmentReminderTimer.Tick += CheckAppointmentReminders;
-        Loaded += (_, _) => { RecordActivity(); _idleTimer.Start(); _appointmentReminderTimer.Start(); RefreshAll(); };
+        _automaticBackupTimer.Tick += CheckAutomaticBackup;
+        Loaded += (_, _) =>
+        {
+            RecordActivity();
+            _idleTimer.Start();
+            _appointmentReminderTimer.Start();
+            _automaticBackupTimer.Start();
+            RefreshAll();
+            _ = RunAutomaticBackupIfDueAsync();
+        };
         Closed += (_, _) =>
         {
             _idleTimer.Stop();
             _appointmentReminderTimer.Stop();
+            _automaticBackupTimer.Stop();
             InputManager.Current.PreProcessInput -= OnPreProcessInput;
             ClearSensitiveDataForLock();
         };
     }
 
-    private Patient? SelectedPatient => PatientsGrid.SelectedItem as Patient;
+    private Patient? SelectedPatient => PatientsGrid.SelectedItem as Patient ?? PatientsGrid.CurrentItem as Patient;
     private Appointment? SelectedAppointment => AppointmentsGrid.SelectedItem as Appointment;
     private SessionListItem? SelectedSession => SessionsGrid.SelectedItem as SessionListItem;
 
@@ -302,6 +317,40 @@ public partial class MainWindow : Window
         if (SelectedAppointment is not { } appointment) { ShowMessage("اختر موعدًا أولًا."); return; }
         try { _appointments.SetStatus(appointment.AppointmentId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private async void CheckAutomaticBackup(object? sender, EventArgs e) =>
+        await RunAutomaticBackupIfDueAsync();
+
+    private async Task RunAutomaticBackupIfDueAsync()
+    {
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        if (_automaticBackupCompletedDate == today ||
+            DateTime.UtcNow < _nextAutomaticBackupAttemptUtc ||
+            _lockRequested || _nativeDialogOpen || _longOperationActive || _activeDialog is not null)
+            return;
+
+        _longOperationActive = true;
+        try
+        {
+            var result = await _automaticBackup.RunDailyBackupAsync(DateTimeOffset.Now);
+            _automaticBackupCompletedDate = today;
+            var message = result.Created
+                ? "تم إنشاء النسخة التلقائية اليومية والتحقق منها."
+                : "نسخة اليوم التلقائية موجودة وتم التحقق من سلامتها.";
+            if (result.PrunedCount > 0)
+                message += $" تم حذف {result.PrunedCount} نسخة تلقائية تجاوزت فترة الاحتفاظ.";
+            BackupStatusText.Text = $"{message}\n{result.BackupPath}";
+        }
+        catch (Exception ex)
+        {
+            _nextAutomaticBackupAttemptUtc = DateTime.UtcNow.AddHours(2);
+            BackupStatusText.Text = "تعذر إكمال النسخ التلقائي. سيُعاد المحاولة لاحقًا؛ استخدم النسخ اليدوي عند الحاجة. " + ex.Message;
+        }
+        finally
+        {
+            _longOperationActive = false;
+        }
     }
 
     private async void CreateBackup_Click(object sender, RoutedEventArgs e)

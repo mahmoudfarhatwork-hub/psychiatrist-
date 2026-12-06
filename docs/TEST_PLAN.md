@@ -1,75 +1,111 @@
-# Test plan and traceability — development baseline 0.5.x
+# Test plan and traceability — development preview 0.5.4
 
-## Automated verification
+## Latest merged automated verification
 
-Latest inspected CI run: 2026-12-02, Windows Server 2025, .NET SDK 10.0.404, run ID 46841081308.
+Windows Actions [run 47067699657](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47067699657), PR #4 head commit `b7af165e303dbe816a4aa953a7b82030584591e1`:
 
 | Check | Result | What it proves |
 |---|---|---|
-| XAML/project XML validation | Passed: 21 files | XML files are well formed |
-| XAML event-handler resolution | Passed: 72 references | Referenced handlers exist in source |
-| Synthetic SQLite schema validation | Passed: 29 tables, 29 triggers | Schema can be created by the validator's SQLite engine |
-| Synthetic relational/invariant checks | Passed | Selected FK, history immutability, version ownership, audit, consent, and finance constraints behave in the validator |
-| Windows Release build | Passed: 0 warnings, 0 errors | C# and WPF projects compile against restored dependencies |
-| .NET automated tests | Passed: 28, Failed: 0, Skipped: 0 | Current unit/rule tests pass on the CI runner |
+| SQLCipher Community native build | Passed | The pinned native SQLCipher build script completed on Windows x64 |
+| XAML/source/schema validation | Passed | The validator's XML/XAML, handler-reference, and synthetic schema checks completed |
+| Windows Release build | Passed: 0 warnings, 0 errors | The solution compiled against restored dependencies |
+| .NET automated tests | 35 passed, 0 failed, 0 skipped | The tests included in this commit passed on the Windows runner |
+| Self-contained win-x64 publish | Passed | .NET publish completed |
+| Distribution checks and ZIP | Passed | Required native/notice files were present and the bundle was packaged |
 
-Automated tests include password policy, first-run setup, login unlock, recovery-code rotation, DPAPI-backed protected key behavior, pending-key buffer cleanup, encrypted attachment round-trip/tamper detection, finance minor-unit validation, assessment/prescription/custom-field rules, and calendar range logic.
+The CI log contains warnings from MSYS2/Tcl and GitHub runner Node deprecation notices; the .NET Release build itself reported zero compiler warnings and zero errors.
 
-**These results do not prove** SQLCipher native provider/licensing, encrypted DB/WAL/journal behavior, database-repository integration, WPF screen behavior, full backup/restore, installer operation, or clinical suitability.
+## Verified areas in automated tests
+
+- Password policy, first-run/login/recovery flows, DPAPI-protected key behavior, recovery-code rotation and key-buffer cleanup.
+- SQLCipher Community runtime initialization, encrypted database file behavior, wrong-key rejection, and fail-closed behavior when native runtime is absent.
+- Clean-install restore with recovery code, validation and protected installation on a new profile using synthetic data.
+- AES-GCM attachment round trip, tamper detection, metadata integrity, and same-patient consent-evidence linkage/retention.
+- Finance amount/minor-unit validation and SQLCipher-backed payment/session ownership, cross-patient rejection, receipt identity, date window and DB trigger checks.
+- Assessment, prescription, custom-field rules, and appointment calendar range logic.
+- Synthetic schema/relational invariants and XAML handler references.
+
+## PR #5 release-hardening CI — passed, not merged
+
+Windows Actions [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829), verified commit `2da457abe518214b4b11c93846b94c0f53eea783` (supersedes earlier passing run 47157442679):
+
+| Check | Result |
+|---|---|
+| SQLCipher Community native Windows x64 build | Passed |
+| XAML, event-handler, source, and schema validation | Passed |
+| Windows Release build | Passed |
+| .NET automated tests | 54 passed, 0 failed, 0 skipped |
+| Self-contained Windows x64 publish and package checks | Passed |
+| Per-user Inno Setup compilation | Passed |
+| Installer install/uninstall smoke test | Passed; required files checked and a separate synthetic user-data marker survived uninstall |
+| Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
+| Preview ZIP, installer, and test-results artifact upload | Passed |
+
+These are automated CI results for the PR branch; PR #5 is still open, in Draft, and unmerged. The installed-app WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) also passed 9/9 scenarios on an ephemeral GitHub-hosted Windows 2025 VM: per-user install, first-run setup and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and persistence, automatic daily backup, encrypted database/plaintext checks, and uninstall while preserving user data. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
-| Requirement | Implementation | Current test status |
+| Area | Automated evidence | Still needed |
 |---|---|---|
-| First-run local setup/login | SecurityBootstrap, SetupWindow, LoginWindow | Unit-tested on Windows CI; full WPF flow not manually run |
-| Password verifier and salt | SecurityBootstrap | Unit-tested |
-| Windows DPAPI key protection | SecurityBootstrap | Synthetic unit test passed on Windows CI |
-| Recovery-code key wrapping/rotation | SecurityBootstrap | Unit-tested; new-device restore not implemented |
-| SQLCipher provider/license gate | SqlCipherDatabase, SqlCipherLicenseStore | Not runtime-tested; official native runtime/license absent |
-| Patient create/search/update/archive | SqlitePatientRepository, patient views | Build only; repository integration not run |
-| Session creation/versioning | SqliteSessionRepository and views | Build only; SQLCipher-backed integration not run |
-| Clinical/psychiatric history versions | SqliteClinicalRecordRepository and views | Build only; SQLCipher-backed integration not run |
-| Diagnosis/medication/treatment plans | Repositories and ClinicalRecordWindow | Build only; SQLCipher-backed integration not run |
-| Consent and withdrawal retention | SqliteConsentRepository | Schema invariant smoke test passed; WPF and attachment linkage not run |
-| Assessment templates/results | Assessment rules/repository/workspace | Rule tests and schema validator passed; SQLCipher-backed workflow not run |
-| Prescriptions and versions | Prescription rules/repository/window | Rule tests and schema validator passed; print workflow not manually run |
-| Custom patient fields | CustomField rules/repository/window | Rule tests and schema validator passed; SQLCipher-backed workflow not run |
-| Appointment overlap/calendar | Appointment repository and calendar range | Calendar logic tests and schema checks passed; SQLCipher-backed workflow/UI not run |
-| Local reminders | MainWindow scheduler | Not manually exercised |
-| Finance entry/summary | SqliteFinanceRepository and FinanceWindow | Amount conversion/validation and schema aggregate checks passed; database/UI workflow not run |
-| Encrypted attachments | EncryptedAttachmentStore | AES-GCM round-trip and tamper tests passed; preview workflow pending |
-| Clinical summary printing | ClinicalRecordWindow print flow | Build only; Windows printer/PDF output not manually verified |
-| Backup creation | BackupService | Build only; SQLCipher runtime needed |
-| Same-install restore/rollback | BackupService.RestoreBackupAsync | Build only; destructive restore acceptance test pending |
-| Clean-install recovery/import | Not implemented | Blocked |
-| Idle lock | MainWindow/App | Build only; manual 10-minute lifecycle test pending |
-| English localization/themes | Desktop resources/views | Incomplete |
-| Scheduled backup | Not implemented | Pending |
-| Installer and upgrade | Not implemented | Pending |
+| SQLCipher startup | Native build and runtime tests pass | Dedicated desktop check of DB, WAL, SHM, journal, temp files |
+| Patient and clinical record UI | Build / schema checks | Manual WPF create/edit/archive/history review |
+| Session notes and versions | Repository implementation, relevant integration coverage | Full UI/version history workflow |
+| Consent and evidence | SQLCipher integration test and DB constraints | Manual PDF/image evidence and withdrawal workflow |
+| Assessment/prescription | Rule tests and schema checks | UI workflow, printing, history review |
+| Appointments | Range/rule tests and schema checks | Manual calendar, overlap and reminders |
+| Finance | SQLCipher-backed integration and rules | Manual receipt printing, actual printer, finance totals |
+| Attachments | AES-GCM integrity and preview tests | Manual preview, memory cleanup, crash behavior |
+| Backup and restore | SQLCipher-backed verification paths and clean-install restore tests | Full end-to-end failure injection and real Windows profile acceptance |
+| Automatic daily backups | PR #5 CI passed: encrypted daily archive creation/verification and retention tests | Multi-day/timezone/failure acceptance; timer runs only while app is open |
+| Installer | PR #5 CI passed: x64 build, install/uninstall smoke test, and program-file checks | Upgrade/reinstall on supported Windows environments; code signing |
+| Language/theme/accessibility | Partial Arabic RTL source | Complete EN/AR review, theme and accessibility |
+| PDF preview | Not implemented | Safe in-memory PDF page rendering |
 
-## Required manual Windows acceptance tests
+## Required manual Windows acceptance (synthetic data only)
 
-Run only with synthetic patient data on a dedicated test profile/device:
+1. Install on a clean Windows x64 profile; complete first-run setup, password creation, and recovery-code confirmation.
+2. Check wrong-password rejection, unlock, manual lock, and 10-minute idle lock across open/closed modal windows.
+3. Confirm a missing/bad SQLCipher DLL causes a safe startup failure and no plaintext SQLite database is created.
+4. With the published SQLCipher build, inspect DB, WAL, SHM, journal, temp files, backups, and attachment directory for unexpected plaintext. Include reboot and abrupt process termination.
+5. Create, search, edit, archive and restore synthetic patient records; review stable file IDs and audit entries.
+6. Create/revise session notes, histories, plans, assessments and prescriptions; confirm old versions remain unchanged.
+7. Add PDF/PNG/JPG consent evidence, withdraw consent, and ensure evidence link/history remains retained.
+8. Add PNG/JPG/WEBP/PDF attachments; verify only supported image formats are previewed, with no plaintext temp file and expected cleanup.
+9. Test appointment conflict prevention, day/week/month boundaries, reminders while dialogs are open, and behavior while locked.
+10. Record payments and expenses; filter inclusive date ranges; print a receipt to an actual device and Microsoft Print to PDF.
+11. Create and verify backups; alter archive entries, hashes, and paths and ensure rejection.
+12. Restore a same-install backup, verify patient and attachment records, inject a failure at each replacement phase, and ensure rollback.
+13. Restore to a clean Windows user profile/device using only the recovery code; confirm key wrapping and recovery-code rotation.
+14. Test daily auto-backup on successive local dates, retention boundary, corrupt backup handling, retry behavior, and note that the UI scheduler does not run while app is closed.
+15. Install over a previous version, upgrade, uninstall, and reinstall; verify patient data under `%LOCALAPPDATA%\PsychiatricClinic` is not silently deleted.
+16. Disconnect the network and repeat core workflows.
+17. Review local file ACLs, BitLocker/device protection, crash dumps, clipboard, screen lock, and backup storage.
+18. Complete independent security/privacy/legal review and clinic workflow acceptance.
 
-1. Clean install and first-run setup; confirm recovery material can be saved and re-confirmed.
-2. Wrong-password rejection, correct login, lock/unlock, and DPAPI behavior across app restarts.
-3. Confirm startup fails safely if SQLCipher runtime/license is missing or invalid; confirm no plaintext database is created.
-4. With the approved SQLCipher runtime installed, create a database and verify the database file, WAL, SHM, journal, temporary files, and backups do not expose plaintext.
-5. Create/edit/archive patients; confirm stable IDs and audit history.
-6. Create multiple clinical-history and session-note versions; verify old versions remain unchanged and readable.
-7. Create diagnoses, medication history, and treatment goals; verify discontinuation/progress retains history.
-8. Create assessment templates/results and prescriptions; verify version ownership and historical display.
-9. Create and withdraw a consent; verify withdrawal does not delete original consent evidence.
-10. Add an attachment; confirm encrypted-at-rest storage, tamper rejection, preview cleanup, and no plaintext temp file.
-11. Test appointment overlap, day/week/month calendar boundaries, and reminder behavior when locked or dialogs are open.
-12. Record payments/expenses; confirm EGP totals, unique receipt identifiers, and precision validation.
-13. Create and verify a backup; tamper with archive paths/manifest/hash and confirm rejection.
-14. Restore a same-install backup, verify records and attachments, and confirm rollback remains possible after simulated failure.
-15. Complete clean-device restore with recovery code once implemented.
-16. Simulate process termination during a write/restore and verify database integrity/recovery.
-17. Verify idle lock after ten minutes and ensure dialogs/visible patient data are closed/cleared.
-18. Disconnect all network interfaces and rerun core workflows.
-19. Build and install via the final installer; test upgrade, uninstall, retained backups, and reinstall.
-20. Have a separate reviewer inspect security, privacy, local file permissions, backup handling, and patient-data retention.
+No real patient information should be used before every release gate is completed and approved.
 
-No real patient data should be used until every release gate is completed and approved.
+
+## Installed WPF UI sandbox on a separate GitHub-hosted Windows VM — passed
+
+Workflow: .github/workflows/windows-ui-sandbox.yml  
+Runner: windows-2025. GitHub provisions a fresh virtual machine for each job; the runner profile and synthetic clinic data are removed during cleanup. This is a disposable CI VM, not a dedicated clinic computer or a physical-device compatibility test.
+
+The workflow builds the pinned SQLCipher native runtime, publishes the self-contained x64 application, compiles the Inno Setup installer, installs it in the runner, and drives the real WPF windows with Windows UI Automation. It covers:
+
+- Installer launch and file presence.
+- First-run password creation and recovery-code confirmation.
+- Patient tab navigation and creation of one synthetic patient.
+- Manual lock, rejection of a wrong password, correct unlock, and persistence of the synthetic patient.
+- Presence of a non-empty automatic daily backup while the application is open.
+- Database header and plaintext checks after shutdown.
+- Uninstall of program files while checking that the separate user-data directory is preserved.
+
+**Observed result from run #13:** 9 passed / 0 failed. The run was executed on a clean Windows 11 GitHub-hosted VM using synthetic data only. This does not prove behavior on every Windows version or actual clinic hardware.
+
+The workflow writes a JSON report to the artifact named psychiatric-clinic-windows-ui-sandbox. Verified on commit `2da457abe518214b4b11c93846b94c0f53eea783`: workflow run 47356758787 completed successfully, and its JSON artifact reports 9 passed steps, `status: passed`, and no failure. A failed UI Automation interaction remains a failure to investigate, not a reason to mark the test as passed or skip the workflow.
+
+This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
+
+## Full manual acceptance checklist
+
+See docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md for 31 manual scenarios and six release gates, with expected results and sign-off requirements. Every case must record Pass, Fail, or Blocked and attach evidence that contains no personal health information.

@@ -67,13 +67,50 @@ jobs:
         run: dotnet test PsychiatricClinic.sln --configuration Release --no-build --logger "trx;LogFileName=clinic-tests.trx"
 
       - name: Publish self-contained Windows x64 preview
-        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false --output publish/windows-x64
+        run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false --output publish/windows-x64
+
+      - name: Build per-user Windows installer
+        shell: pwsh
+        run: |
+          choco install innosetup --no-progress -y
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed." }
+          & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
+
+      - name: Smoke-test Windows installer install and uninstall
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "PsychiatricClinic-Installer-Smoke"
+          $dataDir = Join-Path $env:LOCALAPPDATA "PsychiatricClinic"
+          $sentinelDir = Join-Path $dataDir "InstallerSmoke"
+          $sentinel = Join-Path $sentinelDir "preserve-user-data.txt"
+          New-Item -ItemType Directory -Path $sentinelDir -Force | Out-Null
+          Set-Content -Path $sentinel -Value "synthetic installer preservation marker"
+          try {
+            $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir") -Wait -PassThru
+            if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
+            foreach ($name in @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt")) {
+              if (-not (Test-Path (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
+            }
+            $uninstaller = Join-Path $installDir "unins000.exe"
+            if (-not (Test-Path $uninstaller)) { throw "Inno Setup uninstaller was not created." }
+            $uninstall = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART") -Wait -PassThru
+            if ($uninstall.ExitCode -ne 0) { throw "Silent uninstaller failed with exit code $($uninstall.ExitCode)." }
+            if (Test-Path $installDir) { throw "Program directory remains after uninstall." }
+            if (-not (Test-Path $sentinel)) { throw "Uninstall removed the separate clinic data directory." }
+          }
+          finally {
+            if (Test-Path $sentinelDir) { Remove-Item $sentinelDir -Recurse -Force }
+            if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
+          }
 
       - name: Verify distributable files and create ZIP
         shell: pwsh
         run: |
           $publish = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64"
-          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
+          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "libcrypto-4-x64.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
           foreach ($file in $required) {
             $fullPath = Join-Path $publish $file
             if (-not (Test-Path $fullPath)) { throw "Required distributable file is missing: $file" }
@@ -81,15 +118,33 @@ jobs:
           if ((Get-Item (Join-Path $publish "PsychiatricClinic.exe")).Length -lt 100000) {
             throw "Published application executable is unexpectedly small."
           }
+          $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
+          if (-not (Test-Path $setup)) { throw "Windows installer is missing: $setup" }
+          if ((Get-Item $setup).Length -lt 10000000) { throw "Windows installer is unexpectedly small." }
+          $symbols = @(Get-ChildItem -Path $publish -Filter "*.pdb" -File -Recurse)
+          if ($symbols.Count -gt 0) { throw "Release package contains debug symbol files: $($symbols.FullName -join ', ')" }
+          $hashFiles = @(
+            (Join-Path $publish "PsychiatricClinic.exe"),
+            (Join-Path $publish "sqlcipher.dll"),
+            (Join-Path $publish "libcrypto-4-x64.dll"),
+            $setup
+          )
+          $manifest = foreach ($file in $hashFiles) {
+            $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
+            "{0}  {1}" -f $hash.Hash.ToLowerInvariant(), [IO.Path]::GetFileName($file)
+          }
+          $manifest | Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "SHA256SUMS.txt") -Encoding ASCII
           Compress-Archive -Path (Join-Path $publish "*") -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "PsychiatricClinic-Windows-x64-preview.zip") -CompressionLevel Optimal
 
-      - name: Upload Windows x64 preview
+      - name: Upload Windows x64 preview and installer
         uses: actions/upload-artifact@v4
         with:
           name: PsychiatricClinic-Windows-x64-preview
           path: |
             publish/windows-x64/**
             PsychiatricClinic-Windows-x64-preview.zip
+            SHA256SUMS.txt
+            installer/out/PsychiatricClinic-Setup.exe
           if-no-files-found: error
 
       - name: Upload test results

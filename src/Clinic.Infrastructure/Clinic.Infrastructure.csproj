@@ -12,4 +12,9 @@
              CopyToPublishDirectory="PreserveNewest"
              Condition="Exists('..\..\Native\SQLCipher\Community\win-x64\sqlcipher.dll')" />
   </ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Clinic.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>
