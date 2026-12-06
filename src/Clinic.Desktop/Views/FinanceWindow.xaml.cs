@@ -217,7 +217,7 @@ public partial class FinanceWindow : Window
                     summary.ExpenseCount.ToString(CultureInfo.InvariantCulture))
             };
 
-            var csv = "\uFEFF" + string.Join("\r\n", rows) + "\r\n";
+            var csv = string.Join("\r\n", rows) + "\r\n";
             var directory = Path.GetDirectoryName(dialog.FileName)
                 ?? throw new InvalidOperationException("The selected destination directory is invalid.");
             var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(dialog.FileName)}.{Guid.NewGuid():N}.tmp");
