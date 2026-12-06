@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.IO;
 using System.Security.Cryptography;
 using System.Windows;
@@ -185,6 +186,15 @@ public partial class PdfAttachmentPreviewWindow : Window
     private void Window_Loaded(object sender, RoutedEventArgs e)
     {
         UpdateNavigation();
+    }
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        if (_isRendering)
+        {
+            e.Cancel = true;
+            StatusText.Text = "انتظر انتهاء عرض الصفحة الحالية قبل إغلاق المستند.";
+        }
     }
 
     private void Window_Closed(object? sender, EventArgs e)
