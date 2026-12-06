@@ -57,7 +57,7 @@ The extracted Setup executable SHA-256 is:
 
 The installer is unsigned and may trigger a Windows SmartScreen unknown-publisher warning. Do not distribute it as a production release.
 
-## 5. Product capabilities currently in source
+## 5. Product capabilities in main
 
 - Patient files, stable file identifiers, archive state, medical/psychiatric history versions.
 - Session notes with immutable prior versions.
@@ -67,27 +67,33 @@ The installer is unsigned and may trigger a Windows SmartScreen unknown-publishe
 - Versioned prescriptions; no drug recommendation or dose calculator.
 - Versioned custom patient fields.
 - EGP payments/expenses, session-linked payments, date-range totals and printable receipts.
-- Encrypted attachments; PNG/JPG preview is in memory. PDF/WEBP attachments remain encrypted but have no in-app preview.
+- Encrypted attachments; PNG/JPG preview is in memory. PDF/WEBP attachments remain encrypted but have no in-app preview in main.
 - Consent records with withdrawal history and same-patient PDF/PNG/JPG evidence link.
 - Encrypted SQLCipher database, DPAPI-protected key, recovery code, idle lock and single-instance guard.
 - Encrypted backup, verification, same-install restore/rollback and clean-profile recovery.
 - Per-user Windows installer and daily encrypted backup while the app is open.
 
-## 6. Current V1 product-completion branch
+## 6. Current V1 product-completion PR
 
-Branch: `feat/v1-product-completion`.
+Branch: `feat/v1-product-completion`  
+PR: [#7 — in-memory PDF preview and finance CSV export](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/7)  
+Head: `2514a78dab76cf6c64f2d35b461e95213fc57e25`
 
-This branch adds an **aggregate-only CSV finance summary export** for a selected date range. The CSV contains date range, currency, totals and transaction counts only; it deliberately omits patient names, receipt numbers, session IDs, notes and clinical information. The UI asks for confirmation and advises saving the export in a protected folder.
+This branch includes:
+- An aggregate-only CSV finance summary export for a selected date range. The export contains date range, EGP totals and transaction counts; it excludes patient names, identifiers, receipt numbers, session IDs, notes and clinical information.
+- A Windows-native in-memory PDF preview for encrypted patient attachments. Pages are rendered one at a time to bounded in-memory images. The code applies limits to PDF size, page count, rendered image dimensions and output size; password-protected PDFs are refused; no plaintext temporary file is intentionally written.
 
-The export has been committed to this branch, but **it has not yet been built or tested by CI**. No files under `tests/` or `.github/workflows/` were changed for this work.
+**Neither feature is yet build-verified or runtime-accepted.** PR #7's two Actions jobs (Windows build/tests run [47618135311](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135311) and WPF sandbox run [47618135306](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47618135306)) failed before the jobs ran. The GitHub job records contain no steps/logs; the logs endpoint returned 404. This matches the no-runner allocation condition seen on main and does **not** establish whether the new code compiles. PR #7 remains Draft and must not be merged until Windows CI and UI acceptance run successfully.
+
+No source files under `tests/` or `.github/workflows/` were changed on this parallel branch.
 
 ## 7. Remaining engineering and release gates
 
 ### Engineering still open
-1. Safe in-app PDF preview; PDF attachments currently remain encrypted without an internal viewer.
-2. Detailed finance reconciliation and export beyond aggregate CSV totals.
-3. Complete English localization and an in-app language switch.
-4. Theme settings, accessibility review and a polished app icon.
+1. Build-verify and runtime-test the PDF preview and aggregate finance CSV export.
+2. Complete English localization and an in-app language switch.
+3. Theme settings, accessibility review and a polished app icon.
+4. Detailed finance reconciliation and export beyond aggregate CSV totals.
 5. Full manual acceptance of all clinical, administrative, reminder, print and finance screens.
 6. Installer upgrade/reinstall validation across supported Windows versions.
 7. Failure-injection tests for interrupted writes, backup and restore.
