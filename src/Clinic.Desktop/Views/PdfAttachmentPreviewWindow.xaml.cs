@@ -63,10 +63,13 @@ public partial class PdfAttachmentPreviewWindow : Window
             using (var writer = new DataWriter(stream))
             {
                 writer.WriteBytes(pdfBytes);
-                await writer.StoreAsync();
-                await writer.FlushAsync();
+                var storedBytes = await writer.StoreAsync();
+                if (storedBytes != (uint)pdfBytes.Length)
+                    throw new IOException("The full PDF buffer was not copied into the in-memory stream.");
                 writer.DetachStream();
             }
+            if (stream.Size != (ulong)pdfBytes.Length)
+                throw new IOException("The in-memory PDF stream size does not match the source buffer.");
 
             // The in-memory stream now owns the bytes needed by the PDF decoder.
             // Do not keep a second plaintext copy alive during parsing or page rendering.
@@ -134,7 +137,9 @@ public partial class PdfAttachmentPreviewWindow : Window
             renderedStream.Seek(0);
             using var reader = new DataReader(renderedStream.GetInputStreamAt(0));
             var byteCount = checked((uint)renderedStream.Size);
-            await reader.LoadAsync(byteCount);
+            var loadedBytes = await reader.LoadAsync(byteCount);
+            if (loadedBytes != byteCount)
+                throw new EndOfStreamException("The rendered PDF page stream ended unexpectedly.");
             var imageBytes = new byte[checked((int)byteCount)];
             try
             {
