@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Backup;
 using Clinic.Infrastructure.Data;
@@ -94,6 +96,79 @@ public sealed class BackupRestoreIntegrationTests
         finally
         {
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public async Task FailedRestoreWithUnsupportedSchemaRestoresPreviousDatabaseWithoutStaleSidecars()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicRestoreRollback", Guid.NewGuid().ToString("N"));
+        var tamperRoot = Path.Combine(Path.GetTempPath(), "ClinicRestoreRollback", Guid.NewGuid().ToString("N"));
+        byte[]? databaseKey = null;
+        try
+        {
+            var paths = new ClinicPaths(root);
+            var security = new SecurityBootstrap(paths);
+            using (var setup = security.PrepareFirstRun("Clinic-Restore-Rollback-Password-2026"))
+            {
+                databaseKey = setup.Result.DatabaseKey.ToArray();
+                security.CommitFirstRun(setup);
+            }
+
+            using var database = new SqlCipherDatabase(paths.DatabasePath, databaseKey);
+            database.Initialize();
+            var patients = new SqlitePatientRepository(database);
+            var patient = patients.Create(new PatientDraft("Patient Before Failed Restore", null, null, null, null, null, null));
+            var backups = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
+            var validBackup = Path.Combine(paths.BackupsPath, "rollback-source.pcbackup");
+            await backups.CreateBackupAsync(validBackup);
+
+            Directory.CreateDirectory(tamperRoot);
+            ZipFile.ExtractToDirectory(validBackup, tamperRoot);
+            var tamperedDatabasePath = Path.Combine(tamperRoot, "clinic.db");
+            using (var tamperedDatabase = new SqlCipherDatabase(tamperedDatabasePath, databaseKey))
+            {
+                using var connection = tamperedDatabase.OpenConnection();
+                using var command = connection.CreateCommand();
+                command.CommandText = "UPDATE SchemaInfo SET Version=999 WHERE Id=1;";
+                Assert.Equal(1, command.ExecuteNonQuery());
+            }
+
+            foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+            {
+                var sidecar = tamperedDatabasePath + suffix;
+                if (File.Exists(sidecar)) File.Delete(sidecar);
+            }
+
+            var manifestPath = Path.Combine(tamperRoot, "manifest.json");
+            var manifest = JsonSerializer.Deserialize<BackupManifest>(await File.ReadAllTextAsync(manifestPath))
+                ?? throw new InvalidDataException("Synthetic backup manifest could not be loaded.");
+            var dbInfo = new FileInfo(tamperedDatabasePath);
+            var dbHash = Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(tamperedDatabasePath)));
+            var updatedEntries = manifest.Files.Select(entry => entry.RelativePath == "clinic.db"
+                ? entry with { SizeBytes = dbInfo.Length, Sha256 = dbHash }
+                : entry).ToList();
+            var updatedManifest = manifest with { Files = updatedEntries };
+            await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(updatedManifest));
+
+            var invalidBackup = Path.Combine(paths.BackupsPath, "unsupported-schema.pcbackup");
+            ZipFile.CreateFromDirectory(tamperRoot, invalidBackup, CompressionLevel.NoCompression, includeBaseDirectory: false);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => backups.RestoreBackupAsync(invalidBackup));
+
+            Assert.Equal("Patient Before Failed Restore", patients.Get(patient.PatientId)?.FullName);
+            Assert.False(File.Exists(paths.DatabasePath + "-wal"));
+            Assert.False(File.Exists(paths.DatabasePath + "-shm"));
+            Assert.False(File.Exists(paths.DatabasePath + "-journal"));
+            database.VerifyEncryptedDatabase(paths.DatabasePath);
+        }
+        finally
+        {
+            if (databaseKey is not null) CryptographicOperations.ZeroMemory(databaseKey);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+            try { Directory.Delete(tamperRoot, recursive: true); } catch (IOException) { }
         }
     }
 
