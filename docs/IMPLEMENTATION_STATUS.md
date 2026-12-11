@@ -43,7 +43,7 @@ Windows Actions run: [47067699657](https://github.com/mahmoudfarhatwork-hub/psyc
 
 Earlier PR-specific tests also exercised native SQLCipher encrypted-file header / wrong-key / missing-runtime behavior, clean-install recovery, encrypted attachment integrity, and same-patient consent evidence. PR #4 adds SQLCipher-backed finance/session integration assertions.
 
-## Release-hardening PR #5 — Windows CI and UI Sandbox passed; not merged
+## Release-hardening PR #5 — Windows CI and UI Sandbox passed; merged
 
 Branch: `feat/release-hardening-auto-backups-installer`  
 Verified commit: `2da457abe518214b4b11c93846b94c0f53eea783`  
@@ -62,7 +62,7 @@ Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub
 - Installed WPF UI sandbox: 9/9 passed (per-user install, first run, password/recovery confirmation, synthetic patient creation, wrong-password rejection, unlock/persistence, daily backup, encrypted DB/plaintext check, uninstall/data preservation).
 - Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
-The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
+PR #5 was subsequently merged into `main`. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
 
 ## Current repair work (not yet tested)
 
