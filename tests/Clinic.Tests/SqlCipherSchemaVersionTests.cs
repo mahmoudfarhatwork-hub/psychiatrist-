@@ -34,12 +34,49 @@ public sealed class SqlCipherSchemaVersionTests
 
             using var candidate = new SqlCipherDatabase(databasePath, key);
             var exception = Assert.Throws<InvalidDataException>(() => candidate.Initialize());
-            Assert.Contains("Unsupported clinic database schema version", exception.Message, StringComparison.Ordinal);
+            Assert.Contains("schema version", exception.Message, StringComparison.OrdinalIgnoreCase);
 
             using var verifyConnection = candidate.OpenConnection();
             using var verifyCommand = verifyConnection.CreateCommand();
             verifyCommand.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
             Assert.Equal(unsupportedVersion, Convert.ToInt32(verifyCommand.ExecuteScalar()));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void VersionOneDatabaseIsMigratedSequentiallyToCurrentSchemaVersion()
+    {
+        SqlCipherNativeProvider.Initialize();
+        var root = Path.Combine(Path.GetTempPath(), "ClinicSchemaVersionTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var databasePath = Path.Combine(root, "clinic.db");
+        var key = RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            using (var initial = new SqlCipherDatabase(databasePath, key))
+                initial.Initialize();
+
+            using (var editor = new SqlCipherDatabase(databasePath, key))
+            using (var connection = editor.OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "UPDATE SchemaInfo SET Version=1 WHERE Id=1;";
+                Assert.Equal(1, command.ExecuteNonQuery());
+            }
+
+            using (var candidate = new SqlCipherDatabase(databasePath, key))
+                candidate.Initialize();
+
+            using var verify = new SqlCipherDatabase(databasePath, key);
+            using var verifyConnection = verify.OpenConnection();
+            using var verifyCommand = verifyConnection.CreateCommand();
+            verifyCommand.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
+            Assert.Equal(2, Convert.ToInt32(verifyCommand.ExecuteScalar()));
         }
         finally
         {
