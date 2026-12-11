@@ -10,7 +10,7 @@
       <TextBlock Text="كلمة المرور" Margin="4"/>
       <PasswordBox x:Name="PasswordInput" Padding="10" Margin="4" KeyDown="PasswordInput_KeyDown"/>
       <TextBlock x:Name="ErrorText" AutomationProperties.Name="{Binding Text, RelativeSource={RelativeSource Self}}" Foreground="#B42318" Margin="4" TextWrapping="Wrap"/>
-      <Button Content="دخول" Click="Login_Click" HorizontalAlignment="Stretch" Margin="4,14"/>
+      <Button x:Name="LoginButton" Content="دخول" Click="Login_Click" HorizontalAlignment="Stretch" Margin="4,14"/>
       <Button Content="نسيت كلمة المرور؟ استعادة بمفتاح الاستعادة" Click="Recovery_Click" Background="#E7F0ED" Foreground="#173F3A"/>
     </StackPanel>
     <TextBlock Grid.Row="2" Text="تظل بيانات العيادة على هذا الجهاز فقط." Foreground="#60716D" Margin="4,16,4,0"/>
