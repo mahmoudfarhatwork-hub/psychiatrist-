@@ -135,6 +135,8 @@ public sealed class BackupRestoreIntegrationTests
                 command.CommandText = "UPDATE SchemaInfo SET Version=999 WHERE Id=1;";
                 Assert.Equal(1, command.ExecuteNonQuery());
             }
+            using (var tamperedDatabase = new SqlCipherDatabase(tamperedDatabasePath, databaseKey))
+                tamperedDatabase.CheckpointForFileReplacement();
 
             foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
             {
