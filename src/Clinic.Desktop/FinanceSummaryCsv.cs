@@ -35,9 +35,9 @@ public static class FinanceSummaryCsv
                 expenseCount.ToString(CultureInfo.InvariantCulture))
         };
 
-        return string.Join("\\r\\n", rows) + "\\r\\n";
+        return string.Join("\r\n", rows) + "\r\n";
     }
 
     private static string Csv(string value) =>
-        "\\"" + value.Replace("\\"", "\\"\\"", StringComparison.Ordinal) + "\\"";
+        "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 }
