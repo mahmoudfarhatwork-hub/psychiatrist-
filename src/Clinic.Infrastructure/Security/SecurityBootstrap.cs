@@ -126,7 +126,10 @@ public sealed partial class SecurityBootstrap
         catch
         {
             // Corrupt or unreadable throttle state must not silently reset the delay.
-            return new LoginThrottleState(5, DateTimeOffset.UtcNow.AddSeconds(30));
+            // Anchor the temporary lockout to the file timestamp so the same corrupt
+            // record does not extend the lockout forever on every read.
+            var writtenUtc = File.GetLastWriteTimeUtc(path);
+            return new LoginThrottleState(5, new DateTimeOffset(writtenUtc, TimeSpan.Zero).AddSeconds(30));
         }
         finally
         {
@@ -200,8 +203,16 @@ public sealed partial class SecurityBootstrap
                 CryptographicOperations.ZeroMemory(databaseKey);
                 throw new CryptographicException("The protected database key has an invalid length.");
             }
-            ClearLoginThrottleState();
-            return databaseKey;
+            try
+            {
+                ClearLoginThrottleState();
+                return databaseKey;
+            }
+            catch
+            {
+                CryptographicOperations.ZeroMemory(databaseKey);
+                throw;
+            }
         }
         finally
         {
