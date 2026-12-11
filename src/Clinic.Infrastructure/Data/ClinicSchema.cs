@@ -2,7 +2,7 @@ namespace Clinic.Infrastructure.Data;
 
 internal static class ClinicSchema
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     public const string Sql = """
     CREATE TABLE IF NOT EXISTS Patients (
