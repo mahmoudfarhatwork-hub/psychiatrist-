@@ -66,12 +66,16 @@ PR #5 was subsequently merged into `main`. CI proves only the listed automated c
 
 ## Current repair work (not yet tested)
 
-The repair branch `fix/portable-attachment-restore` / PR #9 currently contains: attachment-path portability on clean-install restore; an integration-test extension using a synthetic PDF attachment; archived-patient/session lifecycle guards; session completion/cancellation actions; appointment overlap-range query correction; progressive login retry delays; UI write pause during backup/restore; recovery-code validation during backup verification; and a sequential schema migration runner (v1 → v2). These changes are not yet verified by automated tests. No test run should be started until the project owner explicitly authorizes it.
+The repair branch fix/portable-attachment-restore / PR #9 currently contains: attachment-path portability on clean-install restore; archived-patient demographic and session guards; session completion/cancellation actions; appointment overlap-range correction; DPAPI-persisted login throttling; UI write pause during backup/restore; recovery-code validation during backup verification; sequential schema migration handling (v1 → v2); audit version correction; and SQLite WAL/SHM/journal cleanup during failed restore rollback. Source-only tests cover portable attachments, archived records, session lifecycle, appointment overlap, schema migration, recovery-code verification, login-throttle persistence, and failed restore rollback. A security review documents the current single-user authorization and audit limitations.
+
+PR #7 / feat/v1-product-completion contains the in-memory PDF preview and aggregate-only finance CSV export. CSV generation has been extracted into a deterministic helper, with source-only tests for culture-independent formatting and date validation. PDF input validation has source-only tests for invalid payloads and plaintext-buffer clearing.
+
+Neither branch has been tested or built at its current head. Do not start tests or CI until the project owner explicitly authorizes verification.
 
 ## Not yet accepted / remaining engineering
 
-- Safe in-app PDF preview.
-- Advanced finance reconciliation, export, and expanded reporting.
+- PR #7 contains a safe in-memory PDF preview and aggregate-only finance CSV export, but both remain unmerged and unverified.
+- Advanced finance reconciliation and expanded reporting.
 - Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
 - A limited installed-app WPF UI journey now runs in GitHub Actions (9 scenarios). Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
 - Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
