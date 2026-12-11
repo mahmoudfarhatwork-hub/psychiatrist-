@@ -153,7 +153,7 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 audit.CommandText = "SELECT COUNT(*) FROM AuditLogs WHERE EntityType IN ('Patient','Session','Appointment','Prescription','TreatmentPlan','CustomField');";
                 Assert.True(Convert.ToInt32(audit.ExecuteScalar()) >= 10);
                 audit.CommandText = "SELECT COUNT(*) FROM AuditLogs WHERE AppVersion=$version;";
-                audit.Parameters.AddWithValue("$version", typeof(SqlCipherDatabase).Assembly.GetName().Version?.ToString(3) ?? "0.0.0");
+                audit.Parameters.AddWithValue("$version", typeof(SqlCipherDatabase).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0");
                 Assert.True(Convert.ToInt32(audit.ExecuteScalar()) >= 1);
             }
 
