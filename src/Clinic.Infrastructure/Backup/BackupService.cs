@@ -79,7 +79,10 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         }
     }
 
-    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode = null, CancellationToken cancellationToken = default)
+    public Task<BackupManifest> VerifyBackupAsync(string backupPath, CancellationToken cancellationToken = default) =>
+        VerifyBackupAsync(backupPath, recoveryCode: null, cancellationToken);
+
+    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode, CancellationToken cancellationToken = default)
     {
         var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicVerify", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(working);
