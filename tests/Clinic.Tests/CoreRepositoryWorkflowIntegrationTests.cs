@@ -79,6 +79,26 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 PatientId = otherPatient.PatientId
             }));
 
+            // A completed session is terminal and cannot be silently revised or cancelled again.
+            sessions.SetStatus(sessionId, SessionStatus.Completed);
+            Assert.Equal(SessionStatus.Completed.ToString(), Assert.Single(sessions.List(patient.PatientId)).Status);
+            Assert.Throws<InvalidOperationException>(() => sessions.ReviseNotes(sessionId, currentDraft with
+            {
+                SubjectiveNotes = "Attempted post-completion edit"
+            }));
+            Assert.Throws<InvalidOperationException>(() => sessions.SetStatus(sessionId, SessionStatus.Cancelled));
+
+            // Archived patients cannot have their existing session notes revised.
+            var archivedPatient = patients.Create(new PatientDraft("Synthetic Archived Session Patient", null, null, null, null, null, null));
+            var archivedSessionId = sessions.Create(new SessionDraft(archivedPatient.PatientId, DateTimeOffset.UtcNow,
+                30, "Synthetic archived test", "Original", "Assessment", "Progress", "Goal", "Plan", "Follow-up"));
+            var archivedDraft = sessions.GetCurrentDraft(archivedSessionId)!;
+            patients.SetStatus(archivedPatient.PatientId, PatientStatus.Archived);
+            Assert.Throws<InvalidOperationException>(() => sessions.ReviseNotes(archivedSessionId, archivedDraft with
+            {
+                SubjectiveNotes = "Attempted archived edit"
+            }));
+
             // Appointment overlap prevention and state transition.
             var appointments = new SqliteAppointmentRepository(database);
             var appointmentStart = DateTimeOffset.Now.Date.AddDays(2).AddHours(11);
@@ -87,6 +107,9 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 new AppointmentDraft(otherPatient.PatientId, appointmentStart.AddMinutes(15), 30, "Synthetic overlap")));
             Assert.Contains(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2)),
                 x => x.AppointmentId == appointmentId);
+            Assert.Contains(appointments.List(appointmentStart.AddMinutes(30), appointmentStart.AddHours(1)),
+                x => x.AppointmentId == appointmentId); // starts before range but overlaps it.
+            Assert.Throws<ArgumentOutOfRangeException>(() => appointments.List(appointmentStart, appointmentStart));
             appointments.SetStatus(appointmentId, AppointmentStatus.Attended);
             Assert.Equal(AppointmentStatus.Attended,
                 Assert.Single(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2))).Status);
