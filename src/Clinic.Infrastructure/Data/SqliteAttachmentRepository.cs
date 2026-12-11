@@ -60,6 +60,9 @@ public sealed class SqliteAttachmentRepository
     /// <summary>
     /// Decrypts an attachment for the selected patient only and verifies its database hash and size.
     /// The returned plaintext byte array is owned by the caller and must be zeroed after preview/export.
+    /// The encrypted file is resolved from its immutable attachment ID under the current storage root.
+    /// Database rows created by older versions may contain an absolute path from another Windows profile;
+    /// that path is deliberately not trusted or used during reads.
     /// </summary>
     public async Task<(PatientAttachment Attachment, byte[] Content)> ReadForPatientAsync(
         Guid patientId,
@@ -72,14 +75,13 @@ public sealed class SqliteAttachmentRepository
         string displayName;
         string mediaType;
         long plainSize;
-        string encryptedPath;
         string expectedHash;
         DateTimeOffset createdAt;
         using (var connection = _database.OpenConnection())
         using (var command = connection.CreateCommand())
         {
             command.CommandText = """
-                SELECT DisplayName, MediaType, PlainSize, EncryptedPath, Sha256, CreatedAt
+                SELECT DisplayName, MediaType, PlainSize, Sha256, CreatedAt
                 FROM Attachments
                 WHERE AttachmentId=$attachment AND PatientId=$patient;
                 """;
@@ -91,11 +93,11 @@ public sealed class SqliteAttachmentRepository
             displayName = reader.GetString(0);
             mediaType = reader.GetString(1);
             plainSize = reader.GetInt64(2);
-            encryptedPath = reader.GetString(3);
-            expectedHash = reader.GetString(4);
-            createdAt = DateTimeOffset.Parse(reader.GetString(5));
+            expectedHash = reader.GetString(3);
+            createdAt = DateTimeOffset.Parse(reader.GetString(4));
         }
 
+        var encryptedPath = Path.Combine(_storageRoot, attachmentId.ToString("N") + ".pcatt");
         using var store = _database.CreateAttachmentStore(_storageRoot);
         var content = await store.ReadAsync(attachmentId, encryptedPath, cancellationToken);
         try
