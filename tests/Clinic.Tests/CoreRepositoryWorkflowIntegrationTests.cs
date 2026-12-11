@@ -99,6 +99,11 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 SubjectiveNotes = "Attempted archived edit"
             }));
 
+            // Archived patient demographics cannot be silently edited either.
+            Assert.Throws<InvalidOperationException>(() => patients.Update(
+                archivedPatient.PatientId,
+                new PatientDraft("Attempted archived patient edit", null, null, null, null, null, null)));
+
             // Appointment overlap prevention and state transition.
             var appointments = new SqliteAppointmentRepository(database);
             var appointmentStart = DateTimeOffset.Now.Date.AddDays(2).AddHours(11);
