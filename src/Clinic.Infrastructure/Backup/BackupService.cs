@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Clinic.Infrastructure.Data;
+using Clinic.Infrastructure.Security;
 
 namespace Clinic.Infrastructure.Backup;
 
@@ -78,7 +79,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         }
     }
 
-    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, CancellationToken cancellationToken = default)
+    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode = null, CancellationToken cancellationToken = default)
     {
         var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicVerify", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(working);
@@ -131,9 +132,27 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             if (manifest.Files.Count(x => x.RelativePath == "clinic.db") != 1 ||
                 manifest.Files.Count(x => x.RelativePath == "recovery-envelope.json") != 1)
                 throw new InvalidDataException("Backup must contain exactly one database and one recovery envelope.");
-            database.VerifyEncryptedDatabase(Path.Combine(working, "clinic.db"));
-            foreach (var entry in manifest.Files.Where(x => x.RelativePath.StartsWith("PatientFiles/", StringComparison.Ordinal)))
-                database.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var databasePath = Path.Combine(working, "clinic.db");
+            var attachmentEntries = manifest.Files.Where(x => x.RelativePath.StartsWith("PatientFiles/", StringComparison.Ordinal)).ToList();
+            if (!string.IsNullOrWhiteSpace(recoveryCode))
+            {
+                var envelopeJson = await File.ReadAllTextAsync(Path.Combine(working, "recovery-envelope.json"), cancellationToken);
+                var recoveryKey = SecurityBootstrap.UnwrapRecoveryEnvelopeJson(envelopeJson, recoveryCode);
+                try
+                {
+                    using var recoveryVerifier = new SqlCipherDatabase(databasePath, recoveryKey);
+                    recoveryVerifier.VerifyEncryptedDatabase(databasePath);
+                    foreach (var entry in attachmentEntries)
+                        recoveryVerifier.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                }
+                finally { CryptographicOperations.ZeroMemory(recoveryKey); }
+            }
+            else
+            {
+                database.VerifyEncryptedDatabase(databasePath);
+                foreach (var entry in attachmentEntries)
+                    database.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            }
             return manifest;
         }
         finally { try { Directory.Delete(working, true); } catch (IOException) { } }
