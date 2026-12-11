@@ -230,7 +230,7 @@ internal static class ClinicSchema
       Id INTEGER PRIMARY KEY CHECK(Id = 1), Version INTEGER NOT NULL, UpdatedAt TEXT NOT NULL
     );
     INSERT INTO SchemaInfo(Id, Version, UpdatedAt)
-      VALUES(1, 1, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      VALUES(1, 2, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       ON CONFLICT(Id) DO NOTHING;
 
     CREATE TRIGGER IF NOT EXISTS TR_AssessmentTemplates_ImmutableContent
