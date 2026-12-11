@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 2026-12-04
+Last updated: 2026-12-11
 
 ## Release line
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#4. PR #5 (`feat/release-hardening-auto-backups-installer`) adds daily encrypted backups, retention, a per-user Windows installer, safer schema-version handling, a Windows-hosted WPF UI sandbox, and manual acceptance documentation. Latest verified PR head: `2da457abe518214b4b11c93846b94c0f53eea783`. Windows CI [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829) passed 54/54 tests; installed WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) passed 9/9 scenarios. PR #5 remains open, draft, and unmerged. This document is a development status record, not a clinical release approval.
+Current merged baseline: 0.5.4 development preview, including PRs #1–#5. PR #5 (`feat/release-hardening-auto-backups-installer`) is merged into `main` (2026-12-06). Its verified branch head was `2da457abe518214b4b11c93846b94c0f53eea783`; Windows CI [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829) passed 54/54 tests, and installed WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) passed 9/9 scenarios before merge. PR #7 (PDF preview and CSV finance export) remains a separate draft change and is not part of this baseline. PR #9 is the current repair branch proposal; its changes have not been tested or merged. This document is a development status record, not a clinical release approval.
 
 ## Implemented in merged source
 
@@ -63,6 +63,10 @@ Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub
 - Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
 The PR remains a draft and is not merged. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
+
+## Current repair work (not yet tested)
+
+The repair branch `fix/portable-attachment-restore` / PR #9 currently contains: attachment-path portability on clean-install restore; an integration-test extension using a synthetic PDF attachment; archived-patient/session lifecycle guards; session completion/cancellation actions; appointment overlap-range query correction; progressive login retry delays; UI write pause during backup/restore; recovery-code validation during backup verification; and a sequential schema migration runner (v1 → v2). These changes are not yet verified by automated tests. No test run should be started until the project owner explicitly authorizes it.
 
 ## Not yet accepted / remaining engineering
 
