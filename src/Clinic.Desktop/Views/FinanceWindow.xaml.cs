@@ -202,22 +202,10 @@ public partial class FinanceWindow : Window
             if (dialog.ShowDialog(this) != true)
                 return;
 
-            var rows = new[]
-            {
-                "Report,PeriodStart,PeriodEnd,Currency,CollectedTotal,ExpenseTotal,NetTotal,PaymentCount,ExpenseCount",
-                string.Join(",",
-                    Csv("Finance summary"),
-                    Csv(fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                    Csv(toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
-                    "EGP",
-                    (summary.PaymentsMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
-                    (summary.ExpensesMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
-                    (summary.NetMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
-                    summary.PaymentCount.ToString(CultureInfo.InvariantCulture),
-                    summary.ExpenseCount.ToString(CultureInfo.InvariantCulture))
-            };
-
-            var csv = string.Join("\r\n", rows) + "\r\n";
+            var csv = FinanceSummaryCsv.Create(
+                fromDate, toDate,
+                summary.PaymentsMinor, summary.ExpensesMinor, summary.NetMinor,
+                summary.PaymentCount, summary.ExpenseCount);
             var directory = Path.GetDirectoryName(dialog.FileName)
                 ?? throw new InvalidOperationException("The selected destination directory is invalid.");
             var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(dialog.FileName)}.{Guid.NewGuid():N}.tmp");
@@ -239,9 +227,6 @@ public partial class FinanceWindow : Window
             ShowError(ex);
         }
     }
-
-    private static string Csv(string value) =>
-        "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
 
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
     {
