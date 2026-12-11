@@ -223,6 +223,17 @@ public sealed partial class SecurityBootstrap
         }
     }
 
+    internal static byte[] UnwrapRecoveryEnvelopeJson(string envelopeJson, string recoveryCode)
+    {
+        ArgumentNullException.ThrowIfNull(envelopeJson);
+        if (Encoding.UTF8.GetByteCount(envelopeJson) is <= 0 or > MaxStateFileBytes)
+            throw new InvalidDataException("Recovery envelope size is outside the allowed range.");
+        var envelope = JsonSerializer.Deserialize<RecoveryEnvelopeDocument>(envelopeJson)
+            ?? throw new InvalidDataException("Recovery envelope is invalid.");
+        ValidateRecoveryEnvelope(envelope);
+        return UnwrapRecoveryCode(envelope, recoveryCode);
+    }
+
     private static byte[] UnwrapRecoveryCode(RecoveryEnvelopeDocument envelope, string recoveryCode)
     {
         var normalizedCode = NormalizeRecoveryCode(recoveryCode);
