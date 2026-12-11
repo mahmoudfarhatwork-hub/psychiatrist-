@@ -17,6 +17,7 @@ public sealed class BackupRestoreIntegrationTests
 
         var root = Path.Combine(Path.GetTempPath(), "ClinicBackupRestore", Guid.NewGuid().ToString("N"));
         byte[]? databaseKey = null;
+        string? recoveryCode = null;
         try
         {
             var paths = new ClinicPaths(root);
@@ -24,6 +25,7 @@ public sealed class BackupRestoreIntegrationTests
             using (var setup = security.PrepareFirstRun("Clinic-Backup-Integration-Password-2026"))
             {
                 databaseKey = setup.Result.DatabaseKey.ToArray();
+                recoveryCode = setup.Result.RecoveryCode;
                 security.CommitFirstRun(setup);
             }
 
@@ -42,6 +44,8 @@ public sealed class BackupRestoreIntegrationTests
             var backupPath = Path.Combine(paths.BackupsPath, "restore-test.pcbackup");
             await backups.CreateBackupAsync(backupPath);
             await backups.VerifyBackupAsync(backupPath);
+            await backups.VerifyBackupAsync(backupPath, recoveryCode);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => backups.VerifyBackupAsync(backupPath, new string('0', 64)));
 
             patients.Update(patient.PatientId, new PatientDraft("Synthetic Patient After Backup", null, null, null, null, null, null));
             await using (var extra = new MemoryStream(Encoding.ASCII.GetBytes("%PDF-1.4\nExtra file after backup\n%%EOF")))
