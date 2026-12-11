@@ -197,10 +197,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             CopyDirectory(restoredFiles, stagedAttachments);
 
             database.CheckpointForFileReplacement();
-            var wal = database.DatabasePath + "-wal";
-            var shm = database.DatabasePath + "-shm";
-            if (File.Exists(wal)) File.Delete(wal);
-            if (File.Exists(shm)) File.Delete(shm);
+            DeleteSqliteSidecars(database.DatabasePath);
             if (File.Exists(previousDatabase) || Directory.Exists(previousAttachments))
                 throw new IOException("A previous restore rollback folder already exists. Review it before retrying.");
 
