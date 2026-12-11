@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text;
+using Clinic.Domain.Models;
 using Clinic.Infrastructure.Backup;
 using Clinic.Infrastructure.Data;
 using Clinic.Infrastructure.Security;
@@ -34,9 +36,25 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
                 sourceSecurity.CommitFirstRun(setup);
             }
 
+            Guid patientId;
+            Guid attachmentId;
+            var attachmentContent = Encoding.ASCII.GetBytes(
+                "%PDF-1.4\nSynthetic portable attachment for clean-install restore test\n%%EOF");
             using (var sourceDatabase = new SqlCipherDatabase(sourcePaths.DatabasePath, sourceKey))
             {
                 sourceDatabase.Initialize();
+                var patientRepository = new SqlitePatientRepository(sourceDatabase);
+                var patient = patientRepository.Create(new PatientDraft(
+                    "Synthetic Clean Install Patient", null, null, null, null, null, null));
+                patientId = patient.PatientId;
+
+                var attachmentRepository = new SqliteAttachmentRepository(sourceDatabase, sourcePaths.PatientFilesPath);
+                PatientAttachment attachment;
+                await using (var source = new MemoryStream(attachmentContent))
+                    attachment = await attachmentRepository.AddForPatientAsync(
+                        patientId, "portable-consent.pdf", source);
+                attachmentId = attachment.AttachmentId;
+
                 var backup = new BackupService(
                     sourceDatabase,
                     sourcePaths.PatientFilesPath,
@@ -66,6 +84,26 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
 
             using var restoredDatabase = new SqlCipherDatabase(destinationPaths.DatabasePath, restoredKey);
             restoredDatabase.VerifyEncryptedDatabase(destinationPaths.DatabasePath);
+
+            // The destination profile has a different absolute root. Attachment lookup must
+            // resolve by AttachmentId under the destination's PatientFiles directory.
+            var restoredAttachmentRepository = new SqliteAttachmentRepository(
+                restoredDatabase, destinationPaths.PatientFilesPath);
+            var restoredAttachments = restoredAttachmentRepository.ListForPatient(patientId);
+            var restoredAttachment = Assert.Single(restoredAttachments);
+            Assert.Equal(attachmentId, restoredAttachment.AttachmentId);
+            var restoredContent = await restoredAttachmentRepository.ReadForPatientAsync(
+                patientId, attachmentId);
+            try
+            {
+                Assert.Equal(attachmentContent, restoredContent.Content);
+                Assert.Equal("portable-consent.pdf", restoredContent.Attachment.DisplayName);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(restoredContent.Content);
+                CryptographicOperations.ZeroMemory(attachmentContent);
+            }
 
             Assert.Throws<UnauthorizedAccessException>(() =>
             {
