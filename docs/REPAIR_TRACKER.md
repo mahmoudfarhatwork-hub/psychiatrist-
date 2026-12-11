@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-11
 
-This tracker records engineering changes on `fix/portable-attachment-restore` / PR #9. It does not claim tests passed. **No automated, manual, or CI tests are to be started until the project owner explicitly authorizes them.**
+This tracker records engineering changes on `fix/portable-attachment-restore` / PR #9. It does not claim tests passed. **No automated or manual test steps are to be run until the project owner explicitly authorizes them.** GitHub automatically triggered two PR workflows; both failed before runner assignment (`runner_id=0`) and executed zero steps. Subsequent commits use `[skip ci]`.
 
 ## Implemented in source (verification pending)
 
@@ -30,6 +30,6 @@ This tracker records engineering changes on `fix/portable-attachment-restore` / 
 ## Explicitly not done
 
 - No tests executed.
-- No CI workflow intentionally started.
+- Two PR workflows were auto-triggered; both failed before runner assignment and executed zero steps. Subsequent commits carry `[skip ci]`.
 - No PR merged.
 - No real patient data used.
