@@ -59,7 +59,7 @@ These are automated CI results for the PR branch that was subsequently merged in
 | Automatic daily backups | PR #5 CI passed: encrypted daily archive creation/verification and retention tests | Multi-day/timezone/failure acceptance; timer runs only while app is open |
 | Installer | PR #5 CI passed: x64 build, install/uninstall smoke test, and program-file checks | Upgrade/reinstall on supported Windows environments; code signing |
 | Language/theme/accessibility | Partial Arabic RTL source | Complete EN/AR review, theme and accessibility |
-| PDF preview | Not implemented | Safe in-memory PDF page rendering |
+| PDF preview | Implemented in PR #7 source; not built or runtime-verified | Windows PDF fixtures, page navigation, malformed/password-protected files, memory behavior, and WPF acceptance |
 
 ## Required manual Windows acceptance (synthetic data only)
 
@@ -106,6 +106,14 @@ The workflow writes a JSON report to the artifact named psychiatric-clinic-windo
 
 This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
 
-## Current repair branch — tests intentionally not started\n\nPR #9 (`fix/portable-attachment-restore`) includes code and test-source changes for portable attachment restore, session lifecycle and archived-patient protections, appointment overlap queries, progressive login delays, backup UI write suspension, recovery-code verification, and schema migration handling. These changes have not been run through local tests. GitHub automatically triggered two PR workflows on updates; both ended before runner assignment (`runner_id=0`) with zero steps. No build or test step executed. Subsequent repair commits use `[skip ci]`; do not start any verification workflow until the owner explicitly authorizes it.\n\n## Full manual acceptance checklist
+## Current repair branches — tests intentionally not started
+
+PR #9 (fix/portable-attachment-restore) adds source changes for portable attachment restore, archived-patient guards, session lifecycle, appointment overlap, DPAPI-persisted login throttling, backup UI write suspension, recovery-code verification, schema migration, audit versioning, and SQLite sidecar cleanup during restore rollback. Source-only tests were added for attachment portability, archived patient edits, session lifecycle, appointment overlap, schema migration, recovery-code verification, login-throttle persistence, and restore rollback.
+
+PR #7 (feat/v1-product-completion) adds in-memory PDF preview and aggregate-only finance CSV export. Source-only tests cover invalid PDF payload rejection/plaintext-buffer clearing and CSV invariant formatting/date validation.
+
+Neither branch has been built or tested at its current head. Earlier PR updates produced 38 workflow records; only two job details were inspected and both reported runner_id=0 with empty steps. The remaining records were not individually inspected. Later commits use [skip ci]. Do not start local tests, builds, or CI until the owner explicitly authorizes verification.
+
+## Full manual acceptance checklist
 
 See docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md for 31 manual scenarios and six release gates, with expected results and sign-off requirements. Every case must record Pass, Fail, or Blocked and attach evidence that contains no personal health information.
