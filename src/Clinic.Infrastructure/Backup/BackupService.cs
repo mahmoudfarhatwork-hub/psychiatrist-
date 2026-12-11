@@ -223,12 +223,46 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             TryDeleteDirectory(previousAttachments);
             return safetyBackup;
         }
-        catch
+        catch (Exception restoreError)
         {
-            if (newDatabaseInstalled) TryDeleteFile(database.DatabasePath);
-            if (oldDatabaseMoved && File.Exists(previousDatabase)) File.Move(previousDatabase, database.DatabasePath);
+            Exception? rollbackError = null;
+
+            // SQLite may create WAL/SHM/journal sidecars while Initialize or verification
+            // opens the newly installed database. They belong to that database and must
+            // never be left beside the previous database after rollback.
+            if (newDatabaseInstalled)
+            {
+                try
+                {
+                    TryDeleteFile(database.DatabasePath);
+                    DeleteSqliteSidecars(database.DatabasePath);
+                }
+                catch (Exception ex)
+                {
+                    rollbackError = ex;
+                }
+            }
+
+            // Do not put the old database back while sidecars from the failed database
+            // remain: SQLite could replay those pages into the restored database.
+            if (rollbackError is null && oldDatabaseMoved && File.Exists(previousDatabase))
+            {
+                try { File.Move(previousDatabase, database.DatabasePath); }
+                catch (Exception ex) { rollbackError = ex; }
+            }
+
             if (newAttachmentsInstalled) TryDeleteDirectory(attachmentsDirectory);
-            if (oldAttachmentsMoved && Directory.Exists(previousAttachments)) Directory.Move(previousAttachments, attachmentsDirectory);
+            if (oldAttachmentsMoved && Directory.Exists(previousAttachments))
+            {
+                try { Directory.Move(previousAttachments, attachmentsDirectory); }
+                catch (Exception ex) { rollbackError ??= ex; }
+            }
+
+            if (rollbackError is not null)
+                throw new AggregateException(
+                    "Backup restore failed and rollback was incomplete. Preserve the .pre-restore files for recovery.",
+                    restoreError, rollbackError);
+
             throw;
         }
         finally
@@ -236,6 +270,16 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             TryDeleteFile(stagedDatabase);
             TryDeleteDirectory(stagedAttachments);
             try { Directory.Delete(working, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    internal static void DeleteSqliteSidecars(string databasePath)
+    {
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+        {
+            var sidecar = databasePath + suffix;
+            if (File.Exists(sidecar))
+                File.Delete(sidecar);
         }
     }
 
