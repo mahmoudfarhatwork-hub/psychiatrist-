@@ -1,0 +1,13 @@
+<Window x:Class="Clinic.Desktop.Views.RecoveryCodePromptWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="التحقق من مفتاح الاستعادة" Height="260" Width="520" WindowStartupLocation="CenterOwner" ResizeMode="NoResize" FlowDirection="RightToLeft" Background="#F5F8F7">
+  <Grid Margin="24">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <TextBlock Text="أدخل مفتاح الاستعادة المرفق بالنسخة الاحتياطية لإثبات إمكانية فك تغليف مفتاح قاعدة البيانات." TextWrapping="Wrap" Foreground="#344A45" Margin="0,0,0,12"/>
+    <TextBox x:Name="RecoveryInput" Grid.Row="1" FlowDirection="LeftToRight" FontFamily="Consolas" Padding="9" MaxLength="96"/>
+    <TextBlock x:Name="ErrorText" Grid.Row="2" Foreground="#B42318" TextWrapping="Wrap" Margin="2,8"/>
+    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Left">
+      <Button Content="تحقق" Click="Confirm_Click" Padding="18,8" Margin="4"/>
+      <Button Content="إلغاء" Click="Cancel_Click" Padding="18,8" Margin="4"/>
+    </StackPanel>
+  </Grid>
+</Window>
