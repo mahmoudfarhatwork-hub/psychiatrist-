@@ -8,12 +8,13 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
 {
     public IReadOnlyList<Appointment> List(DateTimeOffset from, DateTimeOffset to)
     {
+        if (to <= from) throw new ArgumentOutOfRangeException(nameof(to), "End of appointment range must be after its start.");
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT a.AppointmentId,a.PatientId,p.FullName,a.StartsAt,a.EndsAt,a.Status,a.AdminNotes
             FROM Appointments a INNER JOIN Patients p ON p.PatientId=a.PatientId
-            WHERE a.StartsAt >= $from AND a.StartsAt < $to
+            WHERE a.EndsAt > $from AND a.StartsAt < $to
             ORDER BY a.StartsAt;
             """;
         command.Parameters.AddWithValue("$from", from.ToUniversalTime().ToString("O"));
