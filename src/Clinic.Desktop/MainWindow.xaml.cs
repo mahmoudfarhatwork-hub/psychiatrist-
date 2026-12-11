@@ -275,12 +275,31 @@ public partial class MainWindow : Window
             var patient = _patients.Get(selected.PatientId);
             var draft = _sessions.GetCurrentDraft(selected.SessionId);
             if (patient is null || draft is null) throw new InvalidOperationException("تعذر تحميل الجلسة أو ملف المريض.");
+            if (patient.Status == PatientStatus.Archived)
+                throw new InvalidOperationException("لا يمكن تعديل جلسة مرتبطة بملف مريض مؤرشف.");
+            if (!string.Equals(selected.Status, SessionStatus.Draft.ToString(), StringComparison.Ordinal))
+                throw new InvalidOperationException("لا يمكن تعديل جلسة مكتملة أو ملغاة.");
             var editor = new SessionEditorWindow(patient, draft) { Owner = this };
             if (!ShowOwnedDialog(editor) || editor.Draft is null) return;
             _sessions.ReviseNotes(selected.SessionId, editor.Draft);
             RefreshAll();
             ShowMessage("تم حفظ إصدار جديد. الملاحظات السابقة ما زالت محفوظة في سجل الإصدارات.");
         }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void CompleteSession_Click(object sender, RoutedEventArgs e) => SetSessionStatus(SessionStatus.Completed);
+    private void CancelSession_Click(object sender, RoutedEventArgs e) => SetSessionStatus(SessionStatus.Cancelled);
+
+    private void SetSessionStatus(SessionStatus status)
+    {
+        if (SelectedSession is not { } session) { ShowMessage("اختر جلسة أولًا."); return; }
+        if (!string.Equals(session.Status, SessionStatus.Draft.ToString(), StringComparison.Ordinal))
+        { ShowMessage("الجلسة مكتملة أو ملغاة بالفعل."); return; }
+        var action = status == SessionStatus.Completed ? "إكمال" : "إلغاء";
+        if (MessageBox.Show($"هل تريد {action} الجلسة المحددة؟ لن يمكن تعديل ملاحظاتها بعد ذلك.", "تأكيد حالة الجلسة",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try { _sessions.SetStatus(session.SessionId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
     }
 
