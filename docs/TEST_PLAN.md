@@ -25,7 +25,7 @@ The CI log contains warnings from MSYS2/Tcl and GitHub runner Node deprecation n
 - Assessment, prescription, custom-field rules, and appointment calendar range logic.
 - Synthetic schema/relational invariants and XAML handler references.
 
-## PR #5 release-hardening CI — passed, not merged
+## PR #5 release-hardening CI — passed and merged
 
 Windows Actions [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829), verified commit `2da457abe518214b4b11c93846b94c0f53eea783` (supersedes earlier passing run 47157442679):
 
@@ -41,7 +41,7 @@ Windows Actions [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psych
 | Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
 | Preview ZIP, installer, and test-results artifact upload | Passed |
 
-These are automated CI results for the PR branch; PR #5 is still open, in Draft, and unmerged. The installed-app WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) also passed 9/9 scenarios on an ephemeral GitHub-hosted Windows 2025 VM: per-user install, first-run setup and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and persistence, automatic daily backup, encrypted database/plaintext checks, and uninstall while preserving user data. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
+These are automated CI results for the PR branch that was subsequently merged into `main`. The installed-app WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) also passed 9/9 scenarios on an ephemeral GitHub-hosted Windows 2025 VM: per-user install, first-run setup and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and persistence, automatic daily backup, encrypted database/plaintext checks, and uninstall while preserving user data. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
@@ -106,6 +106,6 @@ The workflow writes a JSON report to the artifact named psychiatric-clinic-windo
 
 This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
 
-## Full manual acceptance checklist
+## Current repair branch — tests intentionally not started\n\nPR #9 (`fix/portable-attachment-restore`) includes code and test-source changes for portable attachment restore, session lifecycle and archived-patient protections, appointment overlap queries, progressive login delays, backup UI write suspension, recovery-code verification, and schema migration handling. These changes have not been run through CI or local tests. Do not infer they pass. Await explicit owner authorization before starting any test or workflow.\n\n## Full manual acceptance checklist
 
 See docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md for 31 manual scenarios and six release gates, with expected results and sign-off requirements. Every case must record Pass, Fail, or Blocked and attach evidence that contains no personal health information.
