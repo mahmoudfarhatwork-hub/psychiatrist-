@@ -356,8 +356,8 @@ public partial class MainWindow : Window
             var result = await _automaticBackup.RunDailyBackupAsync(DateTimeOffset.Now);
             _automaticBackupCompletedDate = today;
             var message = result.Created
-                ? "تم إنشاء النسخة التلقائية اليومية والتحقق منها."
-                : "نسخة اليوم التلقائية موجودة وتم التحقق من سلامتها.";
+                ? "تم إنشاء النسخة التلقائية والتحقق من بصماتها وتشفيرها بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة."
+                : "نسخة اليوم موجودة واجتازت فحص البصمات والتشفير بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة.";
             if (result.PrunedCount > 0)
                 message += $" تم حذف {result.PrunedCount} نسخة تلقائية تجاوزت فترة الاحتفاظ.";
             BackupStatusText.Text = $"{message}\n{result.BackupPath}";
@@ -386,7 +386,7 @@ public partial class MainWindow : Window
             BackupStatusText.Text = "جارٍ إنشاء نسخة متسقة والتحقق من ملفاتها...";
             var path = await _backup.CreateBackupAsync(dialog.FileName);
             var manifest = await _backup.VerifyBackupAsync(path);
-            BackupStatusText.Text = $"تم إنشاء النسخة والتحقق من {manifest.Files.Count} ملف.\n{path}";
+            BackupStatusText.Text = $"تم إنشاء النسخة وفحص {manifest.Files.Count} ملف بالبصمات ومفتاح التثبيت الحالي. لم يُختبر مفتاح الاستعادة.\n{path}";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل إنشاء النسخة: " + ex.Message; }
         finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
