@@ -396,13 +396,15 @@ public partial class MainWindow : Window
     {
         var dialog = new OpenFileDialog { Filter = "Psychiatric Clinic Backup (*.pcbackup)|*.pcbackup" };
         if (ShowNativeFileDialog(dialog) != true) return;
+        var recoveryPrompt = new RecoveryCodePromptWindow { Owner = this };
+        if (ShowOwnedDialog(recoveryPrompt) != true || string.IsNullOrWhiteSpace(recoveryPrompt.RecoveryCode)) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
         IsEnabled = false;
         try
         {
-            var manifest = await _backup.VerifyBackupAsync(dialog.FileName);
-            BackupStatusText.Text = $"النسخة سليمة من ناحية البصمات. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.";
+            var manifest = await _backup.VerifyBackupAsync(dialog.FileName, recoveryPrompt.RecoveryCode);
+            BackupStatusText.Text = $"تم التحقق من البصمات والتشفير ومفتاح الاستعادة. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل التحقق: " + ex.Message; }
         finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
