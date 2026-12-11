@@ -8,9 +8,6 @@ public partial class LoginWindow : Window
 {
     private readonly SecurityBootstrap _security;
     public byte[]? DatabaseKey { get; private set; }
-    private int _failedAttempts;
-    private DateTime _nextLoginAllowedUtc = DateTime.MinValue;
-
     public LoginWindow(SecurityBootstrap security)
     {
         InitializeComponent();
@@ -26,10 +23,10 @@ public partial class LoginWindow : Window
     private async void Login_Click(object sender, RoutedEventArgs e)
     {
         ErrorText.Text = string.Empty;
-        if (DateTime.UtcNow < _nextLoginAllowedUtc)
+        var lockout = _security.GetLoginLockoutRemaining();
+        if (lockout > TimeSpan.Zero)
         {
-            var remaining = Math.Max(1, (int)Math.Ceiling((_nextLoginAllowedUtc - DateTime.UtcNow).TotalSeconds));
-            ErrorText.Text = $"انتظر {remaining} ثانية قبل المحاولة التالية.";
+            ErrorText.Text = $"انتظر {Math.Ceiling(lockout.TotalSeconds)} ثانية قبل المحاولة التالية.";
             return;
         }
 
@@ -37,16 +34,16 @@ public partial class LoginWindow : Window
         try
         {
             DatabaseKey = _security.VerifyAndUnlock(PasswordInput.Password);
-            _failedAttempts = 0;
             DialogResult = true;
         }
-        catch (UnauthorizedAccessException)
+        catch (UnauthorizedAccessException ex)
         {
-            _failedAttempts = Math.Min(_failedAttempts + 1, 5);
-            var delaySeconds = Math.Min(30, 2 * (1 << (_failedAttempts - 1)));
-            _nextLoginAllowedUtc = DateTime.UtcNow.AddSeconds(delaySeconds);
-            ErrorText.Text = $"كلمة المرور غير صحيحة. المحاولة التالية بعد {delaySeconds} ثانية.";
-            await Task.Delay(TimeSpan.FromSeconds(delaySeconds));
+            var remaining = _security.GetLoginLockoutRemaining();
+            ErrorText.Text = remaining > TimeSpan.Zero
+                ? $"كلمة المرور غير صحيحة أو المحاولات مؤجلة. انتظر {Math.Ceiling(remaining.TotalSeconds)} ثانية."
+                : ex.Message;
+            if (remaining > TimeSpan.Zero)
+                await Task.Delay(remaining);
         }
         catch (Exception ex) { ErrorText.Text = ex.Message; }
         finally
