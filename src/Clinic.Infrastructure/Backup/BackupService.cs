@@ -49,7 +49,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                     stream.Length, Convert.ToHexString(hash)));
             }
             entries = entries.OrderBy(x => x.RelativePath, StringComparer.Ordinal).ToList();
-            var manifest = new BackupManifest(1, 1, DateTimeOffset.UtcNow, entries);
+            var manifest = new BackupManifest(1, ClinicSchema.Version, DateTimeOffset.UtcNow, entries);
             await File.WriteAllTextAsync(Path.Combine(working, "manifest.json"),
                 JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
 
@@ -80,7 +80,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
     }
 
     public Task<BackupManifest> VerifyBackupAsync(string backupPath, CancellationToken cancellationToken = default) =>
-        VerifyBackupAsync(backupPath, recoveryCode: null, cancellationToken);
+        VerifyBackupAsync(backupPath, recoveryCode: null, cancellationToken: cancellationToken);
 
     public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode, CancellationToken cancellationToken = default)
     {
@@ -97,7 +97,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                 throw new InvalidDataException("Backup manifest size is outside the allowed range.");
             var manifest = JsonSerializer.Deserialize<BackupManifest>(await File.ReadAllTextAsync(manifestPath, cancellationToken))
                 ?? throw new InvalidDataException("Backup manifest is invalid.");
-            if (manifest.FormatVersion != 1 || manifest.DatabaseSchemaVersion != 1)
+            if (manifest.FormatVersion != 1 || manifest.DatabaseSchemaVersion < 1 || manifest.DatabaseSchemaVersion > ClinicSchema.Version)
                 throw new InvalidDataException("Unsupported backup or database schema version.");
             if (manifest.CreatedAt == default || manifest.Files is null || manifest.Files.Count > 10_000)
                 throw new InvalidDataException("Backup manifest contains invalid metadata or file list.");
@@ -214,6 +214,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             File.Move(stagedDatabase, database.DatabasePath);
             newDatabaseInstalled = true;
 
+            database.Initialize(); // Apply any supported schema migration before declaring restore complete.
             database.VerifyEncryptedDatabase(database.DatabasePath);
             foreach (var file in Directory.EnumerateFiles(attachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
                 database.VerifyEncryptedAttachment(file);
@@ -287,12 +288,13 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
     {
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO BackupHistory(BackupId,CreatedAt,Destination,Result,SizeBytes,Sha256,SchemaVersion) VALUES($id,$at,$destination,'Created',$size,$sha,1);";
+        command.CommandText = "INSERT INTO BackupHistory(BackupId,CreatedAt,Destination,Result,SizeBytes,Sha256,SchemaVersion) VALUES($id,$at,$destination,'Created',$size,$sha,$schema);";
         command.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
         command.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$destination", destination);
         command.Parameters.AddWithValue("$size", size);
         command.Parameters.AddWithValue("$sha", hash);
+        command.Parameters.AddWithValue("$schema", ClinicSchema.Version);
         command.ExecuteNonQuery();
     }
 
