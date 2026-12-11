@@ -138,9 +138,31 @@ public sealed class SqlCipherDatabase : IDisposable
             throw new InvalidDataException("The clinic database schema-version marker is missing or invalid.");
 
         var databaseVersion = Convert.ToInt32(versionValue);
-        if (databaseVersion != ClinicSchema.Version)
+        if (databaseVersion > ClinicSchema.Version)
             throw new InvalidDataException(
-                $"Unsupported clinic database schema version {databaseVersion}; this application supports version {ClinicSchema.Version}. The database was not modified.");
+                $"Database schema version {databaseVersion} is newer than this application supports ({ClinicSchema.Version}). The database was not modified.");
+
+        // Every schema change must have an explicit, sequential migration here.
+        // Version 1 -> 2 establishes the migration pipeline; this transition
+        // intentionally makes no structural changes to existing version-1 databases.
+        while (databaseVersion < ClinicSchema.Version)
+        {
+            using var transaction = connection.BeginTransaction();
+            using var migration = connection.CreateCommand();
+            migration.Transaction = transaction;
+            switch (databaseVersion)
+            {
+                case 1:
+                    migration.CommandText = "UPDATE SchemaInfo SET Version=2, UpdatedAt=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE Id=1 AND Version=1;";
+                    break;
+                default:
+                    throw new InvalidDataException($"No database migration is registered from schema version {databaseVersion}.");
+            }
+            if (migration.ExecuteNonQuery() != 1)
+                throw new InvalidDataException($"Database migration from schema version {databaseVersion} could not update its version marker.");
+            transaction.Commit();
+            databaseVersion++;
+        }
     }
 
     public void VerifyEncryptedDatabase(string databasePath)
