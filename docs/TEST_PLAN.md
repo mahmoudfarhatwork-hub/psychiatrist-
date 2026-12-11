@@ -1,6 +1,6 @@
 # Test plan and traceability — development preview 0.5.4
 
-## Latest merged automated verification
+## Earlier PR #4 automated verification
 
 Windows Actions [run 47067699657](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47067699657), PR #4 head commit `b7af165e303dbe816a4aa953a7b82030584591e1`:
 
@@ -106,6 +106,6 @@ The workflow writes a JSON report to the artifact named psychiatric-clinic-windo
 
 This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
 
-## Current repair branch — tests intentionally not started\n\nPR #9 (`fix/portable-attachment-restore`) includes code and test-source changes for portable attachment restore, session lifecycle and archived-patient protections, appointment overlap queries, progressive login delays, backup UI write suspension, recovery-code verification, and schema migration handling. These changes have not been run through CI or local tests. Do not infer they pass. Await explicit owner authorization before starting any test or workflow.\n\n## Full manual acceptance checklist
+## Current repair branch — tests intentionally not started\n\nPR #9 (`fix/portable-attachment-restore`) includes code and test-source changes for portable attachment restore, session lifecycle and archived-patient protections, appointment overlap queries, progressive login delays, backup UI write suspension, recovery-code verification, and schema migration handling. These changes have not been run through local tests. GitHub automatically triggered two PR workflows on updates; both ended before runner assignment (`runner_id=0`) with zero steps. No build or test step executed. Subsequent repair commits use `[skip ci]`; do not start any verification workflow until the owner explicitly authorizes it.\n\n## Full manual acceptance checklist
 
 See docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md for 31 manual scenarios and six release gates, with expected results and sign-off requirements. Every case must record Pass, Fail, or Blocked and attach evidence that contains no personal health information.
