@@ -350,6 +350,7 @@ public partial class MainWindow : Window
             return;
 
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             var result = await _automaticBackup.RunDailyBackupAsync(DateTimeOffset.Now);
@@ -369,6 +370,7 @@ public partial class MainWindow : Window
         finally
         {
             _longOperationActive = false;
+            IsEnabled = true;
         }
     }
 
@@ -378,6 +380,7 @@ public partial class MainWindow : Window
         if (ShowNativeFileDialog(dialog) != true) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             BackupStatusText.Text = "جارٍ إنشاء نسخة متسقة والتحقق من ملفاتها...";
@@ -386,7 +389,7 @@ public partial class MainWindow : Window
             BackupStatusText.Text = $"تم إنشاء النسخة والتحقق من {manifest.Files.Count} ملف.\n{path}";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل إنشاء النسخة: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private async void VerifyBackup_Click(object sender, RoutedEventArgs e)
@@ -395,13 +398,14 @@ public partial class MainWindow : Window
         if (ShowNativeFileDialog(dialog) != true) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             var manifest = await _backup.VerifyBackupAsync(dialog.FileName);
             BackupStatusText.Text = $"النسخة سليمة من ناحية البصمات. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل التحقق: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private async void RestoreBackup_Click(object sender, RoutedEventArgs e)
@@ -414,6 +418,7 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             BackupStatusText.Text = "جارٍ التحقق وإنشاء نسخة أمان ثم الاستعادة...";
@@ -422,7 +427,7 @@ public partial class MainWindow : Window
             BackupStatusText.Text = $"تمت الاستعادة والتحقق. نسخة ما قبل الاستعادة محفوظة هنا:\n{safetyBackup}";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشلت الاستعادة ولم يُعلن اكتمالها: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private void OpenFinance_Click(object sender, RoutedEventArgs e)
