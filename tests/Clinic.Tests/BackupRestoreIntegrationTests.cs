@@ -73,4 +73,28 @@ public sealed class BackupRestoreIntegrationTests
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }
+    [Fact]
+    public void RestoreRollbackCleanupRemovesAllSqliteSidecars()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "ClinicRestoreRollback", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var databasePath = Path.Combine(root, "clinic.db");
+        try
+        {
+            File.WriteAllText(databasePath, "database");
+            foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+                File.WriteAllText(databasePath + suffix, "stale sidecar");
+
+            BackupService.DeleteSqliteSidecars(databasePath);
+
+            Assert.True(File.Exists(databasePath));
+            Assert.All(new[] { "-wal", "-shm", "-journal" },
+                suffix => Assert.False(File.Exists(databasePath + suffix)));
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
 }
