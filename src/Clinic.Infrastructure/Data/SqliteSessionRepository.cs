@@ -196,8 +196,9 @@ public sealed class SqliteSessionRepository(SqlCipherDatabase database) : ISessi
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status=$active;";
         command.Parameters.AddWithValue("$id", patientId.ToString("D"));
+        command.Parameters.AddWithValue("$active", (int)PatientStatus.Active);
         if (command.ExecuteScalar() is null) throw new KeyNotFoundException("Active patient was not found.");
     }
 
