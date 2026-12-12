@@ -2,7 +2,7 @@ namespace Clinic.Infrastructure.Data;
 
 internal static class ClinicSchema
 {
-    public const int Version = 2;
+    public const int Version = 3;
 
     public const string Sql = """
     CREATE TABLE IF NOT EXISTS Patients (
@@ -230,7 +230,7 @@ internal static class ClinicSchema
       Id INTEGER PRIMARY KEY CHECK(Id = 1), Version INTEGER NOT NULL, UpdatedAt TEXT NOT NULL
     );
     INSERT INTO SchemaInfo(Id, Version, UpdatedAt)
-      VALUES(1, 2, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      VALUES(1, 3, strftime('%Y-%m-%dT%H:%M:%fZ','now'))
       ON CONFLICT(Id) DO NOTHING;
 
     CREATE TRIGGER IF NOT EXISTS TR_AssessmentTemplates_ImmutableContent
@@ -361,5 +361,33 @@ internal static class ClinicSchema
     CREATE TRIGGER IF NOT EXISTS TR_ConsentEvidence_NoDelete
       BEFORE DELETE ON ConsentEvidence
       BEGIN SELECT RAISE(ABORT, 'Consent evidence links cannot be deleted'); END;
+
+    -- Keep persisted status integers aligned with the public domain enums.
+    CREATE TRIGGER IF NOT EXISTS TR_Patients_StatusRange_Insert
+      BEFORE INSERT ON Patients
+      WHEN NEW.Status NOT BETWEEN 0 AND 2
+      BEGIN SELECT RAISE(ABORT, 'Patient status is invalid'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Patients_StatusRange_Update
+      BEFORE UPDATE OF Status ON Patients
+      WHEN NEW.Status NOT BETWEEN 0 AND 2
+      BEGIN SELECT RAISE(ABORT, 'Patient status is invalid'); END;
+
+    CREATE TRIGGER IF NOT EXISTS TR_Sessions_StatusRange_Insert
+      BEFORE INSERT ON Sessions
+      WHEN NEW.Status NOT BETWEEN 0 AND 2
+      BEGIN SELECT RAISE(ABORT, 'Session status is invalid'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Sessions_StatusTransition
+      BEFORE UPDATE OF Status ON Sessions
+      WHEN OLD.Status<>0 OR NEW.Status NOT IN (1,2)
+      BEGIN SELECT RAISE(ABORT, 'Only Draft sessions can transition to Completed or Cancelled'); END;
+
+    CREATE TRIGGER IF NOT EXISTS TR_Appointments_StatusRange_Insert
+      BEFORE INSERT ON Appointments
+      WHEN NEW.Status NOT BETWEEN 0 AND 4
+      BEGIN SELECT RAISE(ABORT, 'Appointment status is invalid'); END;
+    CREATE TRIGGER IF NOT EXISTS TR_Appointments_StatusTransition
+      BEFORE UPDATE OF Status ON Appointments
+      WHEN OLD.Status<>0 OR NEW.Status NOT IN (1,2,3,4)
+      BEGIN SELECT RAISE(ABORT, 'Only Booked appointments can transition to a final status'); END;
     """;
 }
