@@ -152,7 +152,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                         throw new InvalidDataException(
                             $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
                     recoveryVerifier.VerifyEncryptedDatabase(databasePath);
-                    recoveryVerifier.VerifyAttachmentInventory(databasePath, attachmentsPath);
+                    await recoveryVerifier.VerifyAttachmentInventoryAsync(databasePath, attachmentsPath, cancellationToken);
                 }
                 finally { CryptographicOperations.ZeroMemory(recoveryKey); }
             }
@@ -163,7 +163,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                     throw new InvalidDataException(
                         $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
                 database.VerifyEncryptedDatabase(databasePath);
-                database.VerifyAttachmentInventory(databasePath, attachmentsPath);
+                await database.VerifyAttachmentInventoryAsync(databasePath, attachmentsPath, cancellationToken);
             }
             return manifest;
         }
@@ -222,7 +222,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
 
             database.Initialize(); // Apply any supported schema migration before declaring restore complete.
             database.VerifyEncryptedDatabase(database.DatabasePath);
-            database.VerifyAttachmentInventory(database.DatabasePath, attachmentsDirectory);
+            await database.VerifyAttachmentInventoryAsync(database.DatabasePath, attachmentsDirectory, cancellationToken);
 
             TryDeleteFile(previousDatabase);
             TryDeleteDirectory(previousAttachments);
