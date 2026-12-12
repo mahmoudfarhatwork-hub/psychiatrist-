@@ -23,13 +23,13 @@ PR #5 was merged into `main` on 6 December 2026:
 - Merge commit: `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`
 - [PR #5](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/5)
 
-The verified PR #5 head passed **54/54 .NET tests** and the installed WPF UI sandbox passed **9/9 scenarios** on a temporary Windows VM with synthetic data. SQLCipher native build, Release build, Windows x64 publish, installer build, installation, uninstallation and user-data preservation checks also passed.
+The exact PR #5 head merged into main was `b24b78ed5c94f854a846803461cc98aefadd2b70`. Its Windows CI passed **54/54 .NET tests** (run [47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114)), and the matching WPF UI sandbox passed **14/14 scenarios** (run [47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110)) on a temporary Windows VM with synthetic data. An earlier sandbox run on commit `2da457a` covered 9 scenarios; it was superseded by the 14-scenario run before merge. SQLCipher native build, Release build, Windows x64 publish, installer build, installation, uninstallation and user-data preservation checks also passed.
 
 The first post-merge CI job on `main` failed before any job step ran because GitHub did not assign a Windows runner (`runner_id=0`). This is not a compiler/test failure record. Main CI still needs a successful post-merge run.
 
 PR #7 adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. It remains a draft; Windows jobs failed before any step ran because no Windows runner was assigned. These changes have not been build-verified.
 
-PR #9 is the current repair proposal. It includes source changes and additional test cases, but **no tests have been run on this repair branch**. The branch is not merged.
+PR #9 contains source fixes and regression-test source for backup attachment inventory, schema compatibility and migration, authentication, appointment/session state rules, and rollback. **No tests, builds or CI have run on the current repair head.** The branch remains Draft and unmerged.
 
 ## Remaining V1 gates
 
