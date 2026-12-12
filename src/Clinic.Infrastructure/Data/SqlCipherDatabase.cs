@@ -143,17 +143,36 @@ public sealed class SqlCipherDatabase : IDisposable
                 $"Database schema version {databaseVersion} is newer than this application supports ({ClinicSchema.Version}). The database was not modified.");
 
         // Every schema change must have an explicit, sequential migration here.
-        // Version 1 -> 2 establishes the migration pipeline; this transition
-        // intentionally makes no structural changes to existing version-1 databases.
+        // Version 1 -> 2 establishes the migration pipeline without changing table shape.
+        // Version 2 -> 3 adds enum-range and terminal-transition triggers in ClinicSchema.Sql.
         while (databaseVersion < ClinicSchema.Version)
         {
             using var transaction = connection.BeginTransaction();
+
+            if (databaseVersion == 2)
+            {
+                using var statusCheck = connection.CreateCommand();
+                statusCheck.Transaction = transaction;
+                statusCheck.CommandText = """
+                    SELECT
+                      (SELECT COUNT(*) FROM Patients WHERE Status NOT BETWEEN 0 AND 2) +
+                      (SELECT COUNT(*) FROM Sessions WHERE Status NOT BETWEEN 0 AND 2) +
+                      (SELECT COUNT(*) FROM Appointments WHERE Status NOT BETWEEN 0 AND 4);
+                    """;
+                if (Convert.ToInt64(statusCheck.ExecuteScalar()) != 0)
+                    throw new InvalidDataException(
+                        "The clinic database contains invalid patient, session, or appointment status values. The v3 migration was stopped without changing the schema marker.");
+            }
+
             using var migration = connection.CreateCommand();
             migration.Transaction = transaction;
             switch (databaseVersion)
             {
                 case 1:
                     migration.CommandText = "UPDATE SchemaInfo SET Version=2, UpdatedAt=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE Id=1 AND Version=1;";
+                    break;
+                case 2:
+                    migration.CommandText = "UPDATE SchemaInfo SET Version=3, UpdatedAt=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE Id=1 AND Version=2;";
                     break;
                 default:
                     throw new InvalidDataException($"No database migration is registered from schema version {databaseVersion}.");
