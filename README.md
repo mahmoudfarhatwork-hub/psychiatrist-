@@ -27,7 +27,7 @@ The exact PR head passed **54/54 .NET tests** and **14/14 installed WPF UI sandb
 
 The first post-merge CI job on `main` failed before any job step ran because GitHub did not assign a Windows runner (`runner_id=0`). A rerun showed the same no-runner/no-step condition; this is not a compiler/test failure record. Main CI still needs a successful post-merge run.
 
-PR #7 on branch `feat/v1-product-completion` adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. Both Actions jobs failed before any step ran because no Windows runner was assigned and no logs were produced. These new changes have not been build-verified and remain in a draft PR.
+PR #7 on branch `feat/v1-product-completion` adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. The last attempted Windows workflows were for the earlier source head `d989921372ec4a2789abf991bb3d2a57fda0d404`; both stopped before any step ran (`runner_id=0`, empty steps), so they provide no build/test result. Subsequent feature, version-metadata and documentation updates were committed with `[skip ci]`; they have not been build-verified. PR #7 remains Draft.
 
 ## Remaining V1 gates
 
