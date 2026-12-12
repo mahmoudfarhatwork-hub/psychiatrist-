@@ -283,6 +283,7 @@ public sealed class SqlCipherSchemaVersionTests
 
             using var candidate = new SqlCipherDatabase(paths.DatabasePath, key);
             Assert.Throws<InvalidDataException>(() => candidate.Initialize());
+            Assert.Throws<InvalidDataException>(() => candidate.VerifyEncryptedDatabase(paths.DatabasePath));
 
             using var verifyConnection = candidate.OpenConnection();
             using var verifyCommand = verifyConnection.CreateCommand();
