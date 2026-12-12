@@ -88,6 +88,8 @@ public sealed class CleanInstallBackupRestoreService
                 stagedDatabaseVerifier.Initialize();
                 stagedDatabaseVerifier.VerifyEncryptedDatabase(stagedDatabase);
                 stagedDatabaseVerifier.VerifyAttachmentInventory(stagedDatabase, stagedAttachments);
+                stagedDatabaseVerifier.CheckpointForFileReplacement();
+                BackupService.DeleteSqliteSidecars(stagedDatabase);
             }
 
             EnsureEmptyInstallTarget();
@@ -150,8 +152,14 @@ public sealed class CleanInstallBackupRestoreService
                         $"Staged database schema version {stagedSchemaVersion} was not migrated to the current version {ClinicSchema.Version}.");
                 if (manifest.DatabaseSchemaVersion < 1 || manifest.DatabaseSchemaVersion > ClinicSchema.Version)
                     throw new InvalidDataException("Backup manifest declares an unsupported database schema version.");
-                verifierDatabase.VerifyEncryptedDatabase(pending.StagedDatabase);
-                verifierDatabase.VerifyAttachmentInventory(pending.StagedDatabase, pending.StagedAttachments);
+                using (var stagedVerifier = new SqlCipherDatabase(
+                           pending.StagedDatabase, databaseKey, _sqlCipherLicense))
+                {
+                    stagedVerifier.VerifyEncryptedDatabase(pending.StagedDatabase);
+                    stagedVerifier.VerifyAttachmentInventory(pending.StagedDatabase, pending.StagedAttachments);
+                    stagedVerifier.CheckpointForFileReplacement();
+                }
+                BackupService.DeleteSqliteSidecars(pending.StagedDatabase);
             }
 
             // Both target paths are on the same volume. Renames are used instead of merge/copy,
