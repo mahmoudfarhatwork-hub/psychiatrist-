@@ -1,10 +1,10 @@
 # Implementation status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 ## Release line
 
-Current merged baseline: 0.5.4 development preview, including PRs #1–#5. PR #5 (`feat/release-hardening-auto-backups-installer`) is merged into `main` (2026-12-06). Its verified branch head was `2da457abe518214b4b11c93846b94c0f53eea783`; Windows CI [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829) passed 54/54 tests, and installed WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) passed 9/9 scenarios before merge. PR #7 (PDF preview and CSV finance export) remains a separate draft change and is not part of this baseline. PR #9 is the current repair branch proposal; its changes have not been tested or merged. This document is a development status record, not a clinical release approval.
+Current merged baseline: 0.5.4 development preview, including PRs #1–#5. PR #5 (`feat/release-hardening-auto-backups-installer`) was merged into `main` on 2026-12-06 as `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`. The exact source head tested before merge was `b24b78ed5c94f854a846803461cc98aefadd2b70`: Windows CI [run 47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114) passed 54/54 tests, and the matching installed WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed 14/14 scenarios. The earlier 9/9 result on `2da457abe518214b4b11c93846b94c0f53eea783` was an older, smaller UI journey and was superseded before merge. PR #7 (PDF preview and CSV finance export) remains a separate draft change. PR #9 is the current repair branch; its current-head changes have not been tested or merged. This document is a development status record, not a clinical release approval.
 
 ## Implemented in merged source
 
@@ -46,9 +46,9 @@ Earlier PR-specific tests also exercised native SQLCipher encrypted-file header 
 ## Release-hardening PR #5 — Windows CI and UI Sandbox passed; merged
 
 Branch: `feat/release-hardening-auto-backups-installer`  
-Verified commit: `2da457abe518214b4b11c93846b94c0f53eea783`  
-Windows Actions run: [47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829)  
-Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787)
+Verified source commit: `b24b78ed5c94f854a846803461cc98aefadd2b70`  
+Windows Actions run: [47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114)  
+Installed WPF UI sandbox: [47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110)
 
 - SQLCipher Community native Windows x64 build: passed.
 - XAML, event-handler, source, and schema validation: passed.
@@ -57,27 +57,27 @@ Installed WPF UI sandbox: [47356758787](https://github.com/mahmoudfarhatwork-hub
 - Self-contained Windows x64 publish and required distribution-file checks: passed.
 - Per-user Inno Setup installer compilation: passed.
 - Automated installer smoke test: install, required-file checks, uninstall, and preservation of a separate synthetic user-data marker all passed.
-- Installed WPF UI sandbox: 9/9 passed on a fresh GitHub-hosted Windows 11 VM. Covered install, app launch, first-run password and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and data persistence, automatic backup creation, encrypted DB/plaintext checks, and uninstall while preserving user data.
+- Installed WPF UI sandbox: 14/14 passed on a fresh GitHub-hosted Windows 11 VM. Covered install, launch, first-run password/recovery, patient create/search/edit, clinical-history save/reload, session creation, appointment creation, payment/expense entry, invalid-password rejection, successful unlock/persistence, automatic backup, encrypted-data checks, and uninstall while preserving user data.
 - Windows preview ZIP, installer, test-results, and UI acceptance JSON artifacts were uploaded. The UI artifact records 9 passed steps and no failure.
-- Installed WPF UI sandbox: 9/9 passed (per-user install, first run, password/recovery confirmation, synthetic patient creation, wrong-password rejection, unlock/persistence, daily backup, encrypted DB/plaintext check, uninstall/data preservation).
+
 - Schema startup guard rejects an unsupported or missing schema marker without rewriting it; three focused test cases cover older/newer schema versions and an existing unmarked database.
 
 PR #5 was subsequently merged into `main`. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
 
 ## Current repair work (not yet tested)
 
-The repair branch fix/portable-attachment-restore / PR #9 currently contains: attachment-path portability on clean-install restore; archived-patient demographic and session guards; session completion/cancellation actions; appointment overlap-range correction; DPAPI-persisted login throttling; UI write pause during backup/restore; recovery-code validation during backup verification; sequential schema migration handling (v1 → v2); audit version correction; and SQLite WAL/SHM/journal cleanup during failed restore rollback. Source-only tests cover portable attachments, archived records, session lifecycle, appointment overlap, schema migration, recovery-code verification, login-throttle persistence, and failed restore rollback. A security review documents the current single-user authorization and audit limitations.
+The repair branch `fix/portable-attachment-restore` / PR #9 now checks every database attachment record against exactly one canonical encrypted file, validates decrypted size and SHA-256, and rejects orphaned/missing files. Backup verification compares the manifest schema version with the actual encrypted DB marker. Clean-install restore migrates the staged database and verifies schema, foreign keys, SQLCipher integrity, and the complete attachment inventory before committing the new DPAPI/security state. Session and appointment creation now require an Active patient; appointment state transitions are validated and terminal appointments no longer block later bookings. Existing repair work includes archived-patient guards, session lifecycle, persisted DPAPI login throttling, UI write pause during backups/restores, recovery-code verification, sequential v1→v2 migrations, audit version correction, and SQLite-sidecar rollback cleanup. Source-only tests were added for attachment inventory, clean-install schema mismatch/migration, paused-patient creation, appointment state transitions, and earlier repair cases.
 
 PR #7 / feat/v1-product-completion contains the in-memory PDF preview and aggregate-only finance CSV export. CSV generation has been extracted into a deterministic helper, with source-only tests for culture-independent formatting and date validation. PDF input validation has source-only tests for invalid payloads and plaintext-buffer clearing.
 
-Neither branch has been tested or built at its current head. Do not start tests or CI until the project owner explicitly authorizes verification.
+Neither PR #7 nor PR #9 has been tested or built at its current head. No tests, builds, or CI were run during this repair work. Do not start verification until the project owner explicitly authorizes it.
 
 ## Not yet accepted / remaining engineering
 
 - PR #7 contains a safe in-memory PDF preview and aggregate-only finance CSV export, but both remain unmerged and unverified.
 - Advanced finance reconciliation and expanded reporting.
 - Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
-- A limited installed-app WPF UI journey now runs in GitHub Actions (9 scenarios). Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
+- A limited installed-app WPF UI journey passed 14 automated scenarios on the merged PR #5 source head. Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
 - Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
 - Independent security/privacy/legal review and clinic-side clinical/workflow acceptance.
