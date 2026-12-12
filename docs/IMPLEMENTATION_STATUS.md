@@ -1,6 +1,6 @@
 # Implementation and release status — Psychiatric Clinic
 
-**Updated:** 6 December 2026  
+**Updated:** 12 December 2026  
 **Repository:** `mahmoudfarhatwork-hub/psychiatrist-`  
 **Current main:** `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`  
 **Current baseline:** `0.5.4-preview`  
@@ -77,13 +77,13 @@ The installer is unsigned and may trigger a Windows SmartScreen unknown-publishe
 
 Branch: `feat/v1-product-completion`  
 PR: [#7 — in-memory PDF preview and finance CSV export](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/7)  
-Head: `d989921372ec4a2789abf991bb3d2a57fda0d404`
+Last CI-attempted source head: `d989921372ec4a2789abf991bb3d2a57fda0d404`
 
 This branch includes:
 - An aggregate-only CSV finance summary export for a selected date range. The export contains date range, EGP totals and transaction counts; it excludes patient names, identifiers, receipt numbers, session IDs, notes and clinical information.
 - A Windows-native in-memory PDF preview for encrypted patient attachments. Pages are rendered one at a time to bounded in-memory images. The code applies limits to PDF size, page count, rendered image dimensions and output size; password-protected PDFs are refused; no plaintext temporary file is intentionally written.
 
-**Neither feature is yet build-verified or runtime-accepted.** On the current head `d989921372ec4a2789abf991bb3d2a57fda0d404`, the Windows build/tests run [47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936) and WPF sandbox run [47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927) both failed before any step executed. Their job API records show `runner_id=0`, empty runner names and empty `steps=[]`; no compiler or test logs were produced. GitHub Status reported Actions operational on 6 December, so the exact cause for this repository is not confirmed. The pattern is consistent with a hosted-runner assignment problem; repository/account Actions eligibility and private-repository quota/budget still need an owner-side check. PR #7 remains Draft and must not be merged until Windows CI and UI acceptance run successfully.
+**Neither feature is yet build-verified or runtime-accepted.** The last attempted Windows build/tests run [47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936) and WPF sandbox run [47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927) were triggered for the earlier source head `d989921372ec4a2789abf991bb3d2a57fda0d404`; both stopped before any step executed. Their job records show `runner_id=0`, empty runner names and `steps=[]`; no compiler or test logs were produced. The later PR #7 head and the version/documentation updates in this branch have no test/build/CI evidence; subsequent commits use `[skip ci]` to preserve the owner's verification hold. The exact cause of the historical runner-assignment problem is unconfirmed. PR #7 remains Draft and must not be merged until its final head passes Windows CI and WPF acceptance.
 
 No test source files, test cases, assertions, fixtures or expected values were changed. The only change under `tests/` is a one-line `TargetFramework` metadata alignment in `tests/Clinic.Tests/Clinic.Tests.csproj` to match the app's `net10.0-windows10.0.19041.0` WinRT target. No files under `.github/workflows/` were changed.
 
