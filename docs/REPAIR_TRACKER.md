@@ -26,7 +26,7 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Add sequential database migrations v1 → v2 → v3; v2 → v3 preflights persisted status values and installs DB triggers for enum ranges and terminal session/appointment transitions.
 - [x] Record the assembly version in audit rows instead of a hardcoded version.
 - [x] Correct stale implementation and test-plan statements about PR #5 being unmerged.
-- [x] Verify backup attachment inventory one-to-one against database AttachmentId records; authenticate each encrypted file and compare plaintext size and SHA-256; reject missing, duplicate, nested/non-canonical, and orphaned files.
+- [x] Verify backup attachment inventory asynchronously and one-to-one against database AttachmentId records; authenticate each encrypted file and compare plaintext size and SHA-256; reject missing, duplicate, nested/non-canonical, and orphaned files without blocking the UI.
 - [x] Compare the actual SQLCipher SchemaInfo.Version with BackupManifest.DatabaseSchemaVersion instead of trusting the manifest alone.
 - [x] Migrate only the staged clean-install database, then verify current schema, SQLCipher integrity, foreign keys, and attachment inventory before saving the new DPAPI/security state.
 - [x] Record the actual database schema version in backup manifests and BackupHistory, including supported older database snapshots.
