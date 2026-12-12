@@ -165,17 +165,126 @@ public sealed class SqlCipherDatabase : IDisposable
         }
     }
 
-    public void VerifyEncryptedDatabase(string databasePath)
+    /// <summary>
+    /// Reads the actual schema marker from an encrypted database without modifying or migrating it.
+    /// A caller must compare this value with the backup manifest and explicitly initialize/migrate
+    /// a staged restore before it is installed.
+    /// </summary>
+    public int GetEncryptedDatabaseSchemaVersion(string databasePath)
     {
         var fullPath = Path.GetFullPath(databasePath);
-        if (!File.Exists(fullPath)) throw new FileNotFoundException("Encrypted database file is missing.", fullPath);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("Encrypted database file is missing.", fullPath);
+
         using var verifier = new SqlCipherDatabase(fullPath, _databaseKey, _sqlCipherLicense);
         using var connection = verifier.OpenConnection();
-        VerifyDatabaseIntegrity(connection);
         using var schema = connection.CreateCommand();
         schema.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='SchemaInfo';";
         if (Convert.ToInt32(schema.ExecuteScalar()) != 1)
             throw new InvalidDataException("Encrypted database schema marker is missing.");
+
+        using var version = connection.CreateCommand();
+        version.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
+        var value = version.ExecuteScalar();
+        if (value is null || value is DBNull)
+            throw new InvalidDataException("Encrypted database schema version is missing or invalid.");
+
+        var schemaVersion = Convert.ToInt32(value);
+        if (schemaVersion < 1 || schemaVersion > ClinicSchema.Version)
+            throw new InvalidDataException(
+                $"Encrypted database schema version {schemaVersion} is not supported by this application (current: {ClinicSchema.Version}).");
+        return schemaVersion;
+    }
+
+    public void VerifyEncryptedDatabase(string databasePath)
+    {
+        var fullPath = Path.GetFullPath(databasePath);
+        _ = GetEncryptedDatabaseSchemaVersion(fullPath);
+        using var verifier = new SqlCipherDatabase(fullPath, _databaseKey, _sqlCipherLicense);
+        using var connection = verifier.OpenConnection();
+        VerifyDatabaseIntegrity(connection);
+    }
+
+    /// <summary>
+    /// Checks a one-to-one relationship between Attachments rows and encrypted .pcatt files,
+    /// then authenticates each file and verifies its plaintext size and SHA-256 against the row.
+    /// This detects missing files, orphan files, duplicate IDs, and stale/corrupt content.
+    /// </summary>
+    public void VerifyAttachmentInventory(string databasePath, string attachmentsDirectory)
+    {
+        var fullDatabasePath = Path.GetFullPath(databasePath);
+        var fullAttachmentsDirectory = Path.GetFullPath(attachmentsDirectory);
+        if (!File.Exists(fullDatabasePath))
+            throw new FileNotFoundException("Encrypted database file is missing.", fullDatabasePath);
+        if (!Directory.Exists(fullAttachmentsDirectory))
+            throw new DirectoryNotFoundException("Encrypted attachment directory is missing.");
+
+        using var verifier = new SqlCipherDatabase(fullDatabasePath, _databaseKey, _sqlCipherLicense);
+        using var connection = verifier.OpenConnection();
+        var records = new Dictionary<Guid, (long PlainSize, string Sha256)>();
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT AttachmentId,PlainSize,Sha256 FROM Attachments;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                if (!Guid.TryParse(reader.GetString(0), out var attachmentId) || attachmentId == Guid.Empty)
+                    throw new InvalidDataException("Attachment table contains an invalid attachment ID.");
+                if (reader.GetInt64(1) < 0)
+                    throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid plaintext size.");
+                var sha256 = reader.GetString(2);
+                if (sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
+                    throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid SHA-256 value.");
+                if (!records.TryAdd(attachmentId, (reader.GetInt64(1), sha256)))
+                    throw new InvalidDataException($"Attachment ID {attachmentId:D} is duplicated in the database.");
+            }
+        }
+
+        var filesById = new Dictionary<Guid, string>();
+        foreach (var file in Directory.EnumerateFiles(fullAttachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
+        {
+            var fileName = Path.GetFileNameWithoutExtension(file);
+            if (!Guid.TryParseExact(fileName, "N", out var attachmentId) || attachmentId == Guid.Empty)
+                throw new InvalidDataException($"Encrypted attachment file has an invalid ID: {Path.GetRelativePath(fullAttachmentsDirectory, file)}");
+            if (!filesById.TryAdd(attachmentId, file))
+                throw new InvalidDataException($"More than one encrypted file exists for attachment {attachmentId:D}.");
+        }
+
+        if (records.Count != filesById.Count)
+            throw new InvalidDataException(
+                $"Attachment inventory mismatch: database contains {records.Count} records and storage contains {filesById.Count} encrypted files.");
+
+        foreach (var record in records)
+        {
+            if (!filesById.TryGetValue(record.Key, out var file))
+                throw new InvalidDataException($"Encrypted file for attachment {record.Key:D} is missing.");
+
+            using var store = new Clinic.Infrastructure.Storage.EncryptedAttachmentStore(
+                Path.GetDirectoryName(file)!, _databaseKey);
+            var plaintext = store.ReadAsync(record.Key, file).GetAwaiter().GetResult();
+            try
+            {
+                if (plaintext.LongLength != record.Value.PlainSize)
+                    throw new InvalidDataException($"Plaintext size mismatch for attachment {record.Key:D}.");
+
+                var expectedHash = Convert.FromHexString(record.Value.Sha256);
+                var actualHash = SHA256.HashData(plaintext);
+                try
+                {
+                    if (!CryptographicOperations.FixedTimeEquals(expectedHash, actualHash))
+                        throw new CryptographicException($"Plaintext SHA-256 mismatch for attachment {record.Key:D}.");
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(expectedHash);
+                    CryptographicOperations.ZeroMemory(actualHash);
+                }
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(plaintext);
+            }
+        }
     }
 
     public void VerifyEncryptedAttachment(string attachmentPath)
