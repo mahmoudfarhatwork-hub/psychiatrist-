@@ -74,11 +74,20 @@ public sealed class CleanInstallBackupRestoreService
                     stagedAttachments,
                     stagedRecoveryEnvelope,
                     _paths.BackupsPath);
-                await verifier.VerifyBackupAsync(archivePath, cancellationToken);
+                var manifest = await verifier.VerifyBackupAsync(archivePath, recoveryCode, cancellationToken);
 
-                verifierDatabase.VerifyEncryptedDatabase(stagedDatabase);
-                foreach (var file in Directory.EnumerateFiles(stagedAttachments, "*.pcatt", SearchOption.AllDirectories))
-                    verifierDatabase.VerifyEncryptedAttachment(file);
+                var archivedSchemaVersion = verifierDatabase.GetEncryptedDatabaseSchemaVersion(stagedDatabase);
+                if (archivedSchemaVersion != manifest.DatabaseSchemaVersion)
+                    throw new InvalidDataException(
+                        $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the staged database schema version {archivedSchemaVersion}.");
+
+                // Migrate only the staged database. The live profile remains untouched until the
+                // migration, SQLCipher integrity, foreign keys, and attachment index all pass.
+                using var stagedDatabaseVerifier = new SqlCipherDatabase(
+                    stagedDatabase, securityChange.Result.DatabaseKey, _sqlCipherLicense);
+                stagedDatabaseVerifier.Initialize();
+                stagedDatabaseVerifier.VerifyEncryptedDatabase(stagedDatabase);
+                stagedDatabaseVerifier.VerifyAttachmentInventory(stagedDatabase, stagedAttachments);
             }
 
             EnsureEmptyInstallTarget();
@@ -134,10 +143,15 @@ public sealed class CleanInstallBackupRestoreService
                     pending.StagedAttachments,
                     Path.Combine(pending.StagingRoot, "recovery-envelope.json"),
                     _paths.BackupsPath);
-                await verifier.VerifyBackupAsync(pending.ArchivePath, cancellationToken);
+                var manifest = await verifier.VerifyBackupAsync(pending.ArchivePath, cancellationToken);
+                var stagedSchemaVersion = verifierDatabase.GetEncryptedDatabaseSchemaVersion(pending.StagedDatabase);
+                if (stagedSchemaVersion != ClinicSchema.Version)
+                    throw new InvalidDataException(
+                        $"Staged database schema version {stagedSchemaVersion} was not migrated to the current version {ClinicSchema.Version}.");
+                if (manifest.DatabaseSchemaVersion < 1 || manifest.DatabaseSchemaVersion > ClinicSchema.Version)
+                    throw new InvalidDataException("Backup manifest declares an unsupported database schema version.");
                 verifierDatabase.VerifyEncryptedDatabase(pending.StagedDatabase);
-                foreach (var file in Directory.EnumerateFiles(pending.StagedAttachments, "*.pcatt", SearchOption.AllDirectories))
-                    verifierDatabase.VerifyEncryptedAttachment(file);
+                verifierDatabase.VerifyAttachmentInventory(pending.StagedDatabase, pending.StagedAttachments);
             }
 
             // Both target paths are on the same volume. Renames are used instead of merge/copy,
@@ -152,8 +166,7 @@ public sealed class CleanInstallBackupRestoreService
             using (var finalVerifier = new SqlCipherDatabase(_paths.DatabasePath, databaseKey, _sqlCipherLicense))
             {
                 finalVerifier.VerifyEncryptedDatabase(_paths.DatabasePath);
-                foreach (var file in Directory.EnumerateFiles(_paths.PatientFilesPath, "*.pcatt", SearchOption.AllDirectories))
-                    finalVerifier.VerifyEncryptedAttachment(file);
+                finalVerifier.VerifyAttachmentInventory(_paths.DatabasePath, _paths.PatientFilesPath);
             }
 
             // The new DPAPI-protected key, new password verifier, and rotated recovery envelope
