@@ -182,4 +182,71 @@ public sealed class SqlCipherSchemaVersionTests
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public void VersionTwoDatabaseReceivesStatusConstraintsDuringV2ToV3Migration()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicSchemaVersionTests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        var paths = new ClinicPaths(root);
+        var key = RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            using (var initial = new SqlCipherDatabase(paths.DatabasePath, key))
+                initial.Initialize();
+
+            using (var editor = new SqlCipherDatabase(paths.DatabasePath, key))
+            using (var connection = editor.OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    DROP TRIGGER TR_Patients_StatusRange_Insert;
+                    DROP TRIGGER TR_Patients_StatusRange_Update;
+                    DROP TRIGGER TR_Sessions_StatusRange_Insert;
+                    DROP TRIGGER TR_Sessions_StatusTransition;
+                    DROP TRIGGER TR_Appointments_StatusRange_Insert;
+                    DROP TRIGGER TR_Appointments_StatusTransition;
+                    UPDATE SchemaInfo SET Version=2 WHERE Id=1;
+                    """;
+                command.ExecuteNonQuery();
+            }
+
+            using (var migrated = new SqlCipherDatabase(paths.DatabasePath, key))
+                migrated.Initialize();
+
+            using (var verify = new SqlCipherDatabase(paths.DatabasePath, key))
+            using (var connection = verify.OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    SELECT COUNT(*) FROM sqlite_master
+                    WHERE type='trigger' AND name IN (
+                      'TR_Patients_StatusRange_Insert',
+                      'TR_Patients_StatusRange_Update',
+                      'TR_Sessions_StatusRange_Insert',
+                      'TR_Sessions_StatusTransition',
+                      'TR_Appointments_StatusRange_Insert',
+                      'TR_Appointments_StatusTransition'
+                    );
+                    """;
+                Assert.Equal(6, Convert.ToInt32(command.ExecuteScalar()));
+
+                command.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
+                Assert.Equal(3, Convert.ToInt32(command.ExecuteScalar()));
+
+                var patient = new SqlitePatientRepository(verify).Create(
+                    new Clinic.Domain.Models.PatientDraft("Synthetic V3 Migration Patient", null, null, null, null, null, null));
+                command.CommandText = "UPDATE Patients SET Status=99 WHERE PatientId=$id;";
+                command.Parameters.AddWithValue("$id", patient.PatientId.ToString("D"));
+                Assert.Throws<SqliteException>(() => command.ExecuteNonQuery());
+            }
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
 }
