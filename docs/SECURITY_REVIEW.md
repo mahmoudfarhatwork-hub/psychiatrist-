@@ -1,6 +1,6 @@
 # Security and data-integrity review — Psychiatric Clinic
 
-Last reviewed: 2026-12-11  
+Last reviewed: 2026-12-12  
 Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7 (feat/v1-product-completion). This is not an independent penetration test or regulatory assessment.
 
 ## Changes made in the repair branches
@@ -11,6 +11,11 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 - Finance CSV formatting was extracted into a deterministic helper; focused source tests cover invariant formatting and invalid ranges.
 - PDF preview input-validation source tests cover invalid/empty buffers and plaintext-buffer clearing.
 - Added source-only regression coverage for failed restore rollback and login-throttle persistence.
+- Backup verification now compares the manifest schema marker with the actual encrypted database marker and verifies a one-to-one attachment inventory against database records, including authenticated plaintext size and SHA-256 checks.
+- Clean-install restore verifies the archive using the recovery-derived key, checks the manifest/database schema match, migrates only the staged database, and verifies the migrated database, foreign keys, and full attachment inventory before committing DPAPI/security state.
+- New appointment/session creation now requires an Active patient; appointment transitions are limited to valid final states from Booked, and terminal appointments no longer count as active overlap conflicts.
+- Windows workflows now use the exact .NET SDK pinned by global.json and obtain installer version from the central project version metadata.
+- Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2 migration, paused-patient creation guards, and appointment terminal transitions/rebooking. None have been executed.
 
 ## Security boundaries and remaining limitations
 
@@ -37,8 +42,8 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ### Backups and recovery
 
-- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked.
-- Restore now handles SQLite sidecars during rollback. A failed rollback can still require operator recovery from preserved .pre-restore files; it must not be represented as an automatic success.
+- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked. The repair branch additionally matches every attachment record to exactly one direct-child `.pcatt` file and verifies decrypted size/hash. These checks are source-reviewed but not yet executed.
+- Restore now handles SQLite sidecars during rollback. Clean-install restore also validates the actual schema marker against the manifest and migrates the staged database before committing the new security state. A failed rollback can still require operator recovery from preserved .pre-restore files; it must not be represented as an automatic success.
 - The restore failure-injection test is added as source only and has not been executed.
 - Local backup retention is not an off-device disaster-recovery plan. Maintain a separate protected copy.
 
@@ -51,4 +56,4 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ## Verification status
 
-No tests, builds, or CI workflows were run for the repair commits. Test source was added only. The owner must explicitly authorize the full verification phase.
+No tests, builds, or CI workflows were run for the current repair commits. Test source was added only. The owner must explicitly authorize the full verification phase.
