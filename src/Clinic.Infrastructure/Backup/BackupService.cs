@@ -222,8 +222,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
 
             database.Initialize(); // Apply any supported schema migration before declaring restore complete.
             database.VerifyEncryptedDatabase(database.DatabasePath);
-            foreach (var file in Directory.EnumerateFiles(attachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
-                database.VerifyEncryptedAttachment(file);
+            database.VerifyAttachmentInventory(database.DatabasePath, attachmentsDirectory);
 
             TryDeleteFile(previousDatabase);
             TryDeleteDirectory(previousAttachments);
