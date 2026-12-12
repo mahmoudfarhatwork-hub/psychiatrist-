@@ -93,11 +93,18 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             var archivedSessionId = sessions.Create(new SessionDraft(archivedPatient.PatientId, DateTimeOffset.UtcNow,
                 30, "Synthetic archived test", "Original", "Assessment", "Progress", "Goal", "Plan", "Follow-up"));
             var archivedDraft = sessions.GetCurrentDraft(archivedSessionId)!;
+            var archivedAppointments = new SqliteAppointmentRepository(database);
+            var archivedAppointmentId = archivedAppointments.Create(new AppointmentDraft(
+                archivedPatient.PatientId, DateTimeOffset.Now.AddDays(20), 30, "Synthetic archived appointment"));
             patients.SetStatus(archivedPatient.PatientId, PatientStatus.Archived);
             Assert.Throws<InvalidOperationException>(() => sessions.ReviseNotes(archivedSessionId, archivedDraft with
             {
                 SubjectiveNotes = "Attempted archived edit"
             }));
+            Assert.Throws<InvalidOperationException>(() =>
+                sessions.SetStatus(archivedSessionId, SessionStatus.Completed));
+            Assert.Throws<InvalidOperationException>(() =>
+                archivedAppointments.SetStatus(archivedAppointmentId, AppointmentStatus.Attended));
 
             // Archived patient demographics cannot be silently edited either.
             Assert.Throws<InvalidOperationException>(() => patients.Update(
