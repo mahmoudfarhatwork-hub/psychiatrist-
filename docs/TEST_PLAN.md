@@ -1,6 +1,6 @@
 # Test plan and evidence — Psychiatric Clinic 0.5.4-preview
 
-**Updated:** 6 December 2026  
+**Updated:** 12 December 2026  
 **Release boundary:** Development preview only. Synthetic data only; no real patient information.
 
 ## Matching-head CI evidence before PR #5 merge
@@ -21,13 +21,13 @@ This is recorded as a **Windows Runner allocation/infrastructure blocker**. It i
 
 ## PR #7 — new PDF/CSV features, not yet verified
 
-PR #7 head `d989921372ec4a2789abf991bb3d2a57fda0d404` introduces the native in-memory PDF preview and aggregate-only finance CSV export. The PR is still Draft. The test project TargetFramework metadata was aligned to `net10.0-windows10.0.19041.0`; no test source files or test logic were changed.
+PR #7's last CI-attempted source head `d989921372ec4a2789abf991bb3d2a57fda0d404` introduced the native in-memory PDF preview and aggregate-only finance CSV export. The PR remains Draft. The test project TargetFramework metadata is aligned to `net10.0-windows10.0.19041.0`; this repair also pins the Windows CI SDK to `10.0.404` to match `global.json` and derives the installer version from `Directory.Build.props`.
 
-Latest Actions runs triggered for the PR head `d989921372ec4a2789abf991bb3d2a57fda0d404`:
+Last Actions attempts for the earlier source head `d989921372ec4a2789abf991bb3d2a57fda0d404`:
 - [Windows build and tests — 47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936)
 - [Installed WPF UI sandbox — 47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927)
 
-Both jobs failed before executing steps. The jobs API records have `runner_id=0`, empty runner names and empty step arrays. No compiler or test log was produced. This does not prove whether the new source compiles. GitHub Status reported Actions operational on 6 December; similar `runner_id=0` reports exist in recent public community discussions, but the cause for this repository remains unconfirmed. **Do not merge PR #7 until the existing Windows workflows complete successfully.**
+Both jobs stopped before executing steps. Their job records show `runner_id=0`, empty runner names and empty step arrays; no compiler or test log was produced. This is not a source-code failure result. The branch has since received additional feature, version-metadata and documentation commits using `[skip ci]`; those later commits have no workflow evidence. The current PR head must receive a complete Windows build/test and WPF acceptance run before merge.
 
 ## What the 54 automated tests cover
 
@@ -71,7 +71,7 @@ Branch `feat/v1-product-completion` and PR #7 contain:
 
 These changes have not completed build/CI or manual runtime acceptance. They are not part of main or the downloadable preview package.
 
-No source files under `tests/` or workflow files under `.github/workflows/` were changed on this parallel branch.
+The current branch now includes version/build-configuration updates in `.github/workflows/` and `Directory.Build.props`; no test, build or CI was executed for those updates.
 
 ## Module evidence and remaining manual checks
 
