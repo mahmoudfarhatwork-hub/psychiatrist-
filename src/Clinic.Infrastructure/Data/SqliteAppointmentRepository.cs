@@ -37,8 +37,9 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
         using (var patient = connection.CreateCommand())
         {
             patient.Transaction = transaction;
-            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status=$active;";
             patient.Parameters.AddWithValue("$id", draft.PatientId.ToString("D"));
+            patient.Parameters.AddWithValue("$active", (int)PatientStatus.Active);
             if (patient.ExecuteScalar() is null) throw new KeyNotFoundException("Active patient was not found.");
         }
         using (var conflict = connection.CreateCommand())
@@ -82,16 +83,37 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
 
     public void SetStatus(Guid appointmentId, AppointmentStatus status)
     {
+        if (appointmentId == Guid.Empty)
+            throw new ArgumentException("Appointment ID is required.", nameof(appointmentId));
+        if (!Enum.IsDefined(status) || status == AppointmentStatus.Booked)
+            throw new ArgumentOutOfRangeException(nameof(status), "A booked appointment can transition only to Attended, NoShow, Cancelled, or Rescheduled.");
+
         using var connection = database.OpenConnection();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "UPDATE Appointments SET Status=$status, UpdatedAt=$updated WHERE AppointmentId=$id;";
+        command.CommandText = """
+            UPDATE Appointments
+            SET Status=$status, UpdatedAt=$updated
+            WHERE AppointmentId=$id AND Status=$booked;
+            """;
         command.Parameters.AddWithValue("$status", (int)status);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+        command.Parameters.AddWithValue("$booked", (int)AppointmentStatus.Booked);
         var changed = command.ExecuteNonQuery();
-        if (changed == 0) throw new KeyNotFoundException("Appointment was not found.");
+        if (changed == 0)
+        {
+            using var find = connection.CreateCommand();
+            find.Transaction = transaction;
+            find.CommandText = "SELECT Status FROM Appointments WHERE AppointmentId=$id;";
+            find.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+            var current = find.ExecuteScalar();
+            if (current is null)
+                throw new KeyNotFoundException("Appointment was not found.");
+            throw new InvalidOperationException("Only a booked appointment can transition to a final status.");
+        }
+
         AuditWriter.Write(connection, transaction, "AppointmentStatusChanged", "Appointment", appointmentId.ToString("D"), status.ToString());
         transaction.Commit();
     }
