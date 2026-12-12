@@ -42,7 +42,7 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ### Backups and recovery
 
-- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked. The repair branch additionally matches every attachment record to exactly one direct-child `.pcatt` file, verifies decrypted size/hash, compares the manifest with the actual DB schema marker, and rejects out-of-range status values during encrypted DB verification. These checks are source-reviewed but not yet executed.
+- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked. The repair branch additionally matches every attachment record to exactly one direct-child `.pcatt` file, verifies decrypted size/hash asynchronously without synchronously blocking WPF, compares the manifest with the actual DB schema marker, and rejects out-of-range status values during encrypted DB verification. These checks are source-reviewed but not yet executed.
 - Same-install and clean-install restore now checkpoint staged database changes and remove sidecars before replacement. Rollback errors are aggregated; a failed rollback still requires operator recovery from preserved `.pre-restore` or staging material and must not be represented as an automatic success.
 - The restore failure-injection test is added as source only and has not been executed.
 - Local backup retention is not an off-device disaster-recovery plan. Maintain a separate protected copy.
