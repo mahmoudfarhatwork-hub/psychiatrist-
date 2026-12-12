@@ -47,11 +47,10 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
             conflict.Transaction = transaction;
             conflict.CommandText = """
                 SELECT COUNT(*) FROM Appointments
-                WHERE Status NOT IN ($cancelled,$rescheduled)
+                WHERE Status=$booked
                   AND StartsAt < $end AND EndsAt > $start;
                 """;
-            conflict.Parameters.AddWithValue("$cancelled", (int)AppointmentStatus.Cancelled);
-            conflict.Parameters.AddWithValue("$rescheduled", (int)AppointmentStatus.Rescheduled);
+            conflict.Parameters.AddWithValue("$booked", (int)AppointmentStatus.Booked);
             conflict.Parameters.AddWithValue("$start", start.ToString("O"));
             conflict.Parameters.AddWithValue("$end", end.ToString("O"));
             if (Convert.ToInt32(conflict.ExecuteScalar()) > 0)
