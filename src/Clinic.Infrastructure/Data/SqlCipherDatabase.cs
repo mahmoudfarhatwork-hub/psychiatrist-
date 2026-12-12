@@ -248,7 +248,20 @@ public sealed class SqlCipherDatabase : IDisposable
     /// then authenticates each file and verifies its plaintext size and SHA-256 against the row.
     /// This detects missing files, orphan files, duplicate IDs, and stale/corrupt content.
     /// </summary>
-    public void VerifyAttachmentInventory(string databasePath, string attachmentsDirectory)
+    /// <summary>
+    /// Synchronous compatibility wrapper. Application workflows should use the async method.
+    /// </summary>
+    public void VerifyAttachmentInventory(string databasePath, string attachmentsDirectory) =>
+        VerifyAttachmentInventoryAsync(databasePath, attachmentsDirectory).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Checks a one-to-one relationship between Attachments rows and encrypted .pcatt files,
+    /// then asynchronously authenticates each file and verifies plaintext size and SHA-256.
+    /// </summary>
+    public async Task VerifyAttachmentInventoryAsync(
+        string databasePath,
+        string attachmentsDirectory,
+        CancellationToken cancellationToken = default)
     {
         var fullDatabasePath = Path.GetFullPath(databasePath);
         var fullAttachmentsDirectory = Path.GetFullPath(attachmentsDirectory);
@@ -257,23 +270,25 @@ public sealed class SqlCipherDatabase : IDisposable
         if (!Directory.Exists(fullAttachmentsDirectory))
             throw new DirectoryNotFoundException("Encrypted attachment directory is missing.");
 
-        using var verifier = new SqlCipherDatabase(fullDatabasePath, _databaseKey, _sqlCipherLicense);
-        using var connection = verifier.OpenConnection();
         var records = new Dictionary<Guid, (long PlainSize, string Sha256)>();
+        using (var verifier = new SqlCipherDatabase(fullDatabasePath, _databaseKey, _sqlCipherLicense))
+        using (var connection = verifier.OpenConnection())
         using (var command = connection.CreateCommand())
         {
             command.CommandText = "SELECT AttachmentId,PlainSize,Sha256 FROM Attachments;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (!Guid.TryParse(reader.GetString(0), out var attachmentId) || attachmentId == Guid.Empty)
                     throw new InvalidDataException("Attachment table contains an invalid attachment ID.");
-                if (reader.GetInt64(1) < 0)
+                var plainSize = reader.GetInt64(1);
+                if (plainSize < 0)
                     throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid plaintext size.");
                 var sha256 = reader.GetString(2);
                 if (sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
                     throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid SHA-256 value.");
-                if (!records.TryAdd(attachmentId, (reader.GetInt64(1), sha256)))
+                if (!records.TryAdd(attachmentId, (plainSize, sha256)))
                     throw new InvalidDataException($"Attachment ID {attachmentId:D} is duplicated in the database.");
             }
         }
@@ -281,6 +296,7 @@ public sealed class SqlCipherDatabase : IDisposable
         var filesById = new Dictionary<Guid, string>();
         foreach (var file in Directory.EnumerateFiles(fullAttachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(file)), fullAttachmentsDirectory,
                     OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
                 throw new InvalidDataException("Encrypted attachments must be stored directly inside the PatientFiles root.");
@@ -298,12 +314,13 @@ public sealed class SqlCipherDatabase : IDisposable
 
         foreach (var record in records)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             if (!filesById.TryGetValue(record.Key, out var file))
                 throw new InvalidDataException($"Encrypted file for attachment {record.Key:D} is missing.");
 
             using var store = new Clinic.Infrastructure.Storage.EncryptedAttachmentStore(
                 Path.GetDirectoryName(file)!, _databaseKey);
-            var plaintext = store.ReadAsync(record.Key, file).GetAwaiter().GetResult();
+            var plaintext = await store.ReadAsync(record.Key, file, cancellationToken).ConfigureAwait(false);
             try
             {
                 if (plaintext.LongLength != record.Value.PlainSize)
