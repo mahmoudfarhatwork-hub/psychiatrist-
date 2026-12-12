@@ -118,6 +118,24 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             appointments.SetStatus(appointmentId, AppointmentStatus.Attended);
             Assert.Equal(AppointmentStatus.Attended,
                 Assert.Single(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2))).Status);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                appointments.SetStatus(appointmentId, (AppointmentStatus)999));
+            Assert.Throws<InvalidOperationException>(() =>
+                appointments.SetStatus(appointmentId, AppointmentStatus.Cancelled));
+
+            // Completed/no-show/cancelled/rescheduled appointments no longer occupy a booking slot.
+            var replacementAfterAttendance = appointments.Create(new AppointmentDraft(
+                otherPatient.PatientId, appointmentStart, 30, "Synthetic replacement after attendance"));
+            Assert.NotEqual(appointmentId, replacementAfterAttendance);
+
+            // Paused patients may retain/read existing records but cannot receive a new booking or session.
+            var pausedPatient = patients.Create(new PatientDraft("Synthetic Paused Patient", null, null, null, null, null, null));
+            patients.SetStatus(pausedPatient.PatientId, PatientStatus.Paused);
+            Assert.Throws<KeyNotFoundException>(() => appointments.Create(
+                new AppointmentDraft(pausedPatient.PatientId, appointmentStart.AddDays(1), 30, "Paused patient booking")));
+            Assert.Throws<KeyNotFoundException>(() => sessions.Create(new SessionDraft(
+                pausedPatient.PatientId, DateTimeOffset.UtcNow, 30, "Paused patient session",
+                "Subjective", "Assessment", "Progress", "Goal", "Plan", "Follow-up")));
 
             // Clinician-authored assessment template and answers; no inferred diagnosis or automated score.
             var assessments = new SqliteAssessmentRepository(database);
