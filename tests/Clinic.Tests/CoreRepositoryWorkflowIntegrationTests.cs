@@ -65,6 +65,8 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 50, "Synthetic follow-up", "Subjective v1", "Assessment v1", "Progress v1", "Goal", "Plan", "Follow-up"));
             var currentDraft = sessions.GetCurrentDraft(sessionId)
                 ?? throw new InvalidOperationException("Synthetic session draft was not reloaded.");
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                sessions.SetStatus(sessionId, (SessionStatus)999));
             sessions.ReviseNotes(sessionId, currentDraft with
             {
                 SubjectiveNotes = "Subjective v2",
@@ -110,6 +112,8 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             Assert.Throws<InvalidOperationException>(() => patients.Update(
                 archivedPatient.PatientId,
                 new PatientDraft("Attempted archived patient edit", null, null, null, null, null, null)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                patients.SetStatus(patient.PatientId, (PatientStatus)999));
 
             // Appointment overlap prevention and state transition.
             var appointments = new SqliteAppointmentRepository(database);
