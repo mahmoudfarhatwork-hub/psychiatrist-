@@ -185,14 +185,19 @@ public sealed class SqlCipherDatabase : IDisposable
 
         // Re-check persisted values on every startup, including databases already marked v3.
         // This catches corruption or out-of-band edits even when the version marker is current.
-        using var persistedStatusCheck = connection.CreateCommand();
-        persistedStatusCheck.CommandText = """
+        VerifyPersistedStatusValues(connection);
+    }
+
+    private static void VerifyPersistedStatusValues(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
             SELECT
               (SELECT COUNT(*) FROM Patients WHERE Status NOT BETWEEN 0 AND 2) +
               (SELECT COUNT(*) FROM Sessions WHERE Status NOT BETWEEN 0 AND 2) +
               (SELECT COUNT(*) FROM Appointments WHERE Status NOT BETWEEN 0 AND 4);
             """;
-        if (Convert.ToInt64(persistedStatusCheck.ExecuteScalar()) != 0)
+        if (Convert.ToInt64(command.ExecuteScalar()) != 0)
             throw new InvalidDataException(
                 "The clinic database contains invalid patient, session, or appointment status values.");
     }
@@ -235,6 +240,7 @@ public sealed class SqlCipherDatabase : IDisposable
         using var verifier = new SqlCipherDatabase(fullPath, _databaseKey, _sqlCipherLicense);
         using var connection = verifier.OpenConnection();
         VerifyDatabaseIntegrity(connection);
+        VerifyPersistedStatusValues(connection);
     }
 
     /// <summary>
