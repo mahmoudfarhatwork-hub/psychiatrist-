@@ -187,8 +187,9 @@ public sealed class SqliteAttachmentRepository
             using (var patient = connection.CreateCommand())
             {
                 patient.Transaction = transaction;
-                patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+                patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>$archived;";
                 patient.Parameters.AddWithValue("$id", patientId.ToString("D"));
+                patient.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
                 if (patient.ExecuteScalar() is null)
                     throw new KeyNotFoundException("ملف المريض غير موجود أو مؤرشف.");
             }
