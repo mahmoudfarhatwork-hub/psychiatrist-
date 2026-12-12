@@ -76,7 +76,7 @@ public sealed class SqlCipherSchemaVersionTests
             using var verifyConnection = verify.OpenConnection();
             using var verifyCommand = verifyConnection.CreateCommand();
             verifyCommand.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
-            Assert.Equal(2, Convert.ToInt32(verifyCommand.ExecuteScalar()));
+            Assert.Equal(3, Convert.ToInt32(verifyCommand.ExecuteScalar()));
         }
         finally
         {
@@ -107,6 +107,74 @@ public sealed class SqlCipherSchemaVersionTests
             using var candidate = new SqlCipherDatabase(databasePath, key);
             var exception = Assert.Throws<InvalidDataException>(() => candidate.Initialize());
             Assert.Contains("no schema-version marker", exception.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    [Fact]
+    public void StatusTriggersRejectInvalidEnumsAndTerminalStateReopening()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicStatusConstraintTests", Guid.NewGuid().ToString("N"));
+        var paths = new ClinicPaths(root);
+        var key = RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            using var database = new SqlCipherDatabase(paths.DatabasePath, key);
+            database.Initialize();
+
+            var patients = new SqlitePatientRepository(database);
+            var patient = patients.Create(new Clinic.Domain.Models.PatientDraft(
+                "Synthetic Status Constraint Patient", null, null, null, null, null, null));
+            using (var connection = database.OpenConnection())
+            using (var invalidPatientStatus = connection.CreateCommand())
+            {
+                invalidPatientStatus.CommandText = "UPDATE Patients SET Status=99 WHERE PatientId=$id;";
+                invalidPatientStatus.Parameters.AddWithValue("$id", patient.PatientId.ToString("D"));
+                Assert.Throws<SqliteException>(() => invalidPatientStatus.ExecuteNonQuery());
+            }
+
+            var sessions = new SqliteSessionRepository(database);
+            var sessionId = sessions.Create(new Clinic.Domain.Models.SessionDraft(
+                patient.PatientId, DateTimeOffset.UtcNow, 30, "Synthetic status constraint",
+                "Subjective", "Assessment", "Progress", "Goal", "Plan", "Follow-up"));
+            using (var connection = database.OpenConnection())
+            using (var complete = connection.CreateCommand())
+            {
+                complete.CommandText = "UPDATE Sessions SET Status=1 WHERE SessionId=$id;";
+                complete.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+                Assert.Equal(1, complete.ExecuteNonQuery());
+            }
+            using (var connection = database.OpenConnection())
+            using (var reopen = connection.CreateCommand())
+            {
+                reopen.CommandText = "UPDATE Sessions SET Status=2 WHERE SessionId=$id;";
+                reopen.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+                Assert.Throws<SqliteException>(() => reopen.ExecuteNonQuery());
+            }
+
+            var appointments = new SqliteAppointmentRepository(database);
+            var appointmentId = appointments.Create(new Clinic.Domain.Models.AppointmentDraft(
+                patient.PatientId, DateTimeOffset.Now.AddDays(5), 30, "Synthetic status constraint"));
+            using (var connection = database.OpenConnection())
+            using (var attend = connection.CreateCommand())
+            {
+                attend.CommandText = "UPDATE Appointments SET Status=1 WHERE AppointmentId=$id;";
+                attend.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+                Assert.Equal(1, attend.ExecuteNonQuery());
+            }
+            using (var connection = database.OpenConnection())
+            using (var reopen = connection.CreateCommand())
+            {
+                reopen.CommandText = "UPDATE Appointments SET Status=3 WHERE AppointmentId=$id;";
+                reopen.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+                Assert.Throws<SqliteException>(() => reopen.ExecuteNonQuery());
+            }
         }
         finally
         {
