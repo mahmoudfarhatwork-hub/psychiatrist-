@@ -187,8 +187,9 @@ public sealed class SqliteClinicalRecordRepository(SqlCipherDatabase database)
     {
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>$archived;";
         command.Parameters.AddWithValue("$id", patientId.ToString("D"));
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         if (command.ExecuteScalar() is null) throw new KeyNotFoundException("ملف المريض غير موجود أو مؤرشف.");
     }
 
