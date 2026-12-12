@@ -136,6 +136,10 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             Assert.Throws<KeyNotFoundException>(() => sessions.Create(new SessionDraft(
                 pausedPatient.PatientId, DateTimeOffset.UtcNow, 30, "Paused patient session",
                 "Subjective", "Assessment", "Progress", "Goal", "Plan", "Follow-up")));
+            var finance = new SqliteFinanceRepository(database);
+            var pausedPatientReceipt = finance.RecordPayment(new PaymentDraft(
+                pausedPatient.PatientId, 1_000, "EGP", "Cash", "Synthetic paused-patient balance settlement", null));
+            Assert.False(string.IsNullOrWhiteSpace(pausedPatientReceipt));
 
             // Clinician-authored assessment template and answers; no inferred diagnosis or automated score.
             var assessments = new SqliteAssessmentRepository(database);
