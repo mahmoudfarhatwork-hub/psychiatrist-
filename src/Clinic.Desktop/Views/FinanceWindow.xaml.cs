@@ -25,7 +25,8 @@ public partial class FinanceWindow : Window
         FromDateInput.SelectedDate = firstDay;
         ToDateInput.SelectedDate = DateTime.Today;
 
-        PatientInput.ItemsSource = patients.Where(p => p.Status == PatientStatus.Active).ToList();
+        // Paused patients may still have outstanding balances; only archived files are excluded.
+        PatientInput.ItemsSource = patients.Where(p => p.Status != PatientStatus.Archived).ToList();
         if (PatientInput.Items.Count > 0)
             PatientInput.SelectedIndex = 0;
         else
