@@ -174,4 +174,64 @@ public sealed class BackupRestoreIntegrationTests
         }
     }
 
+
+    [Fact]
+    public async Task BackupVerificationRejectsMissingAttachmentStillReferencedByDatabase()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicBackupInventory", Guid.NewGuid().ToString("N"));
+        var tamperRoot = Path.Combine(Path.GetTempPath(), "ClinicBackupInventory", Guid.NewGuid().ToString("N"));
+        byte[]? databaseKey = null;
+        try
+        {
+            var paths = new ClinicPaths(root);
+            var security = new SecurityBootstrap(paths);
+            using (var setup = security.PrepareFirstRun("Clinic-Backup-Inventory-Password-2026"))
+            {
+                databaseKey = setup.Result.DatabaseKey.ToArray();
+                security.CommitFirstRun(setup);
+            }
+
+            using var database = new SqlCipherDatabase(paths.DatabasePath, databaseKey);
+            database.Initialize();
+            var patient = new SqlitePatientRepository(database).Create(
+                new PatientDraft("Synthetic Attachment Inventory Patient", null, null, null, null, null, null));
+            var attachments = new SqliteAttachmentRepository(database, paths.PatientFilesPath);
+            await using (var source = new MemoryStream(Encoding.ASCII.GetBytes(
+                "%PDF-1.4\nSynthetic attachment inventory test\n%%EOF")))
+            {
+                await attachments.AddForPatientAsync(patient.PatientId, "inventory.pdf", source);
+            }
+
+            var backups = new BackupService(database, paths.PatientFilesPath, paths.RecoveryEnvelopePath, paths.BackupsPath);
+            var validBackup = Path.Combine(paths.BackupsPath, "inventory-valid.pcbackup");
+            await backups.CreateBackupAsync(validBackup);
+
+            Directory.CreateDirectory(tamperRoot);
+            ZipFile.ExtractToDirectory(validBackup, tamperRoot);
+            var archivedAttachments = Path.Combine(tamperRoot, "PatientFiles");
+            foreach (var file in Directory.EnumerateFiles(archivedAttachments, "*.pcatt", SearchOption.AllDirectories))
+                File.Delete(file);
+
+            var manifestPath = Path.Combine(tamperRoot, "manifest.json");
+            var manifest = JsonSerializer.Deserialize<BackupManifest>(await File.ReadAllTextAsync(manifestPath))
+                ?? throw new InvalidDataException("Synthetic backup manifest could not be loaded.");
+            var retainedFiles = manifest.Files
+                .Where(entry => !entry.RelativePath.StartsWith("PatientFiles/", StringComparison.Ordinal))
+                .ToList();
+            await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest with { Files = retainedFiles }));
+
+            var invalidBackup = Path.Combine(paths.BackupsPath, "inventory-missing-attachment.pcbackup");
+            ZipFile.CreateFromDirectory(tamperRoot, invalidBackup, CompressionLevel.NoCompression, includeBaseDirectory: false);
+
+            await Assert.ThrowsAsync<InvalidDataException>(() => backups.VerifyBackupAsync(invalidBackup));
+        }
+        finally
+        {
+            if (databaseKey is not null) CryptographicOperations.ZeroMemory(databaseKey);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+            try { Directory.Delete(tamperRoot, recursive: true); } catch (IOException) { }
+        }
+    }
 }
