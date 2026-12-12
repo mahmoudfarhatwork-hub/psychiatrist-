@@ -49,7 +49,8 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                     stream.Length, Convert.ToHexString(hash)));
             }
             entries = entries.OrderBy(x => x.RelativePath, StringComparer.Ordinal).ToList();
-            var manifest = new BackupManifest(1, ClinicSchema.Version, DateTimeOffset.UtcNow, entries);
+            var databaseSchemaVersion = database.GetEncryptedDatabaseSchemaVersion(dbPath);
+            var manifest = new BackupManifest(1, databaseSchemaVersion, DateTimeOffset.UtcNow, entries);
             await File.WriteAllTextAsync(Path.Combine(working, "manifest.json"),
                 JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
 
@@ -343,7 +344,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         command.Parameters.AddWithValue("$destination", destination);
         command.Parameters.AddWithValue("$size", size);
         command.Parameters.AddWithValue("$sha", hash);
-        command.Parameters.AddWithValue("$schema", ClinicSchema.Version);
+        command.Parameters.AddWithValue("$schema", database.GetEncryptedDatabaseSchemaVersion(database.DatabasePath));
         command.ExecuteNonQuery();
     }
 
