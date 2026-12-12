@@ -75,7 +75,9 @@ jobs:
           choco install innosetup --no-progress -y
           $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
           if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed." }
-          & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
+          $appVersion = (dotnet msbuild src/Clinic.Desktop/Clinic.Desktop.csproj -getProperty:Version -nologo).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($appVersion)) { throw "Unable to read the application version from Directory.Build.props." }
+          & $compiler "/DAppVersion=$appVersion" "installer/PsychiatricClinic.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE." }
 
       - name: Smoke-test Windows installer install and uninstall
