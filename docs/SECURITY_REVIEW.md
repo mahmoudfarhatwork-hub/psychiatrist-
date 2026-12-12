@@ -13,9 +13,9 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 - Added source-only regression coverage for failed restore rollback and login-throttle persistence.
 - Backup verification now compares the manifest schema marker with the actual encrypted database marker and verifies a one-to-one attachment inventory against database records, including authenticated plaintext size and SHA-256 checks.
 - Clean-install restore verifies the archive using the recovery-derived key, checks the manifest/database schema match, migrates only the staged database, and verifies the migrated database, foreign keys, and full attachment inventory before committing DPAPI/security state.
-- New appointment/session creation now requires an Active patient; appointment transitions are limited to valid final states from Booked, and terminal appointments no longer count as active overlap conflicts.
+- New appointment/session creation now requires an Active patient; Paused patients may still settle existing balances, and Archived patients cannot be edited or transition existing sessions/appointments. Appointment and session transitions are limited to valid transitions from Booked/Draft, terminal items cannot be reopened, and terminal appointments no longer count as active overlap conflicts. Schema v3 adds persistent database triggers for status ranges and terminal transitions.
 - Windows workflows now use the exact .NET SDK pinned by global.json and obtain installer version from the central project version metadata.
-- Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2 migration, paused-patient creation guards, and appointment terminal transitions/rebooking. None have been executed.
+- Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2→v3 migration, paused-patient creation guards, and appointment terminal transitions/rebooking. None have been executed.
 
 ## Security boundaries and remaining limitations
 
