@@ -436,7 +436,9 @@ public partial class MainWindow : Window
     {
         try
         {
-            var patients = _patients.Search().Where(p => p.Status == PatientStatus.Active).ToList();
+            // Paused patients cannot receive new sessions/bookings, but existing balances
+            // still need to be settled. Only archived patients are excluded from finance.
+            var patients = _patients.Search().Where(p => p.Status != PatientStatus.Archived).ToList();
             var window = new FinanceWindow(_database, patients) { Owner = this };
             ShowOwnedDialog(window);
         }
