@@ -160,12 +160,36 @@ public sealed class SqliteSessionRepository(SqlCipherDatabase database) : ISessi
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "UPDATE Sessions SET Status=$status WHERE SessionId=$id AND Status=$draft;";
+        command.CommandText = """
+            UPDATE Sessions
+            SET Status=$status
+            WHERE SessionId=$id
+              AND Status=$draft
+              AND EXISTS (
+                SELECT 1 FROM Patients p
+                WHERE p.PatientId=Sessions.PatientId AND p.Status<>$archived
+              );
+            """;
         command.Parameters.AddWithValue("$status", (int)status);
         command.Parameters.AddWithValue("$id", sessionId.ToString("D"));
         command.Parameters.AddWithValue("$draft", (int)SessionStatus.Draft);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         if (command.ExecuteNonQuery() == 0)
-            throw new InvalidOperationException("الجلسة غير موجودة أو أنها مكتملة/ملغاة بالفعل.");
+        {
+            using var find = connection.CreateCommand();
+            find.Transaction = transaction;
+            find.CommandText = """
+                SELECT s.Status,p.Status
+                FROM Sessions s INNER JOIN Patients p ON p.PatientId=s.PatientId
+                WHERE s.SessionId=$id;
+                """;
+            find.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+            using var reader = find.ExecuteReader();
+            if (!reader.Read()) throw new KeyNotFoundException("Session was not found.");
+            if (reader.GetInt32(1) == (int)PatientStatus.Archived)
+                throw new InvalidOperationException("لا يمكن تغيير حالة جلسة مرتبطة بملف مريض مؤرشف.");
+            throw new InvalidOperationException("الجلسة مكتملة أو ملغاة بالفعل.");
+        }
         AuditWriter.Write(connection, transaction, "SessionStatusChanged", "Session", sessionId.ToString("D"), status.ToString());
         transaction.Commit();
     }
