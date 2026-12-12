@@ -136,7 +136,9 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                 manifest.Files.Count(x => x.RelativePath == "recovery-envelope.json") != 1)
                 throw new InvalidDataException("Backup must contain exactly one database and one recovery envelope.");
             var databasePath = Path.Combine(working, "clinic.db");
-            var attachmentEntries = manifest.Files.Where(x => x.RelativePath.StartsWith("PatientFiles/", StringComparison.Ordinal)).ToList();
+            var attachmentsPath = Path.Combine(working, "PatientFiles");
+            Directory.CreateDirectory(attachmentsPath);
+
             if (!string.IsNullOrWhiteSpace(recoveryCode))
             {
                 var envelopeJson = await File.ReadAllTextAsync(Path.Combine(working, "recovery-envelope.json"), cancellationToken);
@@ -144,17 +146,23 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                 try
                 {
                     using var recoveryVerifier = new SqlCipherDatabase(databasePath, recoveryKey);
+                    var actualSchemaVersion = recoveryVerifier.GetEncryptedDatabaseSchemaVersion(databasePath);
+                    if (actualSchemaVersion != manifest.DatabaseSchemaVersion)
+                        throw new InvalidDataException(
+                            $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
                     recoveryVerifier.VerifyEncryptedDatabase(databasePath);
-                    foreach (var entry in attachmentEntries)
-                        recoveryVerifier.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                    recoveryVerifier.VerifyAttachmentInventory(databasePath, attachmentsPath);
                 }
                 finally { CryptographicOperations.ZeroMemory(recoveryKey); }
             }
             else
             {
+                var actualSchemaVersion = database.GetEncryptedDatabaseSchemaVersion(databasePath);
+                if (actualSchemaVersion != manifest.DatabaseSchemaVersion)
+                    throw new InvalidDataException(
+                        $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
                 database.VerifyEncryptedDatabase(databasePath);
-                foreach (var entry in attachmentEntries)
-                    database.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                database.VerifyAttachmentInventory(databasePath, attachmentsPath);
             }
             return manifest;
         }
