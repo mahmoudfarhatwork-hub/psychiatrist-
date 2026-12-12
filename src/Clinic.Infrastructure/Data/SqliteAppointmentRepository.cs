@@ -94,22 +94,33 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
         command.CommandText = """
             UPDATE Appointments
             SET Status=$status, UpdatedAt=$updated
-            WHERE AppointmentId=$id AND Status=$booked;
+            WHERE AppointmentId=$id
+              AND Status=$booked
+              AND EXISTS (
+                SELECT 1 FROM Patients p
+                WHERE p.PatientId=Appointments.PatientId AND p.Status<>$archived
+              );
             """;
         command.Parameters.AddWithValue("$status", (int)status);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
         command.Parameters.AddWithValue("$booked", (int)AppointmentStatus.Booked);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         var changed = command.ExecuteNonQuery();
         if (changed == 0)
         {
             using var find = connection.CreateCommand();
             find.Transaction = transaction;
-            find.CommandText = "SELECT Status FROM Appointments WHERE AppointmentId=$id;";
+            find.CommandText = """
+                SELECT a.Status,p.Status
+                FROM Appointments a INNER JOIN Patients p ON p.PatientId=a.PatientId
+                WHERE a.AppointmentId=$id;
+                """;
             find.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
-            var current = find.ExecuteScalar();
-            if (current is null)
-                throw new KeyNotFoundException("Appointment was not found.");
+            using var reader = find.ExecuteReader();
+            if (!reader.Read()) throw new KeyNotFoundException("Appointment was not found.");
+            if (reader.GetInt32(1) == (int)PatientStatus.Archived)
+                throw new InvalidOperationException("Cannot change an appointment linked to an archived patient.");
             throw new InvalidOperationException("Only a booked appointment can transition to a final status.");
         }
 
