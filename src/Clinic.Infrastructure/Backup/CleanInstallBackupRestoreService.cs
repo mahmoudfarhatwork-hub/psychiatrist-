@@ -87,7 +87,7 @@ public sealed class CleanInstallBackupRestoreService
                     stagedDatabase, securityChange.Result.DatabaseKey, _sqlCipherLicense);
                 stagedDatabaseVerifier.Initialize();
                 stagedDatabaseVerifier.VerifyEncryptedDatabase(stagedDatabase);
-                stagedDatabaseVerifier.VerifyAttachmentInventory(stagedDatabase, stagedAttachments);
+                await stagedDatabaseVerifier.VerifyAttachmentInventoryAsync(stagedDatabase, stagedAttachments, cancellationToken);
                 stagedDatabaseVerifier.CheckpointForFileReplacement();
                 BackupService.DeleteSqliteSidecars(stagedDatabase);
             }
@@ -156,7 +156,7 @@ public sealed class CleanInstallBackupRestoreService
                            pending.StagedDatabase, databaseKey, _sqlCipherLicense))
                 {
                     stagedVerifier.VerifyEncryptedDatabase(pending.StagedDatabase);
-                    stagedVerifier.VerifyAttachmentInventory(pending.StagedDatabase, pending.StagedAttachments);
+                    await stagedVerifier.VerifyAttachmentInventoryAsync(pending.StagedDatabase, pending.StagedAttachments, cancellationToken);
                     stagedVerifier.CheckpointForFileReplacement();
                 }
                 BackupService.DeleteSqliteSidecars(pending.StagedDatabase);
@@ -174,7 +174,7 @@ public sealed class CleanInstallBackupRestoreService
             using (var finalVerifier = new SqlCipherDatabase(_paths.DatabasePath, databaseKey, _sqlCipherLicense))
             {
                 finalVerifier.VerifyEncryptedDatabase(_paths.DatabasePath);
-                finalVerifier.VerifyAttachmentInventory(_paths.DatabasePath, _paths.PatientFilesPath);
+                await finalVerifier.VerifyAttachmentInventoryAsync(_paths.DatabasePath, _paths.PatientFilesPath, cancellationToken);
             }
 
             // The new DPAPI-protected key, new password verifier, and rotated recovery envelope
