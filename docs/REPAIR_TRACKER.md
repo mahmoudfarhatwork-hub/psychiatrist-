@@ -17,18 +17,19 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Fix restore rollback ordering: remove the failed database and its -wal, -shm, and -journal sidecars before putting the previous database back; report incomplete rollback as an aggregate error.
 - [x] Add source-only regression tests for restore failure rollback and login-throttle persistence.
 - [x] Add source-only tests for PDF input rejection and decrypted-buffer clearing.
+- [x] Add source-only tests for v2 → v3 migration, status triggers, and archived patient terminal-transition guards.
 - [x] Extract finance summary CSV generation into a deterministic helper and add source-only culture/date/amount tests.
 - [x] Document single-user authorization limits, audit-trail limitations, attachment retention policy, and release gates in docs/SECURITY_REVIEW.md.
 - [x] Disable the clinic main window while backup, verification, and restore operations run to prevent UI-originated writes racing the backup snapshot.
 - [x] Allow full backup verification with the recovery code, verifying that the recovered key opens the encrypted database and attachment blobs.
-- [x] Add sequential database migration handling (v1 → v2 baseline marker transition); future schema changes must register explicit migrations.
+- [x] Add sequential database migrations v1 → v2 → v3; v2 → v3 preflights persisted status values and installs DB triggers for enum ranges and terminal session/appointment transitions.
 - [x] Record the assembly version in audit rows instead of a hardcoded version.
 - [x] Correct stale implementation and test-plan statements about PR #5 being unmerged.
 - [x] Verify backup attachment inventory one-to-one against database AttachmentId records; authenticate each encrypted file and compare plaintext size and SHA-256; reject missing, duplicate, nested/non-canonical, and orphaned files.
 - [x] Compare the actual SQLCipher SchemaInfo.Version with BackupManifest.DatabaseSchemaVersion instead of trusting the manifest alone.
 - [x] Migrate only the staged clean-install database, then verify current schema, SQLCipher integrity, foreign keys, and attachment inventory before saving the new DPAPI/security state.
 - [x] Record the actual database schema version in backup manifests and BackupHistory, including supported older database snapshots.
-- [x] Require PatientStatus.Active for new sessions and appointments; paused patients retain existing records but cannot receive new bookings/sessions.
+- [x] Require PatientStatus.Active for new sessions and appointments; paused patients may still settle existing finance balances; archived patients cannot receive edits or session/appointment status changes.
 - [x] Validate appointment target states and permit transitions only from Booked; terminal appointments no longer occupy overlapping booking slots.
 - [x] Pin Windows CI to the exact .NET SDK in global.json and derive installer AppVersion from the single Directory.Build.props version.
 - [x] Align 0.5.4 assembly, file, informational, audit, and installer version metadata.
