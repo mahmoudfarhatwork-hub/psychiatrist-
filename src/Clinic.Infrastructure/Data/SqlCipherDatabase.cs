@@ -182,6 +182,19 @@ public sealed class SqlCipherDatabase : IDisposable
             transaction.Commit();
             databaseVersion++;
         }
+
+        // Re-check persisted values on every startup, including databases already marked v3.
+        // This catches corruption or out-of-band edits even when the version marker is current.
+        using var persistedStatusCheck = connection.CreateCommand();
+        persistedStatusCheck.CommandText = """
+            SELECT
+              (SELECT COUNT(*) FROM Patients WHERE Status NOT BETWEEN 0 AND 2) +
+              (SELECT COUNT(*) FROM Sessions WHERE Status NOT BETWEEN 0 AND 2) +
+              (SELECT COUNT(*) FROM Appointments WHERE Status NOT BETWEEN 0 AND 4);
+            """;
+        if (Convert.ToInt64(persistedStatusCheck.ExecuteScalar()) != 0)
+            throw new InvalidDataException(
+                "The clinic database contains invalid patient, session, or appointment status values.");
     }
 
     /// <summary>
