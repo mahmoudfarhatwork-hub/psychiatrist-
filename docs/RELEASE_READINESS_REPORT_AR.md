@@ -1,6 +1,6 @@
 # تقرير الجاهزية والإطلاق — Psychiatric Clinic
 
-**التاريخ:** 6 ديسمبر 2026  
+**التاريخ:** 12 ديسمبر 2026  
 **المستودع:** mahmoudfarhatwork-hub/psychiatrist-  
 **Main commit:** 813b0642ba5d774ae7bbdb0e58e8e6b3566396e2  
 **الإصدار:** 0.5.4-preview
@@ -50,7 +50,11 @@
 - معاينة PDF صفحة بصفحة من الذاكرة.
 - تصدير CSV لملخص مالي مجمّع للفترة المختارة دون بيانات مرضى أو تفاصيل سريرية.
 
-تشغيلا Windows CI وWPF sandbox الأحدث رقم [47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936) و[47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927) فشلا قبل تنفيذ أي خطوة؛ سجلات jobs تظهر `runner_id=0` و`steps=[]` دون Runner أو Logs. هذا لا يثبت نجاح أو فشل ترجمة الكود. صفحة حالة GitHub أظهرت أن Actions تعمل طبيعيًا في 6 ديسمبر، لذا السبب المحدد لهذا المستودع غير محسوم. لا تدمج PR #7 حتى تنجح اختبارات Windows وواجهة WPF. تم تعديل سطر TargetFramework في مشروع الاختبارات فقط لمواءمة Windows SDK؛ لم تتغير الاختبارات أو Assertions.
+آخر محاولتي Windows CI وWPF sandbox [47619470936](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470936) و[47619470927](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47619470927) كانتا على الرأس الأقدم `d989921372ec4a2789abf991bb3d2a57fda0d404`، وتوقفتا قبل أي خطوة؛ سجلات jobs تظهر `runner_id=0` و`steps=[]` دون Runner أو Logs. هذا ليس فشل ترجمة أو اختبارات. أضيفت بعد ذلك تعديلات على الفرع، منها توحيد `Directory.Build.props` إلى `0.5.4` وتثبيت .NET SDK `10.0.404` وربط رقم المثبت بإصدار المشروع. لم تُشغّل هذه التعديلات ولا يوجد دليل CI على رأس PR #7 الحالي. لا تدمج PR #7 قبل نجاح البناء والاختبارات وقبول WPF على رأسه النهائي.
+
+## إصلاحات PR #9 المستقلة — غير مدمجة وغير متحققة
+
+[PR #9](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/9) يعالج سلامة فهرس المرفقات والنسخ، مطابقة إصدار قاعدة البيانات مع Manifest، ترحيل قاعدة الاستعادة النظيفة قبل اعتماد الملف الأمني الجديد، انتقالات حالة المواعيد، وحراسة إنشاء الجلسات والمواعيد للمرضى النشطين. أضيفت حالات اختبار مصدرية لهذه الإصلاحات، لكنها لم تُشغّل. PR #9 ما زال Draft.
 
 ## الحزمة المتاحة
 
