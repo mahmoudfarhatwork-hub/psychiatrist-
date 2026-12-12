@@ -55,12 +55,23 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
                         patientId, "portable-consent.pdf", source);
                 attachmentId = attachment.AttachmentId;
 
+                // Simulate a supported v1 database snapshot. The manifest must record the
+                // database's real schema marker, and clean-install restore must migrate the staged
+                // copy to the current schema before committing the new profile.
+                using (var migrationSource = sourceDatabase.OpenConnection())
+                using (var migrationCommand = migrationSource.CreateCommand())
+                {
+                    migrationCommand.CommandText = "UPDATE SchemaInfo SET Version=1 WHERE Id=1;";
+                    Assert.Equal(1, migrationCommand.ExecuteNonQuery());
+                }
+                sourceDatabase.CheckpointForFileReplacement();
+
                 var backup = new BackupService(
                     sourceDatabase,
                     sourcePaths.PatientFilesPath,
                     sourcePaths.RecoveryEnvelopePath,
                     sourcePaths.BackupsPath);
-                await backup.CreateBackupAsync(archivePath);
+                var sourceManifest = await backup.CreateBackupAsync(archivePath);
                 await backup.VerifyBackupAsync(archivePath);
             }
 
@@ -84,6 +95,7 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
 
             using var restoredDatabase = new SqlCipherDatabase(destinationPaths.DatabasePath, restoredKey);
             restoredDatabase.VerifyEncryptedDatabase(destinationPaths.DatabasePath);
+            Assert.Equal(2, restoredDatabase.GetEncryptedDatabaseSchemaVersion(destinationPaths.DatabasePath));
 
             // The destination profile has a different absolute root. Attachment lookup must
             // resolve by AttachmentId under the destination's PatientFiles directory.
