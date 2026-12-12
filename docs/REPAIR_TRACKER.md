@@ -17,7 +17,8 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Fix restore rollback ordering: remove the failed database and its -wal, -shm, and -journal sidecars before putting the previous database back; report incomplete rollback as an aggregate error.
 - [x] Add source-only regression tests for restore failure rollback and login-throttle persistence.
 - [x] Add source-only tests for PDF input rejection and decrypted-buffer clearing.
-- [x] Add source-only tests for v2 → v3 migration, status triggers, archived patient terminal-transition guards, and invalid PatientStatus/SessionStatus inputs.
+- [x] Add source-only tests for v2 → v3 migration, status triggers, archived patient terminal-transition guards, invalid PatientStatus/SessionStatus inputs, and rejecting invalid persisted statuses during startup/backup verification.
+- [x] Make clean-install rollback attempt every file/directory restoration independently and aggregate rollback failures instead of stopping at the first failed move.
 - [x] Extract finance summary CSV generation into a deterministic helper and add source-only culture/date/amount tests.
 - [x] Document single-user authorization limits, audit-trail limitations, attachment retention policy, and release gates in docs/SECURITY_REVIEW.md.
 - [x] Disable the clinic main window while backup, verification, and restore operations run to prevent UI-originated writes racing the backup snapshot.
