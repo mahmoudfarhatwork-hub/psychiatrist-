@@ -14,12 +14,13 @@ public sealed class SqlitePatientRepository(SqlCipherDatabase database) : IPatie
             SELECT PatientId, FileNumber, FullName, DateOfBirth, Sex, Phone, Address,
                    PreferredContact, EmergencyContact, Status, CreatedAt, UpdatedAt
             FROM Patients
-            WHERE ($archived=1 OR Status<>2)
+            WHERE ($includeArchived=1 OR Status<>$archived)
               AND ($q='' OR FullName LIKE $like OR FileNumber LIKE $like OR Phone LIKE $like)
             ORDER BY UpdatedAt DESC;
             """;
         var q = (query ?? string.Empty).Trim();
-        command.Parameters.AddWithValue("$archived", includeArchived ? 1 : 0);
+        command.Parameters.AddWithValue("$includeArchived", includeArchived ? 1 : 0);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         command.Parameters.AddWithValue("$q", q);
         command.Parameters.AddWithValue("$like", $"%{q}%");
         using var reader = command.ExecuteReader();
