@@ -17,7 +17,7 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Fix restore rollback ordering: remove the failed database and its -wal, -shm, and -journal sidecars before putting the previous database back; report incomplete rollback as an aggregate error.
 - [x] Add source-only regression tests for restore failure rollback and login-throttle persistence.
 - [x] Add source-only tests for PDF input rejection and decrypted-buffer clearing.
-- [x] Add source-only tests for v2 → v3 migration, status triggers, and archived patient terminal-transition guards.
+- [x] Add source-only tests for v2 → v3 migration, status triggers, archived patient terminal-transition guards, and invalid PatientStatus/SessionStatus inputs.
 - [x] Extract finance summary CSV generation into a deterministic helper and add source-only culture/date/amount tests.
 - [x] Document single-user authorization limits, audit-trail limitations, attachment retention policy, and release gates in docs/SECURITY_REVIEW.md.
 - [x] Disable the clinic main window while backup, verification, and restore operations run to prevent UI-originated writes racing the backup snapshot.
@@ -30,6 +30,7 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Migrate only the staged clean-install database, then verify current schema, SQLCipher integrity, foreign keys, and attachment inventory before saving the new DPAPI/security state.
 - [x] Record the actual database schema version in backup manifests and BackupHistory, including supported older database snapshots.
 - [x] Require PatientStatus.Active for new sessions and appointments; paused patients may still settle existing finance balances; archived patients cannot receive edits or session/appointment status changes.
+- [x] Replace raw patient/session status numbers in repository queries with PatientStatus/SessionStatus enum parameters.
 - [x] Validate appointment target states and permit transitions only from Booked; terminal appointments no longer occupy overlapping booking slots.
 - [x] Pin Windows CI to the exact .NET SDK in global.json and derive installer AppVersion from the single Directory.Build.props version.
 - [x] Align 0.5.4 assembly, file, informational, audit, and installer version metadata.
