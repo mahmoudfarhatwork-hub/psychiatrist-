@@ -5,7 +5,7 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ## Changes made in the repair branches
 
-- Restore rollback now removes SQLite -wal, -shm, and -journal sidecars belonging to the failed replacement database before restoring the previous database. If cleanup or rollback fails, the operation reports an aggregate failure and preserves .pre-restore material rather than knowingly combining the old database with new sidecars.
+- Restore rollback now removes SQLite -wal, -shm, and -journal sidecars belonging to the failed replacement database before restoring the previous database. Clean-install rollback attempts each file/directory restoration independently and aggregates errors if any move fails, preserving staging material for manual recovery.
 - Patient demographic updates now reject archived patient records, matching the archived-session and archived-attachment guards.
 - Login throttling is persisted as a DPAPI CurrentUser-protected state file. Progressive delay is 2, 4, 8, 16, then 30 seconds and survives normal application restarts.
 - Finance CSV formatting was extracted into a deterministic helper; focused source tests cover invariant formatting and invalid ranges.
@@ -15,7 +15,7 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 - Clean-install restore verifies the archive using the recovery-derived key, checks the manifest/database schema match, migrates only the staged database, and verifies the migrated database, foreign keys, and full attachment inventory before committing DPAPI/security state.
 - New appointment/session creation now requires an Active patient; Paused patients may still settle existing balances, and Archived patients cannot be edited or transition existing sessions/appointments. Appointment and session transitions are limited to valid transitions from Booked/Draft, terminal items cannot be reopened, and terminal appointments no longer count as active overlap conflicts. Schema v3 adds persistent database triggers for status ranges and terminal transitions.
 - Windows workflows now use the exact .NET SDK pinned by global.json and obtain installer version from the central project version metadata.
-- Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2→v3 migration, paused-patient creation guards, and appointment terminal transitions/rebooking. None have been executed.
+- Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2→v3 migration, paused-patient creation/finance policy, archived-patient status changes, invalid enum input, database status triggers, terminal transitions/rebooking, and rejection of invalid persisted statuses during startup and backup verification. None have been executed.
 
 ## Security boundaries and remaining limitations
 
@@ -42,8 +42,8 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ### Backups and recovery
 
-- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked. The repair branch additionally matches every attachment record to exactly one direct-child `.pcatt` file and verifies decrypted size/hash. These checks are source-reviewed but not yet executed.
-- Restore now handles SQLite sidecars during rollback. Clean-install restore also validates the actual schema marker against the manifest and migrates the staged database before committing the new security state. A failed rollback can still require operator recovery from preserved .pre-restore files; it must not be represented as an automatic success.
+- Backup contents are encrypted at the database/attachment level; archive hashes and manifest paths are checked. The repair branch additionally matches every attachment record to exactly one direct-child `.pcatt` file, verifies decrypted size/hash, compares the manifest with the actual DB schema marker, and rejects out-of-range status values during encrypted DB verification. These checks are source-reviewed but not yet executed.
+- Same-install and clean-install restore now checkpoint staged database changes and remove sidecars before replacement. Rollback errors are aggregated; a failed rollback still requires operator recovery from preserved `.pre-restore` or staging material and must not be represented as an automatic success.
 - The restore failure-injection test is added as source only and has not been executed.
 - Local backup retention is not an off-device disaster-recovery plan. Maintain a separate protected copy.
 
