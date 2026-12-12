@@ -188,19 +188,40 @@ public sealed class CleanInstallBackupRestoreService
             TryDeleteDirectory(pending.StagingRoot);
             return result;
         }
-        catch
+        catch (Exception restoreError)
         {
             // If the security-state file exists, the commit point has been crossed; keep the
             // matching database/files in place rather than leaving a valid state without its data.
+            // Before that point, attempt every rollback action independently so one failed move
+            // cannot prevent the remaining data from being returned or preserved for recovery.
             if (!_security.IsConfigured)
             {
+                var rollbackErrors = new List<Exception>();
+
                 if (databaseMoved && File.Exists(_paths.DatabasePath))
-                    File.Move(_paths.DatabasePath, pending.StagedDatabase);
+                {
+                    try { File.Move(_paths.DatabasePath, pending.StagedDatabase); }
+                    catch (Exception ex) { rollbackErrors.Add(ex); }
+                }
+
                 if (Directory.Exists(_paths.PatientFilesPath) && attachmentsMoved)
-                    Directory.Move(_paths.PatientFilesPath, pending.StagedAttachments);
+                {
+                    try { Directory.Move(_paths.PatientFilesPath, pending.StagedAttachments); }
+                    catch (Exception ex) { rollbackErrors.Add(ex); }
+                }
+
                 if (attachmentsMoved && Directory.Exists(emptyAttachmentsBackup))
-                    Directory.Move(emptyAttachmentsBackup, _paths.PatientFilesPath);
+                {
+                    try { Directory.Move(emptyAttachmentsBackup, _paths.PatientFilesPath); }
+                    catch (Exception ex) { rollbackErrors.Add(ex); }
+                }
+
+                if (rollbackErrors.Count > 0)
+                    throw new AggregateException(
+                        "Clean-install restore failed and rollback was incomplete. Preserve the staging directory and PatientFiles.empty material for manual recovery.",
+                        new[] { restoreError }.Concat(rollbackErrors));
             }
+
             throw;
         }
         finally
