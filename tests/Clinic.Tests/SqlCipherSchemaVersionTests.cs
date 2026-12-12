@@ -249,4 +249,51 @@ public sealed class SqlCipherSchemaVersionTests
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public void CurrentSchemaStillRejectsOutOfRangePersistedStatusesAtStartup()
+    {
+        SqlCipherNativeProvider.Initialize();
+
+        var root = Path.Combine(Path.GetTempPath(), "ClinicSchemaVersionTests", Guid.NewGuid().ToString("N"));
+        var paths = new ClinicPaths(root);
+        var key = RandomNumberGenerator.GetBytes(32);
+        try
+        {
+            Guid patientId;
+            using (var database = new SqlCipherDatabase(paths.DatabasePath, key))
+            {
+                database.Initialize();
+                patientId = new SqlitePatientRepository(database).Create(
+                    new Clinic.Domain.Models.PatientDraft("Synthetic Corrupted Status Patient", null, null, null, null, null, null)).PatientId;
+            }
+
+            using (var editor = new SqlCipherDatabase(paths.DatabasePath, key))
+            using (var connection = editor.OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = """
+                    DROP TRIGGER TR_Patients_StatusRange_Insert;
+                    DROP TRIGGER TR_Patients_StatusRange_Update;
+                    UPDATE Patients SET Status=99 WHERE PatientId=$id;
+                    """;
+                command.Parameters.AddWithValue("$id", patientId.ToString("D"));
+                command.ExecuteNonQuery();
+            }
+
+            using var candidate = new SqlCipherDatabase(paths.DatabasePath, key);
+            Assert.Throws<InvalidDataException>(() => candidate.Initialize());
+
+            using var verifyConnection = candidate.OpenConnection();
+            using var verifyCommand = verifyConnection.CreateCommand();
+            verifyCommand.CommandText = "SELECT Status FROM Patients WHERE PatientId=$id;";
+            verifyCommand.Parameters.AddWithValue("$id", patientId.ToString("D"));
+            Assert.Equal(99, Convert.ToInt32(verifyCommand.ExecuteScalar()));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(key);
+            try { Directory.Delete(root, recursive: true); } catch (IOException) { }
+        }
+    }
 }
