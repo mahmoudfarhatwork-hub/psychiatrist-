@@ -1,6 +1,6 @@
 # Dependency and license review — Psychiatric Clinic
 
-**Review date:** 6 December 2026  
+**Review date:** 12 December 2026  
 **Source baseline:** main commit `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2` and its verified Windows x64 preview artifact.  
 **Status:** Preliminary source-level inventory. **Not a complete SBOM or legal sign-off.**
 
