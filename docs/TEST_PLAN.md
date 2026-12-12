@@ -27,7 +27,7 @@ The CI log contains warnings from MSYS2/Tcl and GitHub runner Node deprecation n
 
 ## PR #5 release-hardening CI — passed and merged
 
-Windows Actions [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758829), verified commit `2da457abe518214b4b11c93846b94c0f53eea783` (supersedes earlier passing run 47157442679):
+Windows Actions [run 47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114), verified source commit `b24b78ed5c94f854a846803461cc98aefadd2b70` (the exact PR #5 head later merged to main):
 
 | Check | Result |
 |---|---|
@@ -41,7 +41,7 @@ Windows Actions [run 47356758829](https://github.com/mahmoudfarhatwork-hub/psych
 | Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
 | Preview ZIP, installer, and test-results artifact upload | Passed |
 
-These are automated CI results for the PR branch that was subsequently merged into `main`. The installed-app WPF UI sandbox [run 47356758787](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47356758787) also passed 9/9 scenarios on an ephemeral GitHub-hosted Windows 2025 VM: per-user install, first-run setup and recovery confirmation, synthetic patient creation, wrong-password rejection, successful unlock and persistence, automatic daily backup, encrypted database/plaintext checks, and uninstall while preserving user data. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
+These are automated CI results for the exact PR #5 source head that was subsequently merged into `main`. The matching installed-app WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed **14/14 scenarios** on an ephemeral GitHub-hosted Windows 11 VM. An earlier 9/9 run on commit `2da457a` used an older, smaller scenario set and was superseded before merge. The 14 scenarios cover install, first-run setup, patient create/search/edit, clinical-history save/reload, session, appointment, finance, authentication, backup, encrypted storage, and uninstall with data preservation. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
@@ -102,13 +102,13 @@ The workflow builds the pinned SQLCipher native runtime, publishes the self-cont
 
 **Observed result from run #13:** 9 passed / 0 failed. The run was executed on a clean Windows 11 GitHub-hosted VM using synthetic data only. This does not prove behavior on every Windows version or actual clinic hardware.
 
-The workflow writes a JSON report to the artifact named psychiatric-clinic-windows-ui-sandbox. Verified on commit `2da457abe518214b4b11c93846b94c0f53eea783`: workflow run 47356758787 completed successfully, and its JSON artifact reports 9 passed steps, `status: passed`, and no failure. A failed UI Automation interaction remains a failure to investigate, not a reason to mark the test as passed or skip the workflow.
+The workflow writes a JSON report to the artifact named psychiatric-clinic-windows-ui-sandbox. Verified on source commit `b24b78ed5c94f854a846803461cc98aefadd2b70`: run 47368053110 completed successfully, and its report records 14 passed scenarios with `status: passed` and no failure. The older run 47356758787 on commit `2da457a` recorded 9 scenarios from the earlier script revision. A failed UI Automation interaction remains a failure to investigate, not a reason to mark the test as passed or skip the workflow.
 
 This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
 
 ## Current repair branches — tests intentionally not started
 
-PR #9 (fix/portable-attachment-restore) adds source changes for portable attachment restore, archived-patient guards, session lifecycle, appointment overlap, DPAPI-persisted login throttling, backup UI write suspension, recovery-code verification, schema migration, audit versioning, and SQLite sidecar cleanup during restore rollback. Source-only tests were added for attachment portability, archived patient edits, session lifecycle, appointment overlap, schema migration, recovery-code verification, login-throttle persistence, and restore rollback.
+PR #9 (fix/portable-attachment-restore) adds source changes for portable attachment restore, full attachment inventory/hash/size checks in backups, manifest-to-database schema-version matching, staged schema migration before clean-install commit, archived/paused patient guards, appointment state transitions and overlap rules, DPAPI-persisted login throttling, backup UI write suspension, recovery-code verification, audit versioning, and SQLite sidecar cleanup during restore rollback. Source-only tests cover missing referenced attachments, clean-install schema mismatch and v1→v2 migration, paused-patient session/appointment rejection, appointment terminal transitions and rebooking, attachment portability, archived patient edits, recovery-code verification, login-throttle persistence, and restore rollback. These tests have not been executed.
 
 PR #7 (feat/v1-product-completion) adds in-memory PDF preview and aggregate-only finance CSV export. Source-only tests cover invalid PDF payload rejection/plaintext-buffer clearing and CSV invariant formatting/date validation.
 
