@@ -82,7 +82,9 @@ jobs:
         shell: powershell
         run: |
           $compiler = Join-Path ([Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFilesX86)) "Inno Setup 6/ISCC.exe"
-          & $compiler "/DAppVersion=0.5.4" "installer/PsychiatricClinic.iss"
+          $appVersion = (dotnet msbuild src/Clinic.Desktop/Clinic.Desktop.csproj -getProperty:Version -nologo).Trim()
+          if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($appVersion)) { throw "Unable to read the application version from Directory.Build.props." }
+          & $compiler "/DAppVersion=$appVersion" "installer/PsychiatricClinic.iss"
           if ($LASTEXITCODE -ne 0) { throw "Installer compilation failed: $LASTEXITCODE" }
           if (-not (Test-Path "installer/out/PsychiatricClinic-Setup.exe")) { throw "Installer output is missing." }
           $symbols = @(Get-ChildItem -Path "publish/windows-x64" -Filter "*.pdb" -File -Recurse)
