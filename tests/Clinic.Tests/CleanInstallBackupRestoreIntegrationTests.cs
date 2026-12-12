@@ -97,7 +97,7 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
 
             using var restoredDatabase = new SqlCipherDatabase(destinationPaths.DatabasePath, restoredKey);
             restoredDatabase.VerifyEncryptedDatabase(destinationPaths.DatabasePath);
-            Assert.Equal(2, restoredDatabase.GetEncryptedDatabaseSchemaVersion(destinationPaths.DatabasePath));
+            Assert.Equal(3, restoredDatabase.GetEncryptedDatabaseSchemaVersion(destinationPaths.DatabasePath));
 
             // The destination profile has a different absolute root. Attachment lookup must
             // resolve by AttachmentId under the destination's PatientFiles directory.
