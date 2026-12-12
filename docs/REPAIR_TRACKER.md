@@ -1,6 +1,6 @@
 # Repair tracker — Psychiatric Clinic
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 
 This tracker records engineering changes on PR #9 and the separate PR #7 feature branch. It does not claim tests passed. **No automated or manual test steps are to be run until the project owner explicitly authorizes them.** Earlier PR updates produced 38 workflow records; only two job details were inspected, and both had runner_id=0 and zero execution steps. The remaining 36 were not individually inspected, so no claim is made about their step counts. Subsequent repair commits use [skip ci].
 
@@ -24,6 +24,15 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [x] Add sequential database migration handling (v1 → v2 baseline marker transition); future schema changes must register explicit migrations.
 - [x] Record the assembly version in audit rows instead of a hardcoded version.
 - [x] Correct stale implementation and test-plan statements about PR #5 being unmerged.
+- [x] Verify backup attachment inventory one-to-one against database AttachmentId records; authenticate each encrypted file and compare plaintext size and SHA-256; reject missing, duplicate, nested/non-canonical, and orphaned files.
+- [x] Compare the actual SQLCipher SchemaInfo.Version with BackupManifest.DatabaseSchemaVersion instead of trusting the manifest alone.
+- [x] Migrate only the staged clean-install database, then verify current schema, SQLCipher integrity, foreign keys, and attachment inventory before saving the new DPAPI/security state.
+- [x] Record the actual database schema version in backup manifests and BackupHistory, including supported older database snapshots.
+- [x] Require PatientStatus.Active for new sessions and appointments; paused patients retain existing records but cannot receive new bookings/sessions.
+- [x] Validate appointment target states and permit transitions only from Booked; terminal appointments no longer occupy overlapping booking slots.
+- [x] Pin Windows CI to the exact .NET SDK in global.json and derive installer AppVersion from the single Directory.Build.props version.
+- [x] Align 0.5.4 assembly, file, informational, audit, and installer version metadata.
+- [x] Reconcile documentation with the matching PR #5 14/14 WPF sandbox run; retain 9/9 only as historical evidence for the earlier commit.
 
 ## Still open
 
@@ -31,13 +40,13 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - [ ] Add backup concurrency/failure injection beyond the unsupported-schema rollback case (source only; do not execute).
 - [ ] Decide whether the product remains single-clinician or needs staff accounts/roles. Role-based authorization cannot be implemented correctly without a defined role/permission matrix.
 - [ ] If future policy permits attachment deletion, design a retention-aware audited purge workflow; current evidence attachments are intentionally retained.
-- [ ] Confirm all project documentation and manual acceptance checklist match current source.
+- [ ] After authorized verification, update this tracker with the actual build/test/CI results and current PR head SHAs.
 - [ ] Resolve CI runner provisioning issue before authorized verification.
 - [ ] Complete release signing, dependency-license inventory/SBOM, upgrade acceptance, independent security review, and clinician acceptance.
 
 ## Explicitly not done
 
-- No tests executed.
+- No tests or builds executed on current PR #7 or PR #9 heads.
 - 38 earlier workflow records were observed; only two job details were inspected and both failed before runner assignment with zero steps. The other 36 were not individually inspected. Subsequent commits carry [skip ci].
 - No PR merged.
 - No real patient data used.
