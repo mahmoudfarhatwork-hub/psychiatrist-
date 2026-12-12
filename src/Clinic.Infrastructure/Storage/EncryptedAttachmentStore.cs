@@ -87,7 +87,7 @@ public sealed class EncryptedAttachmentStore(string rootDirectory, byte[] databa
         if (!info.Exists || info.Length < Magic.Length + 12 + 16 || info.Length > MaxAttachmentBytes + Magic.Length + 28)
             throw new InvalidDataException("Attachment file size is invalid.");
 
-        var bytes = await File.ReadAllBytesAsync(fullPath, cancellationToken);
+        var bytes = await File.ReadAllBytesAsync(fullPath, cancellationToken).ConfigureAwait(false);
         var idBytes = attachmentId.ToByteArray();
         var key = DeriveAttachmentKey(idBytes);
         var plaintext = new byte[bytes.Length - Magic.Length - 28];
