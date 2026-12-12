@@ -243,6 +243,10 @@ public sealed class SqlCipherDatabase : IDisposable
         var filesById = new Dictionary<Guid, string>();
         foreach (var file in Directory.EnumerateFiles(fullAttachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
         {
+            if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(file)), fullAttachmentsDirectory,
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new InvalidDataException("Encrypted attachments must be stored directly inside the PatientFiles root.");
+
             var fileName = Path.GetFileNameWithoutExtension(file);
             if (!Guid.TryParseExact(fileName, "N", out var attachmentId) || attachmentId == Guid.Empty)
                 throw new InvalidDataException($"Encrypted attachment file has an invalid ID: {Path.GetRelativePath(fullAttachmentsDirectory, file)}");
