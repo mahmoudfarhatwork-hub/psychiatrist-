@@ -71,7 +71,7 @@ public sealed class CleanInstallBackupRestoreIntegrationTests
                     sourcePaths.PatientFilesPath,
                     sourcePaths.RecoveryEnvelopePath,
                     sourcePaths.BackupsPath);
-                var sourceManifest = await backup.CreateBackupAsync(archivePath);
+                await backup.CreateBackupAsync(archivePath);
                 await backup.VerifyBackupAsync(archivePath);
             }
 
