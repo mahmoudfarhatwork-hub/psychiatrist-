@@ -117,10 +117,19 @@ public partial class PdfAttachmentPreviewWindow : Window
                 throw new InvalidDataException("أبعاد صفحة PDF غير صالحة.");
 
             var scale = Math.Min(MaxRenderWidth / pageSize.Width, MaxRenderHeight / pageSize.Height);
+            if (!double.IsFinite(scale) || scale <= 0)
+                throw new InvalidDataException("مقياس عرض صفحة PDF خارج الحدود الصالحة.");
+
+            var scaledWidth = pageSize.Width * scale;
+            var scaledHeight = pageSize.Height * scale;
+            if (!double.IsFinite(scaledWidth) || !double.IsFinite(scaledHeight) ||
+                scaledWidth <= 0 || scaledHeight <= 0)
+                throw new InvalidDataException("أبعاد صفحة PDF بعد التحجيم غير صالحة.");
+
             var destinationWidth = checked((uint)Math.Clamp(
-                (int)Math.Round(pageSize.Width * scale), 1, (int)MaxRenderWidth));
+                (int)Math.Round(scaledWidth), 1, (int)MaxRenderWidth));
             var destinationHeight = checked((uint)Math.Clamp(
-                (int)Math.Round(pageSize.Height * scale), 1, (int)MaxRenderHeight));
+                (int)Math.Round(scaledHeight), 1, (int)MaxRenderHeight));
 
             var options = new PdfPageRenderOptions
             {
