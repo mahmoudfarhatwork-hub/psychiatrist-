@@ -42,6 +42,6 @@ PR #9 (backup/restore integrity, schema migration, authentication throttling, pa
 - Complete dependency/license inventory and trusted installer code signing.
 - Independent security, privacy/legal and psychiatrist workflow approval.
 
-See [implementation and release status](docs/IMPLEMENTATION_STATUS.md), [test plan](docs/TEST_PLAN.md), and [repair tracker](docs/REPAIR_TRACKER.md).
+See [implementation and release status](docs/IMPLEMENTATION_STATUS.md), [test plan](docs/TEST_PLAN.md), [repair tracker](docs/REPAIR_TRACKER.md), [UI/localization/theme/accessibility review](docs/UI_UX_QUALITY_REVIEW.md), and [test/PR scorecard](docs/TEST_SCORECARD.md).
 
 **Do not enter real patient information in this development preview.** The app records information entered by the clinician; it does not provide automated diagnoses or treatment recommendations.
