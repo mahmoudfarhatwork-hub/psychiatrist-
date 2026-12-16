@@ -116,7 +116,6 @@ The Arabic checklist in docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md contains 31 manua
 
 **No real patient information should be used until all release gates are completed and approved.**
 
+## Owner instruction — 2026-12-16
 
-## Owner authorization for verification — 2026-12-16
-
-The project owner has authorized the verification phase for this PR and the separate PR #9. Windows restore/build/test CI, installed WPF UI sandbox checks, and PDF/CSV validation may run using synthetic data only. This authorization is not approval for real patient records, clinical use, or production release. Do not merge until the exact current PR head passes the required automated checks and remaining review findings are resolved.
+The project owner has instructed that no additional automated tests, builds, or CI verification be run during this merge review. Current PR #7 source changes remain unverified at the current head. This instruction does not constitute release approval or authorization to use real patient information.
