@@ -115,3 +115,8 @@ The current branch now includes version/build-configuration updates in `.github/
 The Arabic checklist in docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md contains 31 manual scenarios and six release gates. Each case must record Pass/Fail/Blocked and evidence without personal health information.
 
 **No real patient information should be used until all release gates are completed and approved.**
+
+
+## Owner authorization for verification — 2026-12-16
+
+The project owner has authorized the verification phase for this PR and the separate PR #9. Windows restore/build/test CI, installed WPF UI sandbox checks, and PDF/CSV validation may run using synthetic data only. This authorization is not approval for real patient records, clinical use, or production release. Do not merge until the exact current PR head passes the required automated checks and remaining review findings are resolved.
