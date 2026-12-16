@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-12
 
-This tracker records engineering changes on PR #9 and the separate PR #7 feature branch. It does not claim tests passed. **No automated or manual test steps are to be run until the project owner explicitly authorizes them.** Earlier PR updates produced 38 workflow records; only two job details were inspected, and both had runner_id=0 and zero execution steps. The remaining 36 were not individually inspected, so no claim is made about their step counts. Subsequent repair commits use [skip ci].
+This tracker records the PR #9 repair changes now merged into `main` and the separate PR #7 feature branch. It does not claim tests passed. The owner instructed that no tests/builds/CI be run during this merge review; retain that hold. Earlier PR updates produced 38 workflow records; only two job details were inspected, and both had runner_id=0 and zero execution steps. The remaining 36 were not individually inspected, so no claim is made about their step counts. Subsequent repair commits use [skip ci].
 
 ## Implemented in source (verification pending)
 
@@ -49,11 +49,11 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 
 ## Explicitly not done
 
-- No tests or builds executed on current PR #7 or PR #9 heads.
-- 38 earlier workflow records were observed; only two job details were inspected and both failed before runner assignment with zero steps. The other 36 were not individually inspected. Subsequent commits carry [skip ci].
-- No PR merged.
+- PR #9 was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762` after static review only; no tests/builds were run on its final head before merge.
+- PR #7 remains Draft and unmerged; its branch is now behind/diverged from `main` after PR #9 and needs integration/conflict resolution before any merge decision.
+- Earlier workflow records reported failure/cancellation with empty step lists; they yielded no executable test evidence.
 - No real patient data used.
 
 ## Owner instruction — 2026-12-16
 
-The project owner has instructed that no additional automated tests, builds, or CI verification be run during this merge review. Current PR #9 source changes remain unverified at the current head. This instruction does not constitute release approval or authorization to use real patient information.
+The project owner has instructed that no automated tests, builds, or CI verification be run during this merge review. PR #9 is merged but remains unverified at runtime. This instruction does not constitute release approval or authorization to use real patient information.
