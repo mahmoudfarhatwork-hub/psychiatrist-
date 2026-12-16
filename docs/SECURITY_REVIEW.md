@@ -56,4 +56,4 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ## Verification status
 
-No tests, builds, or CI workflows were run for the current repair commits. Test source was added only. The owner must explicitly authorize the full verification phase.
+PR #9 was merged into `main` on 2026-12-16 after static source review only. No tests, builds, or CI workflows were run on the final repair head, at the owner's instruction. The application remains a development preview; do not use real patient data until the documented release gates and independent reviews are completed.
