@@ -1,7 +1,7 @@
 # Test and pull-request scorecard
 
 **Review date:** 2026-12-16  
-**Current main:** `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3`  
+**Application-code baseline reviewed:** `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3` (subsequent commits through `6ef19618693273c98fb2f88832084e4f2febdb6f` only updated documentation).  
 **Method:** GitHub metadata and static source inspection. No tests, builds, or CI workflows were executed for this review.
 
 ## Current test inventory
