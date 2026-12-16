@@ -29,7 +29,7 @@ The first post-merge CI job on `main` failed before any job step ran because Git
 
 PR #7 adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. It remains a draft; Windows jobs failed before any step ran because no Windows runner was assigned. These changes have not been build-verified.
 
-PR #9 contains source fixes and regression-test source for backup attachment inventory, schema compatibility and migration, authentication, appointment/session state rules, and rollback. **No tests, builds or CI have run on the current repair head.** The branch remains Draft and unmerged.
+PR #9 (backup/restore integrity, schema migration, authentication throttling, patient/session/appointment state rules, and rollback fixes) was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762`. It was integrated after static source review only, without tests/builds/CI at the owner's instruction. Treat these changes as unverified development-preview code.
 
 ## Remaining V1 gates
 
