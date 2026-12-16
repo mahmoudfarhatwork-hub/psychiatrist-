@@ -488,10 +488,10 @@ public partial class ClinicalRecordWindow : Window
             return;
         }
 
-        if (selected.MediaType is not ("image/png" or "image/jpeg"))
+        if (selected.MediaType is not ("image/png" or "image/jpeg" or "application/pdf"))
         {
             MessageBox.Show(
-                "المعاينة الداخلية متاحة حاليًا لصور PNG وJPG فقط. ملف PDF أو WEBP سيظل مشفرًا داخل النظام ولن يتم فتحه في برنامج خارجي.",
+                "المعاينة الداخلية متاحة لصور PNG وJPG وملفات PDF فقط. ملف WEBP يظل مشفرًا داخل النظام ولا يُفتح في برنامج خارجي.",
                 "نوع الملف غير مدعوم للمعاينة",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
@@ -502,17 +502,31 @@ public partial class ClinicalRecordWindow : Window
         LongOperationActivityChanged?.Invoke(true);
         try
         {
-            AttachmentStatusText.Text = "جارٍ فك تشفير الصورة في الذاكرة والتحقق من بصمتها...";
+            AttachmentStatusText.Text = "جارٍ فك تشفير المرفق والتحقق منه في الذاكرة...";
             var result = await _attachments.ReadForPatientAsync(_patient.PatientId, selected.AttachmentId);
             plaintext = result.Content;
-            var image = DecodeAttachmentPreview(plaintext, result.Attachment.MediaType);
-            var preview = new AttachmentPreviewWindow(result.Attachment.DisplayName, image) { Owner = this };
-            preview.ShowDialog();
-            AttachmentStatusText.Text = "انتهت المعاينة. لم يتم إنشاء ملف مؤقت غير مشفر.";
+
+            if (result.Attachment.MediaType == "application/pdf")
+            {
+                var pdfPreview = await PdfAttachmentPreviewWindow.CreateAsync(
+                    result.Attachment.DisplayName, plaintext);
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(plaintext);
+                plaintext = null;
+                pdfPreview.Owner = this;
+                pdfPreview.ShowDialog();
+            }
+            else
+            {
+                var image = DecodeAttachmentPreview(plaintext, result.Attachment.MediaType);
+                var preview = new AttachmentPreviewWindow(result.Attachment.DisplayName, image) { Owner = this };
+                preview.ShowDialog();
+            }
+
+            AttachmentStatusText.Text = "انتهت المعاينة. لم يُنشأ ملف مؤقت غير مشفر.";
         }
         catch (Exception ex)
         {
-            AttachmentStatusText.Text = "تعذر معاينة المرفق أو فشل التحقق منه.";
+            AttachmentStatusText.Text = "تعذرت معاينة المرفق أو فشل التحقق منه.";
             ShowError(ex);
         }
         finally

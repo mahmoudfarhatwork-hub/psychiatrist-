@@ -1,8 +1,12 @@
+using Clinic.Desktop;
 using System.Globalization;
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Microsoft.Win32;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
 
@@ -160,6 +164,69 @@ public partial class FinanceWindow : Window
             StatusText.Text = $"الفترة: {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy} — {summary.PaymentCount} تحصيل و{summary.ExpenseCount} مصروف";
         }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void ExportSummaryCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var fromDate = (FromDateInput.SelectedDate ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+        var toDate = (ToDateInput.SelectedDate ?? DateTime.Today).Date;
+        if (fromDate > toDate || toDate == DateTime.MaxValue.Date)
+        {
+            ShowMessage("نطاق التاريخ غير صالح. راجع تاريخ البداية والنهاية.");
+            return;
+        }
+
+        var start = new DateTimeOffset(fromDate, TimeZoneInfo.Local.GetUtcOffset(fromDate));
+        var endExclusiveDate = toDate.AddDays(1);
+        var end = new DateTimeOffset(endExclusiveDate, TimeZoneInfo.Local.GetUtcOffset(endExclusiveDate));
+
+        try
+        {
+            var summary = _finance.GetSummary(start, end);
+            var confirmed = MessageBox.Show(
+                "سيحتوي ملف التصدير على إجماليات مالية مجمعة فقط، دون أسماء المرضى أو تفاصيل سريرية. احفظ الملف في مجلد محمي. هل تريد المتابعة؟",
+                "تأكيد تصدير الملخص المالي",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirmed != MessageBoxResult.Yes)
+                return;
+
+            var dialog = new SaveFileDialog
+            {
+                Title = "حفظ الملخص المالي",
+                Filter = "CSV (*.csv)|*.csv",
+                DefaultExt = ".csv",
+                AddExtension = true,
+                FileName = $"Clinic-Finance-Summary-{fromDate:yyyyMMdd}-{toDate:yyyyMMdd}.csv",
+                OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            var csv = FinanceSummaryCsv.Create(
+                fromDate, toDate,
+                summary.PaymentsMinor, summary.ExpensesMinor, summary.NetMinor,
+                summary.PaymentCount, summary.ExpenseCount);
+            var directory = Path.GetDirectoryName(dialog.FileName)
+                ?? throw new InvalidOperationException("The selected destination directory is invalid.");
+            var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(dialog.FileName)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(temporaryPath, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                File.Move(temporaryPath, dialog.FileName, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+
+            StatusText.Text = $"تم تصدير ملخص مجمع للفترة {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy}.";
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex);
+        }
     }
 
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)

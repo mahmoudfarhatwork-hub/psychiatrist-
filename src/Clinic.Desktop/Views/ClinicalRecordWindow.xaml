@@ -154,7 +154,7 @@
             <DockPanel>
               <StackPanel>
                 <TextBlock Text="مرفقات الملف الطبي" FontSize="17" FontWeight="Bold" Foreground="#173F3A"/>
-                <TextBlock Text="تُشفّر الملفات عند الحفظ ولا تُنشأ نسخة مؤقتة مكشوفة للمعاينة. المعاينة داخل التطبيق حاليًا لصور PNG وJPG فقط؛ ملفات PDF وWEBP تظل محفوظة ومشفرة دون فتح خارجي. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف." TextWrapping="Wrap" Foreground="#60716D" Margin="0,6,0,0"/>
+                <TextBlock Text="تُشفّر الملفات عند الحفظ ولا تُنشأ نسخة مؤقتة مكشوفة للمعاينة. المعاينة داخل التطبيق متاحة لصور PNG وJPG، ومعاينة PDF صفحة بصفحة من الذاكرة دون ملف مؤقت مكشوف. ملفات WEBP تظل مشفرة دون معاينة داخلية. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف." TextWrapping="Wrap" Foreground="#60716D" Margin="0,6,0,0"/>
               </StackPanel>
               <Button Content="إضافة مرفق مشفّر" Click="AddAttachment_Click" VerticalAlignment="Center" HorizontalAlignment="Left"/>
             </DockPanel>

@@ -1,0 +1,44 @@
+using System;
+using System.Globalization;
+
+namespace Clinic.Desktop;
+
+public static class FinanceSummaryCsv
+{
+    public static string Create(
+        DateTime fromDate,
+        DateTime toDate,
+        long paymentsMinor,
+        long expensesMinor,
+        long netMinor,
+        int paymentCount,
+        int expenseCount)
+    {
+        fromDate = fromDate.Date;
+        toDate = toDate.Date;
+        if (fromDate > toDate || toDate == DateTime.MaxValue.Date)
+            throw new ArgumentOutOfRangeException(nameof(toDate), "The finance report date range is invalid.");
+        if (paymentsMinor < 0 || expensesMinor < 0 || paymentCount < 0 || expenseCount < 0)
+            throw new ArgumentOutOfRangeException(nameof(paymentsMinor), "Finance summary totals and counts cannot be negative.");
+
+        var rows = new[]
+        {
+            "Report,PeriodStart,PeriodEnd,Currency,CollectedTotal,ExpenseTotal,NetTotal,PaymentCount,ExpenseCount",
+            string.Join(",",
+                Csv("Finance summary"),
+                Csv(fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                Csv(toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
+                "EGP",
+                (paymentsMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
+                (expensesMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
+                (netMinor / 100m).ToString("0.00", CultureInfo.InvariantCulture),
+                paymentCount.ToString(CultureInfo.InvariantCulture),
+                expenseCount.ToString(CultureInfo.InvariantCulture))
+        };
+
+        return string.Join("\r\n", rows) + "\r\n";
+    }
+
+    private static string Csv(string value) =>
+        "\"" + value.Replace("\"", "\"\"", StringComparison.Ordinal) + "\"";
+}
