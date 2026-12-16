@@ -54,7 +54,6 @@ This tracker records engineering changes on PR #9 and the separate PR #7 feature
 - No PR merged.
 - No real patient data used.
 
+## Owner instruction — 2026-12-16
 
-## Owner authorization for verification — 2026-12-16
-
-The project owner has authorized the verification phase for this PR and the separate PR #7. Windows restore/build/test CI, backup/restore regression tests, and installed WPF UI sandbox checks may run using synthetic data only. This authorization is not approval for real patient records, clinical use, or production release. Do not merge until the exact current PR head passes the required automated checks and remaining review findings are resolved.
+The project owner has instructed that no additional automated tests, builds, or CI verification be run during this merge review. Current PR #9 source changes remain unverified at the current head. This instruction does not constitute release approval or authorization to use real patient information.
