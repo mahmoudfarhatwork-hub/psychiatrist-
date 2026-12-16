@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Clinic.Infrastructure.Data;
+using Clinic.Infrastructure.Security;
 
 namespace Clinic.Infrastructure.Backup;
 
@@ -48,7 +49,8 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                     stream.Length, Convert.ToHexString(hash)));
             }
             entries = entries.OrderBy(x => x.RelativePath, StringComparer.Ordinal).ToList();
-            var manifest = new BackupManifest(1, 1, DateTimeOffset.UtcNow, entries);
+            var databaseSchemaVersion = database.GetEncryptedDatabaseSchemaVersion(dbPath);
+            var manifest = new BackupManifest(1, databaseSchemaVersion, DateTimeOffset.UtcNow, entries);
             await File.WriteAllTextAsync(Path.Combine(working, "manifest.json"),
                 JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }), cancellationToken);
 
@@ -78,7 +80,10 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         }
     }
 
-    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, CancellationToken cancellationToken = default)
+    public Task<BackupManifest> VerifyBackupAsync(string backupPath, CancellationToken cancellationToken = default) =>
+        VerifyBackupAsync(backupPath, recoveryCode: null, cancellationToken: cancellationToken);
+
+    public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode, CancellationToken cancellationToken = default)
     {
         var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicVerify", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(working);
@@ -93,7 +98,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
                 throw new InvalidDataException("Backup manifest size is outside the allowed range.");
             var manifest = JsonSerializer.Deserialize<BackupManifest>(await File.ReadAllTextAsync(manifestPath, cancellationToken))
                 ?? throw new InvalidDataException("Backup manifest is invalid.");
-            if (manifest.FormatVersion != 1 || manifest.DatabaseSchemaVersion != 1)
+            if (manifest.FormatVersion != 1 || manifest.DatabaseSchemaVersion < 1 || manifest.DatabaseSchemaVersion > ClinicSchema.Version)
                 throw new InvalidDataException("Unsupported backup or database schema version.");
             if (manifest.CreatedAt == default || manifest.Files is null || manifest.Files.Count > 10_000)
                 throw new InvalidDataException("Backup manifest contains invalid metadata or file list.");
@@ -131,9 +136,35 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             if (manifest.Files.Count(x => x.RelativePath == "clinic.db") != 1 ||
                 manifest.Files.Count(x => x.RelativePath == "recovery-envelope.json") != 1)
                 throw new InvalidDataException("Backup must contain exactly one database and one recovery envelope.");
-            database.VerifyEncryptedDatabase(Path.Combine(working, "clinic.db"));
-            foreach (var entry in manifest.Files.Where(x => x.RelativePath.StartsWith("PatientFiles/", StringComparison.Ordinal)))
-                database.VerifyEncryptedAttachment(Path.Combine(working, entry.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            var databasePath = Path.Combine(working, "clinic.db");
+            var attachmentsPath = Path.Combine(working, "PatientFiles");
+            Directory.CreateDirectory(attachmentsPath);
+
+            if (!string.IsNullOrWhiteSpace(recoveryCode))
+            {
+                var envelopeJson = await File.ReadAllTextAsync(Path.Combine(working, "recovery-envelope.json"), cancellationToken);
+                var recoveryKey = SecurityBootstrap.UnwrapRecoveryEnvelopeJson(envelopeJson, recoveryCode);
+                try
+                {
+                    using var recoveryVerifier = new SqlCipherDatabase(databasePath, recoveryKey);
+                    var actualSchemaVersion = recoveryVerifier.GetEncryptedDatabaseSchemaVersion(databasePath);
+                    if (actualSchemaVersion != manifest.DatabaseSchemaVersion)
+                        throw new InvalidDataException(
+                            $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
+                    recoveryVerifier.VerifyEncryptedDatabase(databasePath);
+                    await recoveryVerifier.VerifyAttachmentInventoryAsync(databasePath, attachmentsPath, cancellationToken);
+                }
+                finally { CryptographicOperations.ZeroMemory(recoveryKey); }
+            }
+            else
+            {
+                var actualSchemaVersion = database.GetEncryptedDatabaseSchemaVersion(databasePath);
+                if (actualSchemaVersion != manifest.DatabaseSchemaVersion)
+                    throw new InvalidDataException(
+                        $"Backup manifest schema version {manifest.DatabaseSchemaVersion} does not match the encrypted database schema version {actualSchemaVersion}.");
+                database.VerifyEncryptedDatabase(databasePath);
+                await database.VerifyAttachmentInventoryAsync(databasePath, attachmentsPath, cancellationToken);
+            }
             return manifest;
         }
         finally { try { Directory.Delete(working, true); } catch (IOException) { } }
@@ -175,10 +206,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             CopyDirectory(restoredFiles, stagedAttachments);
 
             database.CheckpointForFileReplacement();
-            var wal = database.DatabasePath + "-wal";
-            var shm = database.DatabasePath + "-shm";
-            if (File.Exists(wal)) File.Delete(wal);
-            if (File.Exists(shm)) File.Delete(shm);
+            DeleteSqliteSidecars(database.DatabasePath);
             if (File.Exists(previousDatabase) || Directory.Exists(previousAttachments))
                 throw new IOException("A previous restore rollback folder already exists. Review it before retrying.");
 
@@ -192,20 +220,54 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             File.Move(stagedDatabase, database.DatabasePath);
             newDatabaseInstalled = true;
 
+            database.Initialize(); // Apply any supported schema migration before declaring restore complete.
             database.VerifyEncryptedDatabase(database.DatabasePath);
-            foreach (var file in Directory.EnumerateFiles(attachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
-                database.VerifyEncryptedAttachment(file);
+            await database.VerifyAttachmentInventoryAsync(database.DatabasePath, attachmentsDirectory, cancellationToken);
 
             TryDeleteFile(previousDatabase);
             TryDeleteDirectory(previousAttachments);
             return safetyBackup;
         }
-        catch
+        catch (Exception restoreError)
         {
-            if (newDatabaseInstalled) TryDeleteFile(database.DatabasePath);
-            if (oldDatabaseMoved && File.Exists(previousDatabase)) File.Move(previousDatabase, database.DatabasePath);
+            Exception? rollbackError = null;
+
+            // SQLite may create WAL/SHM/journal sidecars while Initialize or verification
+            // opens the newly installed database. They belong to that database and must
+            // never be left beside the previous database after rollback.
+            if (newDatabaseInstalled)
+            {
+                try
+                {
+                    TryDeleteFile(database.DatabasePath);
+                    DeleteSqliteSidecars(database.DatabasePath);
+                }
+                catch (Exception ex)
+                {
+                    rollbackError = ex;
+                }
+            }
+
+            // Do not put the old database back while sidecars from the failed database
+            // remain: SQLite could replay those pages into the restored database.
+            if (rollbackError is null && oldDatabaseMoved && File.Exists(previousDatabase))
+            {
+                try { File.Move(previousDatabase, database.DatabasePath); }
+                catch (Exception ex) { rollbackError = ex; }
+            }
+
             if (newAttachmentsInstalled) TryDeleteDirectory(attachmentsDirectory);
-            if (oldAttachmentsMoved && Directory.Exists(previousAttachments)) Directory.Move(previousAttachments, attachmentsDirectory);
+            if (oldAttachmentsMoved && Directory.Exists(previousAttachments))
+            {
+                try { Directory.Move(previousAttachments, attachmentsDirectory); }
+                catch (Exception ex) { rollbackError ??= ex; }
+            }
+
+            if (rollbackError is not null)
+                throw new AggregateException(
+                    "Backup restore failed and rollback was incomplete. Preserve the .pre-restore files for recovery.",
+                    restoreError, rollbackError);
+
             throw;
         }
         finally
@@ -213,6 +275,16 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             TryDeleteFile(stagedDatabase);
             TryDeleteDirectory(stagedAttachments);
             try { Directory.Delete(working, recursive: true); } catch (IOException) { }
+        }
+    }
+
+    internal static void DeleteSqliteSidecars(string databasePath)
+    {
+        foreach (var suffix in new[] { "-wal", "-shm", "-journal" })
+        {
+            var sidecar = databasePath + suffix;
+            if (File.Exists(sidecar))
+                File.Delete(sidecar);
         }
     }
 
@@ -265,12 +337,13 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
     {
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
-        command.CommandText = "INSERT INTO BackupHistory(BackupId,CreatedAt,Destination,Result,SizeBytes,Sha256,SchemaVersion) VALUES($id,$at,$destination,'Created',$size,$sha,1);";
+        command.CommandText = "INSERT INTO BackupHistory(BackupId,CreatedAt,Destination,Result,SizeBytes,Sha256,SchemaVersion) VALUES($id,$at,$destination,'Created',$size,$sha,$schema);";
         command.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
         command.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$destination", destination);
         command.Parameters.AddWithValue("$size", size);
         command.Parameters.AddWithValue("$sha", hash);
+        command.Parameters.AddWithValue("$schema", database.GetEncryptedDatabaseSchemaVersion(database.DatabasePath));
         command.ExecuteNonQuery();
     }
 

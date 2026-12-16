@@ -14,12 +14,13 @@ public sealed class SqlitePatientRepository(SqlCipherDatabase database) : IPatie
             SELECT PatientId, FileNumber, FullName, DateOfBirth, Sex, Phone, Address,
                    PreferredContact, EmergencyContact, Status, CreatedAt, UpdatedAt
             FROM Patients
-            WHERE ($archived=1 OR Status<>2)
+            WHERE ($includeArchived=1 OR Status<>$archived)
               AND ($q='' OR FullName LIKE $like OR FileNumber LIKE $like OR Phone LIKE $like)
             ORDER BY UpdatedAt DESC;
             """;
         var q = (query ?? string.Empty).Trim();
-        command.Parameters.AddWithValue("$archived", includeArchived ? 1 : 0);
+        command.Parameters.AddWithValue("$includeArchived", includeArchived ? 1 : 0);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         command.Parameters.AddWithValue("$q", q);
         command.Parameters.AddWithValue("$like", $"%{q}%");
         using var reader = command.ExecuteReader();
@@ -73,9 +74,10 @@ public sealed class SqlitePatientRepository(SqlCipherDatabase database) : IPatie
         command.CommandText = """
             UPDATE Patients SET FullName=$name, DateOfBirth=$dob, Sex=$sex, Phone=$phone,
               Address=$address, PreferredContact=$contact, EmergencyContact=$emergency, UpdatedAt=$updated
-            WHERE PatientId=$id;
+            WHERE PatientId=$id AND Status<>$archived;
             """;
         command.Parameters.AddWithValue("$id", patientId.ToString("D"));
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         command.Parameters.AddWithValue("$name", draft.FullName.Trim());
         command.Parameters.AddWithValue("$dob", draft.DateOfBirth?.ToString("yyyy-MM-dd") ?? (object)DBNull.Value);
         command.Parameters.AddWithValue("$sex", (object?)Clean(draft.Sex) ?? DBNull.Value);
@@ -85,13 +87,27 @@ public sealed class SqlitePatientRepository(SqlCipherDatabase database) : IPatie
         command.Parameters.AddWithValue("$emergency", (object?)Clean(draft.EmergencyContact) ?? DBNull.Value);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
         var changed = command.ExecuteNonQuery();
-        if (changed == 0) throw new KeyNotFoundException("Patient was not found.");
+        if (changed == 0)
+        {
+            using var status = connection.CreateCommand();
+            status.Transaction = transaction;
+            status.CommandText = "SELECT Status FROM Patients WHERE PatientId=$id;";
+            status.Parameters.AddWithValue("$id", patientId.ToString("D"));
+            var currentStatus = status.ExecuteScalar();
+            if (currentStatus is null)
+                throw new KeyNotFoundException("Patient was not found.");
+            if (Convert.ToInt32(currentStatus) == (int)PatientStatus.Archived)
+                throw new InvalidOperationException("لا يمكن تعديل بيانات ملف مريض مؤرشف. أعد تنشيط الملف أولًا.");
+            throw new InvalidOperationException("لم يتم تحديث ملف المريض.");
+        }
         AuditWriter.Write(connection, transaction, "PatientUpdated", "Patient", patientId.ToString("D"));
         transaction.Commit();
     }
 
     public void SetStatus(Guid patientId, PatientStatus status)
     {
+        if (!Enum.IsDefined(status))
+            throw new ArgumentOutOfRangeException(nameof(status), "Patient status is invalid.");
         using var connection = database.OpenConnection();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();

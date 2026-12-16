@@ -80,6 +80,8 @@
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
               <Button Content="+ جلسة جديدة للمريض المحدد" Click="AddSession_Click"/>
               <Button Content="مراجعة الجلسة المحددة" Click="ReviseSession_Click" Background="#315D55"/>
+              <Button Content="إكمال الجلسة" Click="CompleteSession_Click" Background="#315D55"/>
+              <Button Content="إلغاء الجلسة" Click="CancelSession_Click" Background="#8A3D3D"/>
               <Button Content="عرض إصدارات الملاحظات" Click="ViewSessionHistory_Click" Background="#315D55"/>
               <Button Content="تحديث القائمة" Click="Refresh_Click" Background="#47635E"/>
             </StackPanel>

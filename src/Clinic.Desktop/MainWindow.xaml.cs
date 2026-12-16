@@ -275,12 +275,31 @@ public partial class MainWindow : Window
             var patient = _patients.Get(selected.PatientId);
             var draft = _sessions.GetCurrentDraft(selected.SessionId);
             if (patient is null || draft is null) throw new InvalidOperationException("تعذر تحميل الجلسة أو ملف المريض.");
+            if (patient.Status == PatientStatus.Archived)
+                throw new InvalidOperationException("لا يمكن تعديل جلسة مرتبطة بملف مريض مؤرشف.");
+            if (!string.Equals(selected.Status, SessionStatus.Draft.ToString(), StringComparison.Ordinal))
+                throw new InvalidOperationException("لا يمكن تعديل جلسة مكتملة أو ملغاة.");
             var editor = new SessionEditorWindow(patient, draft) { Owner = this };
             if (!ShowOwnedDialog(editor) || editor.Draft is null) return;
             _sessions.ReviseNotes(selected.SessionId, editor.Draft);
             RefreshAll();
             ShowMessage("تم حفظ إصدار جديد. الملاحظات السابقة ما زالت محفوظة في سجل الإصدارات.");
         }
+        catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void CompleteSession_Click(object sender, RoutedEventArgs e) => SetSessionStatus(SessionStatus.Completed);
+    private void CancelSession_Click(object sender, RoutedEventArgs e) => SetSessionStatus(SessionStatus.Cancelled);
+
+    private void SetSessionStatus(SessionStatus status)
+    {
+        if (SelectedSession is not { } session) { ShowMessage("اختر جلسة أولًا."); return; }
+        if (!string.Equals(session.Status, SessionStatus.Draft.ToString(), StringComparison.Ordinal))
+        { ShowMessage("الجلسة مكتملة أو ملغاة بالفعل."); return; }
+        var action = status == SessionStatus.Completed ? "إكمال" : "إلغاء";
+        if (MessageBox.Show($"هل تريد {action} الجلسة المحددة؟ لن يمكن تعديل ملاحظاتها بعد ذلك.", "تأكيد حالة الجلسة",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        try { _sessions.SetStatus(session.SessionId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
     }
 
@@ -331,13 +350,14 @@ public partial class MainWindow : Window
             return;
 
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             var result = await _automaticBackup.RunDailyBackupAsync(DateTimeOffset.Now);
             _automaticBackupCompletedDate = today;
             var message = result.Created
-                ? "تم إنشاء النسخة التلقائية اليومية والتحقق منها."
-                : "نسخة اليوم التلقائية موجودة وتم التحقق من سلامتها.";
+                ? "تم إنشاء النسخة التلقائية والتحقق من بصماتها وتشفيرها بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة."
+                : "نسخة اليوم موجودة واجتازت فحص البصمات والتشفير بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة.";
             if (result.PrunedCount > 0)
                 message += $" تم حذف {result.PrunedCount} نسخة تلقائية تجاوزت فترة الاحتفاظ.";
             BackupStatusText.Text = $"{message}\n{result.BackupPath}";
@@ -350,6 +370,7 @@ public partial class MainWindow : Window
         finally
         {
             _longOperationActive = false;
+            IsEnabled = true;
         }
     }
 
@@ -359,30 +380,34 @@ public partial class MainWindow : Window
         if (ShowNativeFileDialog(dialog) != true) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             BackupStatusText.Text = "جارٍ إنشاء نسخة متسقة والتحقق من ملفاتها...";
             var path = await _backup.CreateBackupAsync(dialog.FileName);
             var manifest = await _backup.VerifyBackupAsync(path);
-            BackupStatusText.Text = $"تم إنشاء النسخة والتحقق من {manifest.Files.Count} ملف.\n{path}";
+            BackupStatusText.Text = $"تم إنشاء النسخة وفحص {manifest.Files.Count} ملف بالبصمات ومفتاح التثبيت الحالي. لم يُختبر مفتاح الاستعادة.\n{path}";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل إنشاء النسخة: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private async void VerifyBackup_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "Psychiatric Clinic Backup (*.pcbackup)|*.pcbackup" };
         if (ShowNativeFileDialog(dialog) != true) return;
+        var recoveryPrompt = new RecoveryCodePromptWindow { Owner = this };
+        if (ShowOwnedDialog(recoveryPrompt) != true || string.IsNullOrWhiteSpace(recoveryPrompt.RecoveryCode)) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
-            var manifest = await _backup.VerifyBackupAsync(dialog.FileName);
-            BackupStatusText.Text = $"النسخة سليمة من ناحية البصمات. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.";
+            var manifest = await _backup.VerifyBackupAsync(dialog.FileName, recoveryPrompt.RecoveryCode);
+            BackupStatusText.Text = $"تم التحقق من البصمات والتشفير ومفتاح الاستعادة. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشل التحقق: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private async void RestoreBackup_Click(object sender, RoutedEventArgs e)
@@ -395,6 +420,7 @@ public partial class MainWindow : Window
         if (confirm != MessageBoxResult.Yes) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
+        IsEnabled = false;
         try
         {
             BackupStatusText.Text = "جارٍ التحقق وإنشاء نسخة أمان ثم الاستعادة...";
@@ -403,14 +429,16 @@ public partial class MainWindow : Window
             BackupStatusText.Text = $"تمت الاستعادة والتحقق. نسخة ما قبل الاستعادة محفوظة هنا:\n{safetyBackup}";
         }
         catch (Exception ex) { BackupStatusText.Text = "فشلت الاستعادة ولم يُعلن اكتمالها: " + ex.Message; }
-        finally { _longOperationActive = false; RecordActivity(); }
+        finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
     private void OpenFinance_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            var patients = _patients.Search().Where(p => p.Status == PatientStatus.Active).ToList();
+            // Paused patients cannot receive new sessions/bookings, but existing balances
+            // still need to be settled. Only archived patients are excluded from finance.
+            var patients = _patients.Search().Where(p => p.Status != PatientStatus.Archived).ToList();
             var window = new FinanceWindow(_database, patients) { Owner = this };
             ShowOwnedDialog(window);
         }

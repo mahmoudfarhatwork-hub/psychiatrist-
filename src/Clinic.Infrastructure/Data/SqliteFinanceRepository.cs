@@ -79,8 +79,9 @@ public sealed class SqliteFinanceRepository(SqlCipherDatabase database)
         using (var patient = connection.CreateCommand())
         {
             patient.Transaction = transaction;
-            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>$archived;";
             patient.Parameters.AddWithValue("$id", draft.PatientId.ToString("D"));
+            patient.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
             if (patient.ExecuteScalar() is null) throw new KeyNotFoundException("ملف المريض غير موجود أو مؤرشف.");
         }
         if (draft.SessionId is Guid sessionId)
@@ -89,10 +90,11 @@ public sealed class SqliteFinanceRepository(SqlCipherDatabase database)
             session.Transaction = transaction;
             session.CommandText = """
                 SELECT 1 FROM Sessions
-                WHERE SessionId=$session AND PatientId=$patient AND Status<>2;
+                WHERE SessionId=$session AND PatientId=$patient AND Status<>$cancelled;
                 """;
             session.Parameters.AddWithValue("$session", sessionId.ToString("D"));
             session.Parameters.AddWithValue("$patient", draft.PatientId.ToString("D"));
+            session.Parameters.AddWithValue("$cancelled", (int)SessionStatus.Cancelled);
             if (session.ExecuteScalar() is null)
                 throw new InvalidOperationException("الجلسة المحددة لا تخص المريض المختار أو أنها ملغاة/غير موجودة.");
         }

@@ -108,12 +108,28 @@ public sealed class SqliteSessionRepository(SqlCipherDatabase database) : ISessi
         using var transaction = connection.BeginTransaction();
         using var find = connection.CreateCommand();
         find.Transaction = transaction;
-        find.CommandText = "SELECT PatientId FROM Sessions WHERE SessionId=$id;";
+        find.CommandText = """
+            SELECT s.PatientId, p.Status
+            FROM Sessions s INNER JOIN Patients p ON p.PatientId=s.PatientId
+            WHERE s.SessionId=$id;
+            """;
         find.Parameters.AddWithValue("$id", sessionId.ToString("D"));
-        var patient = Convert.ToString(find.ExecuteScalar());
-        if (patient is null) throw new KeyNotFoundException("Session was not found.");
-        if (!Guid.TryParse(patient, out var patientId) || patientId != draft.PatientId)
+        using var patientReader = find.ExecuteReader();
+        if (!patientReader.Read()) throw new KeyNotFoundException("Session was not found.");
+        var patientText = patientReader.GetString(0);
+        var patientStatus = patientReader.GetInt32(1);
+        if (!Guid.TryParse(patientText, out var patientId) || patientId != draft.PatientId)
             throw new InvalidOperationException("A session cannot be reassigned to another patient.");
+        if (patientStatus == (int)PatientStatus.Archived)
+            throw new InvalidOperationException("لا يمكن تعديل جلسة مرتبطة بملف مريض مؤرشف.");
+        patientReader.Close();
+
+        using var statusCommand = connection.CreateCommand();
+        statusCommand.Transaction = transaction;
+        statusCommand.CommandText = "SELECT Status FROM Sessions WHERE SessionId=$id;";
+        statusCommand.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+        if (Convert.ToInt32(statusCommand.ExecuteScalar()) != (int)SessionStatus.Draft)
+            throw new InvalidOperationException("لا يمكن تعديل ملاحظات جلسة مكتملة أو ملغاة.");
 
         using var versionCommand = connection.CreateCommand();
         versionCommand.Transaction = transaction;
@@ -131,6 +147,50 @@ public sealed class SqliteSessionRepository(SqlCipherDatabase database) : ISessi
         // Session identity/booking metadata remains fixed; only the clinical note receives a new version.
         InsertNote(connection, transaction, sessionId, nextVersion, draft, DateTimeOffset.UtcNow.ToString("O"));
         AuditWriter.Write(connection, transaction, "SessionNotesRevised", "Session", sessionId.ToString("D"), $"Version={nextVersion}");
+        transaction.Commit();
+    }
+
+    public void SetStatus(Guid sessionId, SessionStatus status)
+    {
+        if (sessionId == Guid.Empty) throw new ArgumentException("Session ID is required.", nameof(sessionId));
+        if (status is not (SessionStatus.Completed or SessionStatus.Cancelled))
+            throw new ArgumentOutOfRangeException(nameof(status), "Only Draft sessions can transition to Completed or Cancelled.");
+
+        using var connection = database.OpenConnection();
+        using var transaction = connection.BeginTransaction();
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = """
+            UPDATE Sessions
+            SET Status=$status
+            WHERE SessionId=$id
+              AND Status=$draft
+              AND EXISTS (
+                SELECT 1 FROM Patients p
+                WHERE p.PatientId=Sessions.PatientId AND p.Status<>$archived
+              );
+            """;
+        command.Parameters.AddWithValue("$status", (int)status);
+        command.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+        command.Parameters.AddWithValue("$draft", (int)SessionStatus.Draft);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
+        if (command.ExecuteNonQuery() == 0)
+        {
+            using var find = connection.CreateCommand();
+            find.Transaction = transaction;
+            find.CommandText = """
+                SELECT s.Status,p.Status
+                FROM Sessions s INNER JOIN Patients p ON p.PatientId=s.PatientId
+                WHERE s.SessionId=$id;
+                """;
+            find.Parameters.AddWithValue("$id", sessionId.ToString("D"));
+            using var reader = find.ExecuteReader();
+            if (!reader.Read()) throw new KeyNotFoundException("Session was not found.");
+            if (reader.GetInt32(1) == (int)PatientStatus.Archived)
+                throw new InvalidOperationException("لا يمكن تغيير حالة جلسة مرتبطة بملف مريض مؤرشف.");
+            throw new InvalidOperationException("الجلسة مكتملة أو ملغاة بالفعل.");
+        }
+        AuditWriter.Write(connection, transaction, "SessionStatusChanged", "Session", sessionId.ToString("D"), status.ToString());
         transaction.Commit();
     }
 
@@ -160,8 +220,9 @@ public sealed class SqliteSessionRepository(SqlCipherDatabase database) : ISessi
     {
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+        command.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status=$active;";
         command.Parameters.AddWithValue("$id", patientId.ToString("D"));
+        command.Parameters.AddWithValue("$active", (int)PatientStatus.Active);
         if (command.ExecuteScalar() is null) throw new KeyNotFoundException("Active patient was not found.");
     }
 

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Microsoft.Data.Sqlite;
 
 namespace Clinic.Infrastructure.Data;
@@ -11,7 +12,7 @@ internal static class AuditWriter
         cmd.Transaction = transaction;
         cmd.CommandText = """
             INSERT INTO AuditLogs(AuditId, OccurredAt, Action, EntityType, EntityId, Outcome, ChangeSummary, AppVersion)
-            VALUES($id,$at,$action,$type,$entityId,'Success',$summary,'0.5.0');
+            VALUES($id,$at,$action,$type,$entityId,'Success',$summary,$version);
             """;
         cmd.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
         cmd.Parameters.AddWithValue("$at", DateTimeOffset.UtcNow.ToString("O"));
@@ -20,6 +21,7 @@ internal static class AuditWriter
         cmd.Parameters.AddWithValue("$entityId", (object?)entityId ?? DBNull.Value);
         // Summaries must contain action metadata only, never clinical text or patient names.
         cmd.Parameters.AddWithValue("$summary", (object?)summary ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$version", typeof(AuditWriter).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0");
         cmd.ExecuteNonQuery();
     }
 }

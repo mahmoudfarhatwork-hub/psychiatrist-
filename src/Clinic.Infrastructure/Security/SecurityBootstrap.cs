@@ -25,6 +25,11 @@ public sealed partial class SecurityBootstrap
         Encoding.UTF8.GetBytes("PsychiatricClinic|DatabaseKey|CurrentUser|v1");
     private static readonly byte[] RecoveryAssociatedData =
         Encoding.UTF8.GetBytes("PsychiatricClinic|RecoveryEnvelope|v1");
+    private static readonly byte[] LoginThrottleEntropy =
+        Encoding.UTF8.GetBytes("PsychiatricClinic|LoginThrottle|CurrentUser|v1");
+    private const string LoginThrottleFileName = "login-throttle.bin";
+
+    private sealed record LoginThrottleState(int FailedAttempts, DateTimeOffset LockedUntilUtc);
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 
     private readonly ClinicPaths _paths;
@@ -82,14 +87,94 @@ public sealed partial class SecurityBootstrap
         SyncRecoveryEnvelopeMirror(pending.State);
     }
 
+    public TimeSpan GetLoginLockoutRemaining()
+    {
+        var state = LoadLoginThrottleState();
+        var remaining = state.LockedUntilUtc - DateTimeOffset.UtcNow;
+        return remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
+    }
+
+    private void RecordFailedLogin()
+    {
+        var previous = LoadLoginThrottleState();
+        var attempts = Math.Min(previous.FailedAttempts + 1, 5);
+        var delaySeconds = Math.Min(30, 2 * (1 << (attempts - 1)));
+        SaveLoginThrottleState(new LoginThrottleState(attempts, DateTimeOffset.UtcNow.AddSeconds(delaySeconds)));
+    }
+
+    private LoginThrottleState LoadLoginThrottleState()
+    {
+        var path = Path.Combine(_paths.RootPath, LoginThrottleFileName);
+        if (!File.Exists(path))
+            return new LoginThrottleState(0, DateTimeOffset.MinValue);
+
+        byte[]? protectedBytes = null;
+        byte[]? plaintext = null;
+        try
+        {
+            var info = new FileInfo(path);
+            if (info.Length is <= 0 or > 4096)
+                throw new InvalidDataException("Login throttle state size is invalid.");
+            protectedBytes = Convert.FromBase64String(File.ReadAllText(path));
+            plaintext = ProtectedData.Unprotect(protectedBytes, LoginThrottleEntropy, DataProtectionScope.CurrentUser);
+            var state = JsonSerializer.Deserialize<LoginThrottleState>(plaintext)
+                ?? throw new InvalidDataException("Login throttle state is invalid.");
+            if (state.FailedAttempts is < 0 or > 5)
+                throw new InvalidDataException("Login throttle attempt count is invalid.");
+            return state;
+        }
+        catch
+        {
+            // Corrupt or unreadable throttle state must not silently reset the delay.
+            // Anchor the temporary lockout to the file timestamp so the same corrupt
+            // record does not extend the lockout forever on every read.
+            var writtenUtc = File.GetLastWriteTimeUtc(path);
+            return new LoginThrottleState(5, new DateTimeOffset(writtenUtc, TimeSpan.Zero).AddSeconds(30));
+        }
+        finally
+        {
+            if (protectedBytes is not null) CryptographicOperations.ZeroMemory(protectedBytes);
+            if (plaintext is not null) CryptographicOperations.ZeroMemory(plaintext);
+        }
+    }
+
+    private void SaveLoginThrottleState(LoginThrottleState state)
+    {
+        var path = Path.Combine(_paths.RootPath, LoginThrottleFileName);
+        var plaintext = JsonSerializer.SerializeToUtf8Bytes(state);
+        byte[]? protectedBytes = null;
+        try
+        {
+            protectedBytes = ProtectedData.Protect(plaintext, LoginThrottleEntropy, DataProtectionScope.CurrentUser);
+            WriteAtomically(path, Convert.ToBase64String(protectedBytes));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(plaintext);
+            if (protectedBytes is not null) CryptographicOperations.ZeroMemory(protectedBytes);
+        }
+    }
+
+    private void ClearLoginThrottleState()
+    {
+        var path = Path.Combine(_paths.RootPath, LoginThrottleFileName);
+        if (File.Exists(path)) File.Delete(path);
+    }
+
     public byte[] VerifyAndUnlock(string password)
     {
         ArgumentNullException.ThrowIfNull(password);
+        var remainingLockout = GetLoginLockoutRemaining();
+        if (remainingLockout > TimeSpan.Zero)
+            throw new UnauthorizedAccessException($"انتظر {Math.Ceiling(remainingLockout.TotalSeconds)} ثانية قبل المحاولة التالية.");
         var state = LoadState();
         var normalized = password.Normalize(NormalizationForm.FormKC);
         // Bound attacker-controlled input before the deliberately expensive PBKDF2 operation.
         if (normalized.Length > 1024 || normalized.Any(char.IsControl))
+        {
+            RecordFailedLogin();
             throw new UnauthorizedAccessException("كلمة المرور غير صحيحة.");
+        }
         var salt = DecodeFixedLength(state.PasswordSalt, SaltBytes, "password salt");
         var expected = DecodeFixedLength(state.PasswordVerifier, KeyBytes, "password verifier");
         var actual = Rfc2898DeriveBytes.Pbkdf2(normalized, salt, PasswordIterations,
@@ -97,7 +182,10 @@ public sealed partial class SecurityBootstrap
         try
         {
             if (!CryptographicOperations.FixedTimeEquals(actual, expected))
+            {
+                RecordFailedLogin();
                 throw new UnauthorizedAccessException("كلمة المرور غير صحيحة.");
+            }
         }
         finally
         {
@@ -115,7 +203,16 @@ public sealed partial class SecurityBootstrap
                 CryptographicOperations.ZeroMemory(databaseKey);
                 throw new CryptographicException("The protected database key has an invalid length.");
             }
-            return databaseKey;
+            try
+            {
+                ClearLoginThrottleState();
+                return databaseKey;
+            }
+            catch
+            {
+                CryptographicOperations.ZeroMemory(databaseKey);
+                throw;
+            }
         }
         finally
         {
@@ -221,6 +318,17 @@ public sealed partial class SecurityBootstrap
             CryptographicOperations.ZeroMemory(ciphertext);
             CryptographicOperations.ZeroMemory(wrappingKey);
         }
+    }
+
+    internal static byte[] UnwrapRecoveryEnvelopeJson(string envelopeJson, string recoveryCode)
+    {
+        ArgumentNullException.ThrowIfNull(envelopeJson);
+        if (Encoding.UTF8.GetByteCount(envelopeJson) is <= 0 or > MaxStateFileBytes)
+            throw new InvalidDataException("Recovery envelope size is outside the allowed range.");
+        var envelope = JsonSerializer.Deserialize<RecoveryEnvelopeDocument>(envelopeJson)
+            ?? throw new InvalidDataException("Recovery envelope is invalid.");
+        ValidateRecoveryEnvelope(envelope);
+        return UnwrapRecoveryCode(envelope, recoveryCode);
     }
 
     private static byte[] UnwrapRecoveryCode(RecoveryEnvelopeDocument envelope, string recoveryCode)

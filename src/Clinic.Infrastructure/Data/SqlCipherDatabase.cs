@@ -138,22 +138,212 @@ public sealed class SqlCipherDatabase : IDisposable
             throw new InvalidDataException("The clinic database schema-version marker is missing or invalid.");
 
         var databaseVersion = Convert.ToInt32(versionValue);
-        if (databaseVersion != ClinicSchema.Version)
+        if (databaseVersion > ClinicSchema.Version)
             throw new InvalidDataException(
-                $"Unsupported clinic database schema version {databaseVersion}; this application supports version {ClinicSchema.Version}. The database was not modified.");
+                $"Database schema version {databaseVersion} is newer than this application supports ({ClinicSchema.Version}). The database was not modified.");
+
+        // Every schema change must have an explicit, sequential migration here.
+        // Version 1 -> 2 establishes the migration pipeline without changing table shape.
+        // Version 2 -> 3 adds enum-range and terminal-transition triggers in ClinicSchema.Sql.
+        while (databaseVersion < ClinicSchema.Version)
+        {
+            using var transaction = connection.BeginTransaction();
+
+            if (databaseVersion == 2)
+            {
+                using var statusCheck = connection.CreateCommand();
+                statusCheck.Transaction = transaction;
+                statusCheck.CommandText = """
+                    SELECT
+                      (SELECT COUNT(*) FROM Patients WHERE Status NOT BETWEEN 0 AND 2) +
+                      (SELECT COUNT(*) FROM Sessions WHERE Status NOT BETWEEN 0 AND 2) +
+                      (SELECT COUNT(*) FROM Appointments WHERE Status NOT BETWEEN 0 AND 4);
+                    """;
+                if (Convert.ToInt64(statusCheck.ExecuteScalar()) != 0)
+                    throw new InvalidDataException(
+                        "The clinic database contains invalid patient, session, or appointment status values. The v3 migration was stopped without changing the schema marker.");
+            }
+
+            using var migration = connection.CreateCommand();
+            migration.Transaction = transaction;
+            switch (databaseVersion)
+            {
+                case 1:
+                    migration.CommandText = "UPDATE SchemaInfo SET Version=2, UpdatedAt=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE Id=1 AND Version=1;";
+                    break;
+                case 2:
+                    migration.CommandText = "UPDATE SchemaInfo SET Version=3, UpdatedAt=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE Id=1 AND Version=2;";
+                    break;
+                default:
+                    throw new InvalidDataException($"No database migration is registered from schema version {databaseVersion}.");
+            }
+            if (migration.ExecuteNonQuery() != 1)
+                throw new InvalidDataException($"Database migration from schema version {databaseVersion} could not update its version marker.");
+            transaction.Commit();
+            databaseVersion++;
+        }
+
+        // Re-check persisted values on every startup, including databases already marked v3.
+        // This catches corruption or out-of-band edits even when the version marker is current.
+        VerifyPersistedStatusValues(connection);
+    }
+
+    private static void VerifyPersistedStatusValues(SqliteConnection connection)
+    {
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT
+              (SELECT COUNT(*) FROM Patients WHERE Status NOT BETWEEN 0 AND 2) +
+              (SELECT COUNT(*) FROM Sessions WHERE Status NOT BETWEEN 0 AND 2) +
+              (SELECT COUNT(*) FROM Appointments WHERE Status NOT BETWEEN 0 AND 4);
+            """;
+        if (Convert.ToInt64(command.ExecuteScalar()) != 0)
+            throw new InvalidDataException(
+                "The clinic database contains invalid patient, session, or appointment status values.");
+    }
+
+    /// <summary>
+    /// Reads the actual schema marker from an encrypted database without modifying or migrating it.
+    /// A caller must compare this value with the backup manifest and explicitly initialize/migrate
+    /// a staged restore before it is installed.
+    /// </summary>
+    public int GetEncryptedDatabaseSchemaVersion(string databasePath)
+    {
+        var fullPath = Path.GetFullPath(databasePath);
+        if (!File.Exists(fullPath))
+            throw new FileNotFoundException("Encrypted database file is missing.", fullPath);
+
+        using var verifier = new SqlCipherDatabase(fullPath, _databaseKey, _sqlCipherLicense);
+        using var connection = verifier.OpenConnection();
+        using var schema = connection.CreateCommand();
+        schema.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='SchemaInfo';";
+        if (Convert.ToInt32(schema.ExecuteScalar()) != 1)
+            throw new InvalidDataException("Encrypted database schema marker is missing.");
+
+        using var version = connection.CreateCommand();
+        version.CommandText = "SELECT Version FROM SchemaInfo WHERE Id=1;";
+        var value = version.ExecuteScalar();
+        if (value is null || value is DBNull)
+            throw new InvalidDataException("Encrypted database schema version is missing or invalid.");
+
+        var schemaVersion = Convert.ToInt32(value);
+        if (schemaVersion < 1 || schemaVersion > ClinicSchema.Version)
+            throw new InvalidDataException(
+                $"Encrypted database schema version {schemaVersion} is not supported by this application (current: {ClinicSchema.Version}).");
+        return schemaVersion;
     }
 
     public void VerifyEncryptedDatabase(string databasePath)
     {
         var fullPath = Path.GetFullPath(databasePath);
-        if (!File.Exists(fullPath)) throw new FileNotFoundException("Encrypted database file is missing.", fullPath);
+        _ = GetEncryptedDatabaseSchemaVersion(fullPath);
         using var verifier = new SqlCipherDatabase(fullPath, _databaseKey, _sqlCipherLicense);
         using var connection = verifier.OpenConnection();
         VerifyDatabaseIntegrity(connection);
-        using var schema = connection.CreateCommand();
-        schema.CommandText = "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='SchemaInfo';";
-        if (Convert.ToInt32(schema.ExecuteScalar()) != 1)
-            throw new InvalidDataException("Encrypted database schema marker is missing.");
+        VerifyPersistedStatusValues(connection);
+    }
+
+    /// <summary>
+    /// Checks a one-to-one relationship between Attachments rows and encrypted .pcatt files,
+    /// then authenticates each file and verifies its plaintext size and SHA-256 against the row.
+    /// This detects missing files, orphan files, duplicate IDs, and stale/corrupt content.
+    /// </summary>
+    /// <summary>
+    /// Synchronous compatibility wrapper. Application workflows should use the async method.
+    /// </summary>
+    public void VerifyAttachmentInventory(string databasePath, string attachmentsDirectory) =>
+        VerifyAttachmentInventoryAsync(databasePath, attachmentsDirectory).GetAwaiter().GetResult();
+
+    /// <summary>
+    /// Checks a one-to-one relationship between Attachments rows and encrypted .pcatt files,
+    /// then asynchronously authenticates each file and verifies plaintext size and SHA-256.
+    /// </summary>
+    public async Task VerifyAttachmentInventoryAsync(
+        string databasePath,
+        string attachmentsDirectory,
+        CancellationToken cancellationToken = default)
+    {
+        var fullDatabasePath = Path.GetFullPath(databasePath);
+        var fullAttachmentsDirectory = Path.GetFullPath(attachmentsDirectory);
+        if (!File.Exists(fullDatabasePath))
+            throw new FileNotFoundException("Encrypted database file is missing.", fullDatabasePath);
+        if (!Directory.Exists(fullAttachmentsDirectory))
+            throw new DirectoryNotFoundException("Encrypted attachment directory is missing.");
+
+        var records = new Dictionary<Guid, (long PlainSize, string Sha256)>();
+        using (var verifier = new SqlCipherDatabase(fullDatabasePath, _databaseKey, _sqlCipherLicense))
+        using (var connection = verifier.OpenConnection())
+        using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "SELECT AttachmentId,PlainSize,Sha256 FROM Attachments;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!Guid.TryParse(reader.GetString(0), out var attachmentId) || attachmentId == Guid.Empty)
+                    throw new InvalidDataException("Attachment table contains an invalid attachment ID.");
+                var plainSize = reader.GetInt64(1);
+                if (plainSize < 0)
+                    throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid plaintext size.");
+                var sha256 = reader.GetString(2);
+                if (sha256.Length != 64 || sha256.Any(c => !Uri.IsHexDigit(c)))
+                    throw new InvalidDataException($"Attachment {attachmentId:D} has an invalid SHA-256 value.");
+                if (!records.TryAdd(attachmentId, (plainSize, sha256)))
+                    throw new InvalidDataException($"Attachment ID {attachmentId:D} is duplicated in the database.");
+            }
+        }
+
+        var filesById = new Dictionary<Guid, string>();
+        foreach (var file in Directory.EnumerateFiles(fullAttachmentsDirectory, "*.pcatt", SearchOption.AllDirectories))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(file)), fullAttachmentsDirectory,
+                    OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
+                throw new InvalidDataException("Encrypted attachments must be stored directly inside the PatientFiles root.");
+
+            var fileName = Path.GetFileNameWithoutExtension(file);
+            if (!Guid.TryParseExact(fileName, "N", out var attachmentId) || attachmentId == Guid.Empty)
+                throw new InvalidDataException($"Encrypted attachment file has an invalid ID: {Path.GetRelativePath(fullAttachmentsDirectory, file)}");
+            if (!filesById.TryAdd(attachmentId, file))
+                throw new InvalidDataException($"More than one encrypted file exists for attachment {attachmentId:D}.");
+        }
+
+        if (records.Count != filesById.Count)
+            throw new InvalidDataException(
+                $"Attachment inventory mismatch: database contains {records.Count} records and storage contains {filesById.Count} encrypted files.");
+
+        foreach (var record in records)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!filesById.TryGetValue(record.Key, out var file))
+                throw new InvalidDataException($"Encrypted file for attachment {record.Key:D} is missing.");
+
+            using var store = new Clinic.Infrastructure.Storage.EncryptedAttachmentStore(
+                Path.GetDirectoryName(file)!, _databaseKey);
+            var plaintext = await store.ReadAsync(record.Key, file, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                if (plaintext.LongLength != record.Value.PlainSize)
+                    throw new InvalidDataException($"Plaintext size mismatch for attachment {record.Key:D}.");
+
+                var expectedHash = Convert.FromHexString(record.Value.Sha256);
+                var actualHash = SHA256.HashData(plaintext);
+                try
+                {
+                    if (!CryptographicOperations.FixedTimeEquals(expectedHash, actualHash))
+                        throw new CryptographicException($"Plaintext SHA-256 mismatch for attachment {record.Key:D}.");
+                }
+                finally
+                {
+                    CryptographicOperations.ZeroMemory(expectedHash);
+                    CryptographicOperations.ZeroMemory(actualHash);
+                }
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(plaintext);
+            }
+        }
     }
 
     public void VerifyEncryptedAttachment(string attachmentPath)

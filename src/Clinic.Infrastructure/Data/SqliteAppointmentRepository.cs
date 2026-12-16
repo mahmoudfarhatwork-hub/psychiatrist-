@@ -8,12 +8,13 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
 {
     public IReadOnlyList<Appointment> List(DateTimeOffset from, DateTimeOffset to)
     {
+        if (to <= from) throw new ArgumentOutOfRangeException(nameof(to), "End of appointment range must be after its start.");
         using var connection = database.OpenConnection();
         using var command = connection.CreateCommand();
         command.CommandText = """
             SELECT a.AppointmentId,a.PatientId,p.FullName,a.StartsAt,a.EndsAt,a.Status,a.AdminNotes
             FROM Appointments a INNER JOIN Patients p ON p.PatientId=a.PatientId
-            WHERE a.StartsAt >= $from AND a.StartsAt < $to
+            WHERE a.EndsAt > $from AND a.StartsAt < $to
             ORDER BY a.StartsAt;
             """;
         command.Parameters.AddWithValue("$from", from.ToUniversalTime().ToString("O"));
@@ -36,8 +37,9 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
         using (var patient = connection.CreateCommand())
         {
             patient.Transaction = transaction;
-            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status<>2;";
+            patient.CommandText = "SELECT 1 FROM Patients WHERE PatientId=$id AND Status=$active;";
             patient.Parameters.AddWithValue("$id", draft.PatientId.ToString("D"));
+            patient.Parameters.AddWithValue("$active", (int)PatientStatus.Active);
             if (patient.ExecuteScalar() is null) throw new KeyNotFoundException("Active patient was not found.");
         }
         using (var conflict = connection.CreateCommand())
@@ -45,11 +47,10 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
             conflict.Transaction = transaction;
             conflict.CommandText = """
                 SELECT COUNT(*) FROM Appointments
-                WHERE Status NOT IN ($cancelled,$rescheduled)
+                WHERE Status=$booked
                   AND StartsAt < $end AND EndsAt > $start;
                 """;
-            conflict.Parameters.AddWithValue("$cancelled", (int)AppointmentStatus.Cancelled);
-            conflict.Parameters.AddWithValue("$rescheduled", (int)AppointmentStatus.Rescheduled);
+            conflict.Parameters.AddWithValue("$booked", (int)AppointmentStatus.Booked);
             conflict.Parameters.AddWithValue("$start", start.ToString("O"));
             conflict.Parameters.AddWithValue("$end", end.ToString("O"));
             if (Convert.ToInt32(conflict.ExecuteScalar()) > 0)
@@ -81,16 +82,48 @@ public sealed class SqliteAppointmentRepository(SqlCipherDatabase database) : IA
 
     public void SetStatus(Guid appointmentId, AppointmentStatus status)
     {
+        if (appointmentId == Guid.Empty)
+            throw new ArgumentException("Appointment ID is required.", nameof(appointmentId));
+        if (!Enum.IsDefined(status) || status == AppointmentStatus.Booked)
+            throw new ArgumentOutOfRangeException(nameof(status), "A booked appointment can transition only to Attended, NoShow, Cancelled, or Rescheduled.");
+
         using var connection = database.OpenConnection();
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "UPDATE Appointments SET Status=$status, UpdatedAt=$updated WHERE AppointmentId=$id;";
+        command.CommandText = """
+            UPDATE Appointments
+            SET Status=$status, UpdatedAt=$updated
+            WHERE AppointmentId=$id
+              AND Status=$booked
+              AND EXISTS (
+                SELECT 1 FROM Patients p
+                WHERE p.PatientId=Appointments.PatientId AND p.Status<>$archived
+              );
+            """;
         command.Parameters.AddWithValue("$status", (int)status);
         command.Parameters.AddWithValue("$updated", DateTimeOffset.UtcNow.ToString("O"));
         command.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+        command.Parameters.AddWithValue("$booked", (int)AppointmentStatus.Booked);
+        command.Parameters.AddWithValue("$archived", (int)PatientStatus.Archived);
         var changed = command.ExecuteNonQuery();
-        if (changed == 0) throw new KeyNotFoundException("Appointment was not found.");
+        if (changed == 0)
+        {
+            using var find = connection.CreateCommand();
+            find.Transaction = transaction;
+            find.CommandText = """
+                SELECT a.Status,p.Status
+                FROM Appointments a INNER JOIN Patients p ON p.PatientId=a.PatientId
+                WHERE a.AppointmentId=$id;
+                """;
+            find.Parameters.AddWithValue("$id", appointmentId.ToString("D"));
+            using var reader = find.ExecuteReader();
+            if (!reader.Read()) throw new KeyNotFoundException("Appointment was not found.");
+            if (reader.GetInt32(1) == (int)PatientStatus.Archived)
+                throw new InvalidOperationException("Cannot change an appointment linked to an archived patient.");
+            throw new InvalidOperationException("Only a booked appointment can transition to a final status.");
+        }
+
         AuditWriter.Write(connection, transaction, "AppointmentStatusChanged", "Appointment", appointmentId.ToString("D"), status.ToString());
         transaction.Commit();
     }

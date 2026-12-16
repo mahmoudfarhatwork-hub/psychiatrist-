@@ -65,6 +65,8 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 50, "Synthetic follow-up", "Subjective v1", "Assessment v1", "Progress v1", "Goal", "Plan", "Follow-up"));
             var currentDraft = sessions.GetCurrentDraft(sessionId)
                 ?? throw new InvalidOperationException("Synthetic session draft was not reloaded.");
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                sessions.SetStatus(sessionId, (SessionStatus)999));
             sessions.ReviseNotes(sessionId, currentDraft with
             {
                 SubjectiveNotes = "Subjective v2",
@@ -79,6 +81,40 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 PatientId = otherPatient.PatientId
             }));
 
+            // A completed session is terminal and cannot be silently revised or cancelled again.
+            sessions.SetStatus(sessionId, SessionStatus.Completed);
+            Assert.Equal(SessionStatus.Completed.ToString(), Assert.Single(sessions.List(patient.PatientId)).Status);
+            Assert.Throws<InvalidOperationException>(() => sessions.ReviseNotes(sessionId, currentDraft with
+            {
+                SubjectiveNotes = "Attempted post-completion edit"
+            }));
+            Assert.Throws<InvalidOperationException>(() => sessions.SetStatus(sessionId, SessionStatus.Cancelled));
+
+            // Archived patients cannot have their existing session notes revised.
+            var archivedPatient = patients.Create(new PatientDraft("Synthetic Archived Session Patient", null, null, null, null, null, null));
+            var archivedSessionId = sessions.Create(new SessionDraft(archivedPatient.PatientId, DateTimeOffset.UtcNow,
+                30, "Synthetic archived test", "Original", "Assessment", "Progress", "Goal", "Plan", "Follow-up"));
+            var archivedDraft = sessions.GetCurrentDraft(archivedSessionId)!;
+            var archivedAppointments = new SqliteAppointmentRepository(database);
+            var archivedAppointmentId = archivedAppointments.Create(new AppointmentDraft(
+                archivedPatient.PatientId, DateTimeOffset.Now.AddDays(20), 30, "Synthetic archived appointment"));
+            patients.SetStatus(archivedPatient.PatientId, PatientStatus.Archived);
+            Assert.Throws<InvalidOperationException>(() => sessions.ReviseNotes(archivedSessionId, archivedDraft with
+            {
+                SubjectiveNotes = "Attempted archived edit"
+            }));
+            Assert.Throws<InvalidOperationException>(() =>
+                sessions.SetStatus(archivedSessionId, SessionStatus.Completed));
+            Assert.Throws<InvalidOperationException>(() =>
+                archivedAppointments.SetStatus(archivedAppointmentId, AppointmentStatus.Attended));
+
+            // Archived patient demographics cannot be silently edited either.
+            Assert.Throws<InvalidOperationException>(() => patients.Update(
+                archivedPatient.PatientId,
+                new PatientDraft("Attempted archived patient edit", null, null, null, null, null, null)));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                patients.SetStatus(patient.PatientId, (PatientStatus)999));
+
             // Appointment overlap prevention and state transition.
             var appointments = new SqliteAppointmentRepository(database);
             var appointmentStart = DateTimeOffset.Now.Date.AddDays(2).AddHours(11);
@@ -87,9 +123,34 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
                 new AppointmentDraft(otherPatient.PatientId, appointmentStart.AddMinutes(15), 30, "Synthetic overlap")));
             Assert.Contains(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2)),
                 x => x.AppointmentId == appointmentId);
+            Assert.Contains(appointments.List(appointmentStart.AddMinutes(30), appointmentStart.AddHours(1)),
+                x => x.AppointmentId == appointmentId); // starts before range but overlaps it.
+            Assert.Throws<ArgumentOutOfRangeException>(() => appointments.List(appointmentStart, appointmentStart));
             appointments.SetStatus(appointmentId, AppointmentStatus.Attended);
             Assert.Equal(AppointmentStatus.Attended,
                 Assert.Single(appointments.List(appointmentStart.AddHours(-1), appointmentStart.AddHours(2))).Status);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                appointments.SetStatus(appointmentId, (AppointmentStatus)999));
+            Assert.Throws<InvalidOperationException>(() =>
+                appointments.SetStatus(appointmentId, AppointmentStatus.Cancelled));
+
+            // Completed/no-show/cancelled/rescheduled appointments no longer occupy a booking slot.
+            var replacementAfterAttendance = appointments.Create(new AppointmentDraft(
+                otherPatient.PatientId, appointmentStart, 30, "Synthetic replacement after attendance"));
+            Assert.NotEqual(appointmentId, replacementAfterAttendance);
+
+            // Paused patients may retain/read existing records but cannot receive a new booking or session.
+            var pausedPatient = patients.Create(new PatientDraft("Synthetic Paused Patient", null, null, null, null, null, null));
+            patients.SetStatus(pausedPatient.PatientId, PatientStatus.Paused);
+            Assert.Throws<KeyNotFoundException>(() => appointments.Create(
+                new AppointmentDraft(pausedPatient.PatientId, appointmentStart.AddDays(1), 30, "Paused patient booking")));
+            Assert.Throws<KeyNotFoundException>(() => sessions.Create(new SessionDraft(
+                pausedPatient.PatientId, DateTimeOffset.UtcNow, 30, "Paused patient session",
+                "Subjective", "Assessment", "Progress", "Goal", "Plan", "Follow-up")));
+            var finance = new SqliteFinanceRepository(database);
+            var pausedPatientReceipt = finance.RecordPayment(new PaymentDraft(
+                pausedPatient.PatientId, 1_000, "EGP", "Cash", "Synthetic paused-patient balance settlement", null));
+            Assert.False(string.IsNullOrWhiteSpace(pausedPatientReceipt));
 
             // Clinician-authored assessment template and answers; no inferred diagnosis or automated score.
             var assessments = new SqliteAssessmentRepository(database);
@@ -129,6 +190,9 @@ public sealed class CoreRepositoryWorkflowIntegrationTests
             {
                 audit.CommandText = "SELECT COUNT(*) FROM AuditLogs WHERE EntityType IN ('Patient','Session','Appointment','Prescription','TreatmentPlan','CustomField');";
                 Assert.True(Convert.ToInt32(audit.ExecuteScalar()) >= 10);
+                audit.CommandText = "SELECT COUNT(*) FROM AuditLogs WHERE AppVersion=$version;";
+                audit.Parameters.AddWithValue("$version", typeof(SqlCipherDatabase).Assembly.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0");
+                Assert.True(Convert.ToInt32(audit.ExecuteScalar()) >= 1);
             }
 
             database.VerifyEncryptedDatabase(paths.DatabasePath);
