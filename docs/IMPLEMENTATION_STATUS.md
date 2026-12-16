@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated: 2026-12-12
+Last updated: 2026-12-16
 
 ## Release line
 
@@ -64,19 +64,21 @@ Installed WPF UI sandbox: [47368053110](https://github.com/mahmoudfarhatwork-hub
 
 PR #5 was subsequently merged into `main`. CI proves only the listed automated checks; it does not replace manual WPF acceptance or security review. The daily backup timer runs only while the application is open; it does not run while the app is closed, Windows is asleep, or the device is off. Maintain a separate/off-device backup.
 
-## Current repair work (not yet tested)
+## PR #9 merged; runtime verification held
 
-The repair branch `fix/portable-attachment-restore` / PR #9 now checks every database attachment record against exactly one canonical encrypted file asynchronously, validates decrypted size and SHA-256, and rejects orphaned/missing files without synchronously blocking the WPF UI. Backup verification compares the manifest schema version with the actual encrypted DB marker. Clean-install restore migrates the staged database and verifies schema, foreign keys, SQLCipher integrity, and the complete attachment inventory before committing the new DPAPI/security state. Session and appointment creation now require an Active patient; Paused patients can still settle existing balances; Archived patients cannot receive edits or status changes. Appointment/session state transitions are validated at repository and database levels, and terminal appointments no longer block later bookings. Schema v3 adds status-range and terminal-transition triggers after sequential v1→v2→v3 migration, and validates persisted status ranges both at startup and while verifying encrypted backups. SQL repository queries now bind archived/cancelled enum values as parameters instead of embedding status integers. Existing repair work includes archived-patient guards, session lifecycle, persisted DPAPI login throttling, UI write pause during backups/restores, recovery-code verification, sequential v1→v2→v3 migrations, audit version correction, and SQLite-sidecar rollback cleanup. Source-only tests were added for attachment inventory, clean-install schema mismatch and v1→v2→v3 migration, paused-patient creation/finance settlement, archived-patient status restrictions, invalid status enums, appointment/session/database transition rules, clean-install rollback recovery, and earlier repair cases.
+PR #9 (`fix/portable-attachment-restore`) was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762`. Its changes cover portable encrypted-attachment inventory and integrity checks, backup manifest/schema consistency, staged clean-install restore, sequential schema migrations, persisted DPAPI login throttling, patient/session/appointment state constraints, UI write suspension during backup/restore, and rollback cleanup for SQLite sidecar files.
 
-PR #7 / feat/v1-product-completion contains the in-memory PDF preview and aggregate-only finance CSV export. CSV generation has been extracted into a deterministic helper, with source-only tests for culture-independent formatting and date validation. PDF input validation has source-only tests for invalid payloads and plaintext-buffer clearing.
+The PR was merged after static source review only. No tests, builds, or CI workflows were run on the final repair head, at the owner's instruction. The code is therefore merged but operationally unverified. The latest documentation-only commit on `main` is `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3` before the UI/test review documents were added.
 
-Neither PR #7 nor PR #9 has been tested or built at its current head. No tests, builds, or CI were run during this repair work. Do not start verification until the project owner explicitly authorizes it.
+PR #7 (`feat/v1-product-completion`) remains Draft and open. It contains in-memory PDF preview and aggregate-only finance CSV export with source-only test additions, but has not been rebased onto the PR #9-updated `main` and is not ready to merge. Relative to current main at the time of review, its branch is 53 commits ahead and 129 commits behind.
+
+No tests, builds, or CI were run during this review. Do not start verification until the project owner explicitly authorizes it.
 
 ## Not yet accepted / remaining engineering
 
 - PR #7 contains a safe in-memory PDF preview and aggregate-only finance CSV export, but both remain unmerged and unverified.
 - Advanced finance reconciliation and expanded reporting.
-- Complete English localization, language switching, theme settings, accessibility review, and polished app icon.
+- Complete English localization and language switching, semantic light/dark/system/High Contrast themes, app-wide accessibility, DPI/resolution acceptance, and polished app icon. The static audit and acceptance requirements are in [UI_UX_QUALITY_REVIEW.md](UI_UX_QUALITY_REVIEW.md).
 - A limited installed-app WPF UI journey passed 14 automated scenarios on the merged PR #5 source head. Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
 - Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
@@ -88,6 +90,10 @@ Neither PR #7 nor PR #9 has been tested or built at its current head. No tests, 
 - That DB, WAL, SHM, journal, temp, crash dump, pagefile, or OS-level artifacts never expose sensitive content under every Windows configuration.
 - That setup and upgrade work across all supported Windows configurations.
 - That the application is compliant with any particular health-data law or suitable for storing real patient records.
+
+## Test and PR scorecard
+
+The current source contains 19 test files and 56 `[Fact]`/`[Theory]` declarations. This is not a code-coverage percentage. No successful test/build result is recorded for the current main head after PR #9; 31 manual acceptance scenarios and 6 external release gates remain unchecked. See [TEST_SCORECARD.md](TEST_SCORECARD.md) for the evidence, historical PR #5 results, and PR distribution.
 
 ## Release boundary
 
