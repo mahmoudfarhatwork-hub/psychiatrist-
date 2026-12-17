@@ -55,8 +55,21 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     public static string Format(FormattableString source)
     {
-        var translatedFormat = Translate(source.Format);
+        var normalizedFormat = NormalizeFormat(source.Format);
+        var translatedFormat = Translate(normalizedFormat);
         return string.Format(Current.Culture, translatedFormat, source.GetArguments());
+    }
+
+    private static string NormalizeFormat(string format)
+    {
+        var index = 0;
+        return System.Text.RegularExpressions.Regex.Replace(format, @"\\{([^{}]+)\\}", match =>
+        {
+            var expression = match.Groups[1].Value;
+            var colon = expression.IndexOf(':');
+            var formatSpecifier = colon >= 0 ? expression[colon..] : string.Empty;
+            return $"{{{index++}{formatSpecifier}}}";
+        });
     }
 
     private string GetPhrase(string key, string fallback) =>
@@ -689,6 +702,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["780d5e99"] = ("هذه الوصفة سجل لما أدخله الطبيب، ولا يتضمن البرنامج توصية دوائية أو مراجعة تلقائية للجرعات.", "This prescription records information entered by the clinician. The application does not provide medication recommendations or automatic dose review."),
             ["9bd65f8e"] = ("مراجعة ملاحظات الجلسة — إصدار جديد", "Revise Session Notes — New Version"),
             ["26c5f06b"] = ("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة.", "Session duration must be between 5 and 600 minutes.")
+            ["1b9ae0bb"] = ("English", "English"),
         };
 }
 
