@@ -186,7 +186,8 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     private void RefreshSystemTheme()
     {
-        if (_themeCode != "system") return;
+        // Re-apply the selected palette when Windows High Contrast turns on or off.
+        // ApplyThemeResources itself gives the OS accessibility palette precedence.
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         dispatcher?.BeginInvoke(new Action(ApplyThemeResources));
     }
