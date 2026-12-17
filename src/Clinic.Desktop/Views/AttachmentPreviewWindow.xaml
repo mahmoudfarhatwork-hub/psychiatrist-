@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='معاينة المرفق'}"
         Height="760" Width="1040" MinHeight="520" MinWidth="620"
-        WindowStartupLocation="CenterOwner" Background="#F5F8F7" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource ThemeWindowBackgroundBrush}" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -11,12 +11,12 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
     <StackPanel Margin="2,2,2,12">
-      <TextBlock x:Name="FileNameText" FontSize="19" FontWeight="Bold" Foreground="#173F3A"
+      <TextBlock x:Name="FileNameText" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"
                  TextTrimming="CharacterEllipsis"/>
       <TextBlock Text="{loc:Tr Text='المعاينة تتم من الذاكرة فقط. لا يتم إنشاء نسخة مؤقتة غير مشفرة على القرص.'}"
-                 Foreground="#60716D" Margin="0,5,0,0"/>
+                 Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="0,5,0,0"/>
     </StackPanel>
-    <Border Grid.Row="1" Background="#E7EEEC" BorderBrush="#CBD8D4" BorderThickness="1"
+    <Border Grid.Row="1" Background="{DynamicResource ThemeSubtleSurfaceBrush}" BorderBrush="{DynamicResource ThemeControlBorderBrush}" BorderThickness="1"
             CornerRadius="8" Padding="10">
       <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
         <Image x:Name="PreviewImage" Stretch="Uniform" HorizontalAlignment="Center"
@@ -25,7 +25,7 @@
     </Border>
     <DockPanel Grid.Row="2" Margin="2,12,2,0">
       <TextBlock Text="{loc:Tr Text='تم التحقق من التشفير وبصمة SHA-256 قبل العرض.'}"
-                 Foreground="#60716D" VerticalAlignment="Center"/>
+                 Foreground="{DynamicResource ThemeMutedTextBrush}" VerticalAlignment="Center"/>
       <Button Content="{loc:Tr Text='إغلاق'}" Click="Close_Click" HorizontalAlignment="Left" MinWidth="110"/>
     </DockPanel>
   </Grid>
