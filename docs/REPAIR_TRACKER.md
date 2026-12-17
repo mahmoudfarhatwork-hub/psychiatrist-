@@ -49,6 +49,7 @@ This tracker records the PR #9 repair changes now merged into `main`, the separa
 - [x] Add multi-resolution app icon to the EXE, every window, and Inno Setup installer.
 - [x] Add English and Arabic Inno Setup language definitions and localized shortcut names.
 - [x] Add an opt-in PowerShell script to generate a NuGet direct/transitive package inventory and vulnerability report; the script has not been run.
+- [x] Add source-only localization catalog tests for unique hash keys and matching Arabic/English format placeholders.
 - [ ] Build and inspect on Windows; no tests, builds, PDF runtime checks, or installer compilation have been executed for this branch.
 - [ ] Complete all 38 manual acceptance scenarios and close all 6 external release gates.
 - [ ] Obtain real code-signing certificate and complete independent license, security, privacy/legal, and clinician reviews.
