@@ -13,6 +13,13 @@
       <Button x:Name="LoginButton" Content="{loc:Tr Text='دخول'}" Click="Login_Click" HorizontalAlignment="Stretch" Margin="4,14"/>
       <Button Content="{loc:Tr Text='نسيت كلمة المرور؟ استعادة بمفتاح الاستعادة'}" Click="Recovery_Click" Background="#E7F0ED" Foreground="#173F3A"/>
     </StackPanel>
-    <TextBlock Grid.Row="2" Text="{loc:Tr Text='تظل بيانات العيادة على هذا الجهاز فقط.'}" Foreground="#60716D" Margin="4,16,4,0"/>
+    <Grid Grid.Row="2" Margin="4,16,4,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="{loc:Tr Text='تظل بيانات العيادة على هذا الجهاز فقط.'}" Foreground="#60716D" VerticalAlignment="Center"/>
+      <ComboBox Grid.Column="1" Width="125" Margin="8,0,0,0" SelectedValuePath="Tag" SelectedValue="{Binding LanguageCode, Source={x:Static loc:LocalizationManager.Current}, Mode=TwoWay}">
+        <ComboBoxItem Tag="ar-EG" Content="{loc:Tr Text='العربية'}"/>
+        <ComboBoxItem Tag="en-US" Content="{loc:Tr Text='English'}"/>
+      </ComboBox>
+    </Grid>
   </Grid>
 </Window>
