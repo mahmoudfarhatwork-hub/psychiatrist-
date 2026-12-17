@@ -304,7 +304,7 @@ public partial class ClinicalRecordWindow : Window
         {
             AddReportLine(document, LocalizationManager.Translate("التشخيص"), diagnosis.Description);
             AddReportLine(document, LocalizationManager.Translate("الكود"), diagnosis.Code);
-            AddReportLine(document, LocalizationManager.Translate("الحالة"), diagnosis.Status);
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.TranslateToken(diagnosis.Status));
             AddReportLine(document, LocalizationManager.Translate("التاريخ"), diagnosis.DiagnosedAt.ToLocalTime().ToString("dd/MM/yyyy"));
             AddReportLine(document, LocalizationManager.Translate("ملاحظات"), diagnosis.Notes);
         }
@@ -316,7 +316,7 @@ public partial class ClinicalRecordWindow : Window
         {
             AddReportLine(document, LocalizationManager.Translate("الدواء"), medication.Name);
             AddReportLine(document, LocalizationManager.Translate("الجرعة المسجلة"), medication.Dose);
-            AddReportLine(document, LocalizationManager.Translate("الحالة"), medication.Status);
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.TranslateToken(medication.Status));
             AddReportLine(document, LocalizationManager.Translate("التعليمات"), medication.Instructions);
             AddReportLine(document, LocalizationManager.Translate("تاريخ البداية"), medication.StartedAt?.ToString("dd/MM/yyyy"));
             AddReportLine(document, LocalizationManager.Translate("تاريخ النهاية"), medication.EndedAt?.ToString("dd/MM/yyyy"));
@@ -328,13 +328,13 @@ public partial class ClinicalRecordWindow : Window
         foreach (var plan in plans)
         {
             AddReportLine(document, LocalizationManager.Translate("الخطة"), plan.Description);
-            AddReportLine(document, LocalizationManager.Translate("حالة الخطة"), plan.Status);
+            AddReportLine(document, LocalizationManager.Translate("حالة الخطة"), LocalizationManager.TranslateToken(plan.Status));
             AddReportLine(document, LocalizationManager.Translate("تاريخ البدء"), plan.StartedAt.ToString("dd/MM/yyyy"));
             AddReportLine(document, LocalizationManager.Translate("موعد المراجعة"), plan.ReviewAt?.ToString("dd/MM/yyyy"));
             foreach (var goal in _plans.ListGoals(plan.PlanId))
             {
                 AddReportLine(document, LocalizationManager.Translate("الهدف"), goal.GoalText);
-                AddReportLine(document, LocalizationManager.Translate("حالة التقدم"), goal.ProgressStatus);
+                AddReportLine(document, LocalizationManager.Translate("حالة التقدم"), LocalizationManager.TranslateToken(goal.ProgressStatus));
                 AddReportLine(document, LocalizationManager.Translate("ملاحظات المراجعة"), goal.ReviewNotes);
             }
         }
