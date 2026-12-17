@@ -1,0 +1,511 @@
+using System.ComponentModel;
+using System.Globalization;
+using System.IO;
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Data;
+using System.Windows.Markup;
+
+namespace Clinic.Desktop.Localization;
+
+public sealed class LocalizationManager : INotifyPropertyChanged
+{
+    private const string DefaultLanguage = "ar-EG";
+    private string _languageCode = DefaultLanguage;
+    private CultureInfo _culture = CultureInfo.GetCultureInfo(DefaultLanguage);
+
+    public static LocalizationManager Current { get; } = new();
+    public event PropertyChangedEventHandler? PropertyChanged;
+    public string LanguageCode { get => _languageCode; set => SetLanguage(value); }
+    public CultureInfo Culture => _culture;
+    public FlowDirection FlowDirection => _languageCode == "ar-EG" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    public XmlLanguage XmlLanguage => XmlLanguage.GetLanguage(_culture.IetfLanguageTag);
+    public string this[string key] => GetPhrase(key, key);
+
+    private LocalizationManager() { }
+
+    public void Initialize()
+    {
+        var language = DefaultLanguage;
+        try
+        {
+            if (File.Exists(PreferencesPath))
+            {
+                using var stream = File.OpenRead(PreferencesPath);
+                var preference = JsonSerializer.Deserialize<UiPreferences>(stream);
+                if (preference?.Language is "ar-EG" or "en-US") language = preference.Language;
+            }
+        }
+        catch { language = DefaultLanguage; }
+        ApplyLanguage(language, persist: false);
+    }
+
+    public void SetLanguage(string languageCode)
+    {
+        if (languageCode is not ("ar-EG" or "en-US") || _languageCode == languageCode) return;
+        ApplyLanguage(languageCode, persist: true);
+    }
+
+    public static string Translate(string source)
+    {
+        if (string.IsNullOrEmpty(source)) return source;
+        return Current.GetPhrase(Hash(source), source);
+    }
+
+    public static string Format(FormattableString source)
+    {
+        var translatedFormat = Translate(source.Format);
+        return string.Format(Current.Culture, translatedFormat, source.GetArguments());
+    }
+
+    private string GetPhrase(string key, string fallback) =>
+        Phrases.TryGetValue(key, out var phrase)
+            ? _languageCode == "en-US" ? phrase.English : phrase.Arabic
+            : fallback;
+
+    private void ApplyLanguage(string languageCode, bool persist)
+    {
+        _languageCode = languageCode;
+        _culture = CultureInfo.GetCultureInfo(languageCode);
+        CultureInfo.DefaultThreadCurrentCulture = _culture;
+        CultureInfo.DefaultThreadCurrentUICulture = _culture;
+        CultureInfo.CurrentCulture = _culture;
+        CultureInfo.CurrentUICulture = _culture;
+        if (persist) SavePreferences(languageCode);
+        OnPropertyChanged(nameof(LanguageCode));
+        OnPropertyChanged(nameof(Culture));
+        OnPropertyChanged(nameof(FlowDirection));
+        OnPropertyChanged(nameof(XmlLanguage));
+        OnPropertyChanged("Item[]");
+    }
+
+    private static string PreferencesPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PsychiatricClinic", "ui-preferences.json");
+
+    private static void SavePreferences(string languageCode)
+    {
+        try
+        {
+            var path = PreferencesPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            var temporary = path + ".tmp";
+            File.WriteAllText(temporary, JsonSerializer.Serialize(new UiPreferences(languageCode)));
+            File.Move(temporary, path, overwrite: true);
+        }
+        catch
+        {
+            // A UI preference failure must not block access to encrypted clinic data.
+        }
+    }
+
+    public static string Hash(string value)
+    {
+        unchecked
+        {
+            uint hash = 2166136261;
+            foreach (var character in value)
+            {
+                hash ^= character;
+                hash *= 16777619;
+            }
+            return hash.ToString("x8", CultureInfo.InvariantCulture);
+        }
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+
+    private sealed record UiPreferences(string Language);
+
+    private static readonly IReadOnlyDictionary<string, (string Arabic, string English)> Phrases =
+        new Dictionary<string, (string Arabic, string English)>
+        {
+            ["dd116fa6"] = ("Psychiatric Clinic | إدارة العيادة", "Psychiatric Clinic | Clinic Management"),
+            ["8a0d5eec"] = ("نظام إدارة العيادة الطبية والنفسية", "Psychiatric and Medical Clinic Management System"),
+            ["ae1cc2f6"] = ("تشغيل محلي على هذا الجهاز", "Runs locally on this device"),
+            ["feef3407"] = ("قفل الآن", "Lock now"),
+            ["353124d7"] = ("لوحة التحكم", "Dashboard"),
+            ["8e16a750"] = ("ملخص العيادة", "Clinic Overview"),
+            ["c531f06f"] = ("ملفات المرضى النشطة", "Active Patient Records"),
+            ["a42c7c18"] = ("جلسات مسجلة", "Recorded Sessions"),
+            ["b9856f23"] = ("مواعيد اليوم", "Today's Appointments"),
+            ["9b2ef1d0"] = ("تنبيه الخصوصية", "Privacy Notice"),
+            ["cccd82cb"] = ("لا تستخدم بيانات مرضى حقيقية قبل استكمال اختبار التشفير ومفتاح الاستعادة والنسخ الاحتياطي، ومراجعة متطلبات الخصوصية القانونية. لا تُعد هذه النسخة معتمدة للاستخدام السريري بعد.", "Do not enter real patient data until encryption, recovery-key and backup testing is complete and local privacy requirements have been reviewed. This version is not approved for clinical use."),
+            ["d2c3a407"] = ("الوحدات الحالية", "Current Modules"),
+            ["2566c489"] = ("إدارة المرضى · التاريخ الطبي والنفسي بإصداراته · توثيق الجلسات ومراجعة الإصدارات · المواعيد ومنع التعارض · النسخ المشفر والاستعادة.", "Patient management · Versioned medical and psychiatric history · Session documentation and version history · Appointments and conflict prevention · Encrypted backups and recovery."),
+            ["ec87aff9"] = ("المرضى", "Patients"),
+            ["dd5dd4e2"] = ("+ مريض جديد", "+ New Patient"),
+            ["a5a618c2"] = ("تعديل الملف", "Edit Record"),
+            ["5ddd97d2"] = ("السجل الطبي والنفسي", "Clinical Record"),
+            ["38f39ad0"] = ("التقييمات", "Assessments"),
+            ["825b7429"] = ("الوصفات", "Prescriptions"),
+            ["00403332"] = ("حقول مخصصة", "Custom Fields"),
+            ["3fcf4751"] = ("أرشفة", "Archive"),
+            ["0ab589ba"] = ("بحث بالاسم أو رقم الملف أو الهاتف", "Search by name, record number, or phone"),
+            ["95440de4"] = ("رقم الملف", "Record Number"),
+            ["73c3863b"] = ("اسم المريض", "Patient Name"),
+            ["30996b19"] = ("الهاتف", "Phone"),
+            ["91bcb55f"] = ("تاريخ الميلاد", "Date of Birth"),
+            ["eea72941"] = ("الحالة", "Status"),
+            ["19e6b999"] = ("آخر تحديث", "Last Updated"),
+            ["8aa58d58"] = ("افتح السجل الطبي والنفسي لإضافة التاريخ السريري بإصدارات محفوظة، وتسجيل التشخيصات والأدوية الموثقة بواسطة الطبيب.", "Open the clinical record to add versioned history and document clinician-entered diagnoses and medications."),
+            ["6c55637e"] = ("الجلسات", "Sessions"),
+            ["9f9f4d5a"] = ("+ جلسة جديدة للمريض المحدد", "+ New Session for Selected Patient"),
+            ["22a591eb"] = ("مراجعة الجلسة المحددة", "Revise Selected Session"),
+            ["4e3998fa"] = ("إكمال الجلسة", "Complete Session"),
+            ["2f90eed1"] = ("إلغاء الجلسة", "Cancel Session"),
+            ["8c3fd462"] = ("عرض إصدارات الملاحظات", "View Note Versions"),
+            ["fc4c3aea"] = ("تحديث القائمة", "Refresh List"),
+            ["b11c298a"] = ("اختر المريض من تبويب المرضى أولًا.", "Select a patient in the Patients tab first."),
+            ["3b14c4e8"] = ("التاريخ", "Date"),
+            ["566bee40"] = ("المريض", "Patient"),
+            ["a2a12893"] = ("النوع", "Type"),
+            ["70b1f9f1"] = ("المدة", "Duration"),
+            ["0eba12cb"] = ("إصدار الملاحظات", "Note Version"),
+            ["2c074ef8"] = ("كل تعديل على ملاحظات جلسة محفوظة يُنشئ إصدارًا جديدًا؛ لا يتم استبدال النص السابق بصمت.", "Each edit to a saved session note creates a new version; previous text is never silently overwritten."),
+            ["d1d6dad0"] = ("المواعيد", "Appointments"),
+            ["6ac800c4"] = ("+ حجز موعد", "+ Book Appointment"),
+            ["a82a032b"] = ("تقويم اليوم/الأسبوع/الشهر", "Day / Week / Month Calendar"),
+            ["fc8534e1"] = ("حضر", "Attended"),
+            ["46a291c2"] = ("لم يحضر", "Did Not Attend"),
+            ["b3d77e9a"] = ("إلغاء", "Cancel"),
+            ["8a4881ea"] = ("تحديث", "Refresh"),
+            ["b099ebda"] = ("بداية الموعد", "Appointment Start"),
+            ["bcb7f25c"] = ("نهاية الموعد", "Appointment End"),
+            ["600fb8de"] = ("ملاحظات إدارية", "Administrative Notes"),
+            ["4751dcd1"] = ("يمنع النظام حجز فترتين متداخلتين للطبيب، ويخزن الأوقات بالتوقيت العالمي ويعرضها محليًا.", "The system prevents overlapping appointments for the clinician. Times are stored in UTC and displayed in local time."),
+            ["9552eee8"] = ("الحسابات", "Finance"),
+            ["f1ab8b51"] = ("الإدارة المالية للعيادة", "Clinic Finance Management"),
+            ["d7c322ee"] = ("تسجيل التحصيلات والمصروفات، أرقام إيصالات محلية، وملخص شهري بالجنيه المصري. لا توجد بوابة دفع أو اتصال خارجي.", "Record payments and expenses, generate local receipt numbers, and view monthly summaries in Egyptian pounds. No payment gateway or external connection is used."),
+            ["87475353"] = ("فتح إدارة الحسابات", "Open Finance"),
+            ["fcac5f4e"] = ("هذه الوحدة تسجل الحركات المالية فقط؛ تصدير الإيصالات والتقارير PDF ما زال ضمن الأعمال القادمة.", "This module records financial transactions only. Receipt and PDF report export are still planned."),
+            ["5d4c12b6"] = ("النسخ والاستعادة", "Backup & Recovery"),
+            ["d6419ab5"] = ("مركز النسخ الاحتياطي", "Backup Center"),
+            ["91202aaf"] = ("إنشاء نسخة احتياطية", "Create Backup"),
+            ["0b349536"] = ("تتضمن النسخة قاعدة SQLCipher المشفرة، المرفقات المشفرة، وملف استعادة مفتاح قاعدة البيانات المغلف بمفتاح الاستعادة. احفظ نسخة على وسيط خارجي منفصل.", "The backup includes the encrypted SQLCipher database, encrypted attachments, and the database-key recovery envelope. Keep a copy on a separate external device."),
+            ["3b7257fe"] = ("نسخة تلقائية مشفرة يوميًا أثناء تشغيل التطبيق، مع الاحتفاظ بآخر 30 يومًا. النسخ التلقائي لا يعمل إذا كان التطبيق مغلقًا؛ احتفظ أيضًا بنسخة خارج الجهاز.", "An encrypted backup is created daily while the app is running, with 30 days of retention. Automatic backups do not run when the app is closed. Keep an additional off-device copy."),
+            ["657b8c96"] = ("إنشاء نسخة احتياطية الآن", "Create Backup Now"),
+            ["80d35998"] = ("التحقق من نسخة", "Verify Backup"),
+            ["b32cbf54"] = ("يمكن التحقق من النسخة أو استعادتها. الاستعادة تتطلب أن تكون النسخة من نفس مفتاح قاعدة البيانات الحالي؛ ينشأ ملف أمان قبل الاستبدال وتُفحص قاعدة البيانات والمرفقات بعد الاستعادة.", "A backup can be verified or restored. Restore requires a backup made with the current database key. A safety copy is created before replacement, then the database and attachments are checked."),
+            ["f2839501"] = ("اختيار نسخة والتحقق منها", "Select and Verify Backup"),
+            ["45dc6968"] = ("استعادة هذه النسخة", "Restore This Backup"),
+            ["df2ed2bb"] = ("تحذير: لا تضع النسخ الاحتياطية على نفس القرص فقط. احتفظ بمفتاح الاستعادة منفصلًا عن الجهاز والنسخ.", "Warning: Do not keep backups only on the same drive. Store the recovery key separately from the device and backups."),
+            ["3bccafd5"] = ("نسخة تطوير أولية 0.5.4 — لا تستخدم مع بيانات مرضى حقيقية حتى إكمال بوابات الأمان والاختبار.", "Development Preview 0.5.4 — Do not use with real patient data until security and testing gates are complete."),
+            ["675a23b3"] = ("تقويم المواعيد", "Appointment Calendar"),
+            ["8ede06e5"] = ("تقويم مواعيد العيادة", "Clinic Appointment Calendar"),
+            ["c14890f1"] = ("عرض محلي للمواعيد اليومية والأسبوعية والشهرية. التوقيت المعروض هو توقيت Windows المحلي.", "Local day, week, and month appointment views. Displayed times use the Windows local time zone."),
+            ["cd65ffb2"] = ("اختر التاريخ", "Select Date"),
+            ["982cd297"] = ("الفترة", "Range"),
+            ["ff8256b3"] = ("اليوم", "Day"),
+            ["0812fde7"] = ("الأسبوع", "Week"),
+            ["02d35076"] = ("الشهر", "Month"),
+            ["75d24257"] = ("النهاية", "End"),
+            ["012855bb"] = ("حجز موعد", "Book Appointment"),
+            ["69816c0b"] = ("حجز موعد جديد", "New Appointment"),
+            ["7ec10589"] = ("الوقت (HH:mm)", "Time (HH:mm)"),
+            ["a3d54758"] = ("المدة بالدقائق", "Duration (minutes)"),
+            ["b2a49da3"] = ("ملاحظات إدارية غير سريرية", "Administrative Notes (Non-clinical)"),
+            ["be70629c"] = ("سيتم رفض الحجز إذا تداخل مع موعد آخر للطبيب.", "The booking will be rejected if it overlaps another clinician appointment."),
+            ["f1cb2141"] = ("حفظ الموعد", "Save Appointment"),
+            ["79b60a2f"] = ("التقييمات السريرية", "Clinical Assessments"),
+            ["0e19c273"] = ("القوالب والإجابات تحفظ بإصدارات مستقلة. لا ينفذ البرنامج تشخيصًا أو احتسابًا آليًا للدرجات.", "Templates and answers are saved as separate versions. The application does not diagnose or calculate scores automatically."),
+            ["2be0caea"] = ("منشئ القوالب", "Template Builder"),
+            ["95c8fd2e"] = ("القوالب النشطة", "Active Templates"),
+            ["457b679e"] = ("اسم القالب", "Template Name"),
+            ["d089b6c9"] = ("الإصدار", "Version"),
+            ["bfa5dbb3"] = ("إنشاء قالب أو إصدار جديد", "Create Template or New Version"),
+            ["3e363b3b"] = ("وصف القالب", "Template Description"),
+            ["8009cf5a"] = ("ملاحظات طريقة التصحيح (توثيق فقط، لا ينفذها البرنامج)", "Scoring Notes (Documentation Only; Not Executed by the App)"),
+            ["bc1c775d"] = ("الأسئلة", "Questions"),
+            ["11a7b912"] = ("السؤال", "Question"),
+            ["cb838c42"] = ("نوع الإجابة", "Answer Type"),
+            ["49423f28"] = ("الخيارات (كل خيار بسطر)", "Options (one per line)"),
+            ["ac53e776"] = ("للأسئلة من نوع اختيار واحد، اكتب خيارين على الأقل، كل خيار في سطر منفصل.", "For single-choice questions, enter at least two options, one per line."),
+            ["b0c611df"] = ("حفظ كإصدار جديد", "Save as New Version"),
+            ["740ccc84"] = ("إجراء تقييم", "Conduct Assessment"),
+            ["e5931494"] = ("إصدار القالب", "Template Version"),
+            ["dca8694d"] = ("ملاحظات الطبيب", "Clinician Notes"),
+            ["d57176df"] = ("الدرجة الإجمالية اليدوية (اختياري)", "Manual Total Score (Optional)"),
+            ["d642c497"] = ("أدخلها كما يحددها الطبيب. لا يوجد حساب أو تفسير تلقائي.", "Enter the score as determined by the clinician. No automatic calculation or interpretation is performed."),
+            ["5a3d5442"] = ("حفظ نتيجة التقييم", "Save Assessment Result"),
+            ["045b9e4d"] = ("سجل التقييمات", "Assessment History"),
+            ["4a1074a7"] = ("تاريخ التقييم", "Assessment Date"),
+            ["00b90225"] = ("القالب", "Template"),
+            ["71215bd4"] = ("الدرجة اليدوية", "Manual Score"),
+            ["6e4a3aa6"] = ("كل تقييم مرتبط بإصدار القالب الذي استُخدم وقت تسجيله، ولا يؤدي تعديل القالب إلى تغيير النتائج السابقة.", "Each assessment is linked to the template version used when it was recorded. Editing a template does not change previous results."),
+            ["291901bb"] = ("معاينة المرفق", "Attachment Preview"),
+            ["6e93b6ee"] = ("المعاينة تتم من الذاكرة فقط. لا يتم إنشاء نسخة مؤقتة غير مشفرة على القرص.", "Previewing uses memory only. No unencrypted temporary copy is created on disk."),
+            ["14d4498e"] = ("تم التحقق من التشفير وبصمة SHA-256 قبل العرض.", "Encryption and SHA-256 hash were verified before display."),
+            ["7d6d03fb"] = ("إغلاق", "Close"),
+            ["6cf31340"] = ("استعادة نسخة احتياطية على جهاز جديد", "Restore Backup on a New Device"),
+            ["2f7ed3b5"] = ("استعادة العيادة على هذا الجهاز", "Restore Clinic on This Device"),
+            ["c2bb39b3"] = ("سيتم فحص النسخة المشفرة أولًا. لن تُستبدل أي بيانات موجودة. ستحتاج إلى مفتاح الاستعادة القديم وكلمة مرور جديدة لهذا الجهاز.", "The encrypted backup will be verified first. Existing data will not be overwritten. You will need the old recovery key and a new password for this device."),
+            ["2a99c6b8"] = ("ملف النسخة الاحتياطية (.pcbackup)", "Backup File (.pcbackup)"),
+            ["cefd3248"] = ("اختيار ملف", "Choose File"),
+            ["c09c9791"] = ("مفتاح الاستعادة من الجهاز القديم", "Recovery Key from the Previous Device"),
+            ["c14e3c28"] = ("كلمة مرور جديدة لهذا الجهاز (12 حرفًا على الأقل)", "New Password for This Device (at least 12 characters)"),
+            ["43c1c4ad"] = ("تأكيد كلمة المرور الجديدة", "Confirm New Password"),
+            ["3a04c2e3"] = ("فحص النسخة وتجهيز الاستعادة", "Verify Backup and Prepare Restore"),
+            ["6d956f3a"] = ("تم فحص النسخة. احفظ مفتاح الاستعادة الجديد قبل المتابعة.", "Backup verified. Save the new recovery key before continuing."),
+            ["c43d8678"] = ("المفتاح القديم أصبح مخصصًا للنسخة القديمة؛ هذا هو المفتاح الجديد اللازم لاستعادة النسخة على هذا الجهاز مستقبلًا.", "The old key remains associated with the old backup. This new key is required for future restores on this device."),
+            ["ea2ccff4"] = ("للتأكيد، اكتب آخر 8 رموز من المفتاح الجديد:", "To confirm, enter the last 8 characters of the new key:"),
+            ["fbda5157"] = ("تأكيد الاستعادة وتثبيت البيانات", "Confirm Restore and Install Data"),
+            ["209e1917"] = ("إصدارات التاريخ الطبي والنفسي", "Medical and Psychiatric History Versions"),
+            ["d60829f6"] = ("تاريخ الحفظ", "Saved Date"),
+            ["8cd45972"] = ("الشكوى الأساسية", "Chief Complaint"),
+            ["f559f99a"] = ("التاريخ النفسي السابق", "Previous Psychiatric History"),
+            ["1290efd6"] = ("مسار الأعراض", "Symptom Course"),
+            ["7ceea67e"] = ("التاريخ العائلي والاجتماعي", "Family and Social History"),
+            ["d2609d3a"] = ("التاريخ الطبي", "Medical History"),
+            ["d3402b10"] = ("عمليات / أمراض مزمنة / حساسية", "Surgeries / Chronic Conditions / Allergies"),
+            ["ef96b1b5"] = ("الأدوية الحالية والسابقة", "Current and Previous Medications"),
+            ["9d94c1f3"] = ("السجل السريري للمريض", "Patient Clinical Record"),
+            ["dbe3f70b"] = ("طباعة الملخص السريري / PDF", "Print Clinical Summary / PDF"),
+            ["562a2af5"] = ("التاريخ الطبي والنفسي", "Medical and Psychiatric History"),
+            ["808158f4"] = ("مسار الأعراض وتطورها", "Symptom Course and Progression"),
+            ["31f89b16"] = ("التاريخ العائلي والاجتماعي والتعليمي والمهني", "Family, Social, Educational, and Occupational History"),
+            ["53c7c27c"] = ("ملخص التاريخ الطبي", "Medical History Summary"),
+            ["3abe5466"] = ("العمليات والتدخلات السابقة", "Previous Surgeries and Procedures"),
+            ["435638ce"] = ("الأمراض المزمنة", "Chronic Conditions"),
+            ["2e3649f5"] = ("الحساسية", "Allergies"),
+            ["c8b4089d"] = ("الأدوية الحالية", "Current Medications"),
+            ["846ffe8b"] = ("الأدوية السابقة", "Previous Medications"),
+            ["5c881776"] = ("عرض الإصدارات السابقة", "View Previous Versions"),
+            ["9cea13ae"] = ("حفظ إصدار جديد للتاريخ", "Save New History Version"),
+            ["9b37f304"] = ("التشخيصات المسجلة", "Recorded Diagnoses"),
+            ["609c655f"] = ("وصف التشخيص *", "Diagnosis Description *"),
+            ["c0511246"] = ("الكود (اختياري)", "Code (Optional)"),
+            ["777adfc0"] = ("نشط", "Active"),
+            ["97076e61"] = ("تاريخي", "Historical"),
+            ["07709f93"] = ("مستبعد", "Ruled Out"),
+            ["509e4f89"] = ("ملاحظات", "Notes"),
+            ["10a5a4bf"] = ("التشخيص", "Diagnosis"),
+            ["d7b812ce"] = ("الكود", "Code"),
+            ["e93547d0"] = ("تسجيل التشخيص", "Record Diagnosis"),
+            ["37a10a0c"] = ("سجل الأدوية", "Medication History"),
+            ["6124aee0"] = ("اسم الدواء *", "Medication Name *"),
+            ["82183ddf"] = ("الجرعة", "Dose"),
+            ["730eddcf"] = ("تاريخ البداية", "Start Date"),
+            ["8498138e"] = ("تعليمات الطبيب", "Clinician Instructions"),
+            ["c402cfa1"] = ("الدواء", "Medication"),
+            ["c8627906"] = ("بداية التسجيل", "Record Start"),
+            ["20558ea3"] = ("إضافة سجل دواء", "Add Medication Record"),
+            ["852e6f3b"] = ("إيقاف الدواء المحدد", "Discontinue Selected Medication"),
+            ["d9273a2e"] = ("الخطة العلاجية والأهداف", "Treatment Plan and Goals"),
+            ["5f738886"] = ("وصف الخطة", "Plan Description"),
+            ["65d82605"] = ("حالة الخطة", "Plan Status"),
+            ["ff6509cb"] = ("نشطة", "Active"),
+            ["53b0f72d"] = ("متوقفة مؤقتًا", "Paused"),
+            ["760b96cb"] = ("مكتملة", "Completed"),
+            ["5ddecaae"] = ("متوقفة", "Discontinued"),
+            ["dde2cb5b"] = ("تاريخ المراجعة", "Review Date"),
+            ["e9669cd9"] = ("إنشاء الخطة", "Create Plan"),
+            ["13eb739d"] = ("البداية", "Start"),
+            ["bd38e935"] = ("المراجعة", "Review"),
+            ["9002bd07"] = ("هدف جديد للخطة المختارة", "New Goal for Selected Plan"),
+            ["a824e6d5"] = ("حالة الهدف المحدد", "Selected Goal Status"),
+            ["27148256"] = ("لم يبدأ", "Not Started"),
+            ["81ca26d9"] = ("جارٍ العمل", "In Progress"),
+            ["efc840dc"] = ("تحقق", "Achieved"),
+            ["9dd33cce"] = ("متوقف مؤقتًا", "Paused"),
+            ["3599c6c6"] = ("ملاحظات المتابعة", "Follow-up Notes"),
+            ["2314896d"] = ("إضافة الهدف", "Add Goal"),
+            ["045237dd"] = ("تحديث حالة الهدف", "Update Goal Status"),
+            ["34ad3bcf"] = ("الهدف", "Goal"),
+            ["cf060626"] = ("التقدم", "Progress"),
+            ["1fa4f0ac"] = ("الموافقات والإقرارات", "Consents and Acknowledgements"),
+            ["695148df"] = ("نوع الموافقة *", "Consent Type *"),
+            ["a330d998"] = ("مثل: موافقة على بدء المتابعة أو مشاركة تقرير", "Example: consent to begin follow-up or share a report"),
+            ["4929e144"] = ("إصدار النموذج *", "Form Version *"),
+            ["a99faf8e"] = ("طريقة التسجيل", "Recording Method"),
+            ["8c35fa51"] = ("توقيع ورقي", "Paper Signature"),
+            ["fd40738e"] = ("موافقة إلكترونية محلية", "Local Electronic Consent"),
+            ["ea6f3abb"] = ("موافقة شفهية موثقة", "Documented Verbal Consent"),
+            ["09916d23"] = ("ملاحظات التوثيق", "Documentation Notes"),
+            ["58ef49eb"] = ("مستند الموافقة الموقع (اختياري — يجب إضافته أولًا في تبويب المرفقات)", "Signed Consent Document (Optional — Add It First in Attachments)"),
+            ["a3939707"] = ("يربط مستند PDF أو صورة بالموافقة في سجل غير قابل للحذف.", "Links a PDF or image document to the consent record, which cannot be deleted."),
+            ["1d85b155"] = ("نوع الموافقة", "Consent Type"),
+            ["7d3ad782"] = ("إصدار النموذج", "Form Version"),
+            ["2e93e427"] = ("تاريخ التسجيل", "Recorded Date"),
+            ["58f3a9ff"] = ("مسحوبة", "Withdrawn"),
+            ["b8d325de"] = ("مستند التوقيع", "Signed Document"),
+            ["8179e030"] = ("تسجيل موافقة", "Record Consent"),
+            ["ba55853c"] = ("سحب الموافقة المحددة", "Withdraw Selected Consent"),
+            ["c0c992da"] = ("مرفقات المريض", "Patient Attachments"),
+            ["b496b4ea"] = ("مرفقات الملف الطبي", "Clinical Record Attachments"),
+            ["b11ada6b"] = ("تُشفّر الملفات عند الحفظ ولا تُنشأ نسخة مؤقتة مكشوفة للمعاينة. المعاينة داخل التطبيق حاليًا لصور PNG وJPG فقط؛ ملفات PDF وWEBP تظل محفوظة ومشفرة دون فتح خارجي. الأنواع المقبولة: PDF وPNG وJPG وWEBP، بحد أقصى 50 ميجابايت للملف.", "Files are encrypted when saved and no exposed temporary preview copy is created. In-app preview currently supports PNG and JPG only; PDF and WEBP files remain encrypted and are not opened externally. Accepted types: PDF, PNG, JPG, and WEBP, up to 50 MB per file."),
+            ["e391ecbc"] = ("إضافة مرفق مشفّر", "Add Encrypted Attachment"),
+            ["f800e6c3"] = ("اسم الملف", "File Name"),
+            ["8162f0f2"] = ("الحجم (بايت)", "Size (bytes)"),
+            ["0c6ad1da"] = ("تاريخ الإضافة", "Date Added"),
+            ["5c452192"] = ("معاينة المحدد", "Preview Selected"),
+            ["20cd0a9f"] = ("السجلات التاريخية لا تُستبدل بصمت. تسجيل التشخيصات والأدوية هنا هو توثيق لقرار الطبيب وليس توصية آلية.", "Historical records are never silently overwritten. Diagnoses and medications recorded here document the clinician's decision; they are not automated recommendations."),
+            ["d253ee60"] = ("الحقول المخصصة", "Custom Fields"),
+            ["c0a2f509"] = ("الحقول المخصصة لملف المريض", "Patient Custom Fields"),
+            ["1b2b13aa"] = ("القيم تحفظ كسجلات إضافية بإصدارات مستقلة، ولا تغيّر بيانات الملف الأساسية أو السجلات الطبية السابقة.", "Values are saved as separately versioned additional records and do not change core patient data or previous clinical records."),
+            ["f7606f18"] = ("بيانات المريض", "Patient Data"),
+            ["de4624c3"] = ("حفظ القيم", "Save Values"),
+            ["34d49550"] = ("إدارة الحقول", "Manage Fields"),
+            ["a46ccd6d"] = ("إنشاء حقل أو إصدار جديد", "Create Field or New Version"),
+            ["7b53a858"] = ("القسم", "Section"),
+            ["4644ba83"] = ("بيانات إضافية", "Additional Data"),
+            ["bc3aa87a"] = ("اسم الحقل", "Field Name"),
+            ["f0182d9f"] = ("نوع القيمة", "Value Type"),
+            ["12d47de4"] = ("نص", "Text"),
+            ["aa3066ad"] = ("رقم", "Number"),
+            ["c2ed9ef1"] = ("تاريخ", "Date"),
+            ["8df604bf"] = ("نعم / لا", "Yes / No"),
+            ["25d356a5"] = ("ترتيب الظهور", "Display Order"),
+            ["2fd906cb"] = ("حقل إلزامي", "Required Field"),
+            ["872d9a10"] = ("حفظ تعريف الحقل", "Save Field Definition"),
+            ["0276253e"] = ("الحقول النشطة", "Active Fields"),
+            ["3f6a9c24"] = ("إلزامي", "Required"),
+            ["4bc8e153"] = ("ملاحظة: إصدار تعريف جديد لا يعيد تفسير قيم الإصدار السابق ولا ينسخها تلقائيًا إلى الحقل الجديد.", "Note: A new field definition does not reinterpret previous values or automatically copy them to the new field."),
+            ["ca89b575"] = ("إدارة الحسابات", "Finance Management"),
+            ["6f615949"] = ("تسجيل التحصيلات والمصروفات ومراجعة الملخص المالي المحلي. جميع المبالغ بالجنيه المصري.", "Record payments and expenses and review the local financial summary. All amounts are in Egyptian pounds."),
+            ["fc5f239d"] = ("إجمالي التحصيل", "Total Payments"),
+            ["037b5baa"] = ("0.00 ج.م", "EGP 0.00"),
+            ["c95b6340"] = ("إجمالي المصروفات", "Total Expenses"),
+            ["64c5c701"] = ("الصافي", "Net"),
+            ["35bc5ea8"] = ("الفترة من:", "Date From:"),
+            ["c5825f5f"] = ("إلى:", "To:"),
+            ["2beafc04"] = ("تطبيق الفترة", "Apply Range"),
+            ["4e275421"] = ("الفترة شاملة ليوم البداية والنهاية.", "The range includes both the start and end dates."),
+            ["48bd78b1"] = ("التحصيلات", "Payments"),
+            ["54e0bf3d"] = ("ربط بجلسة (اختياري)", "Link to Session (Optional)"),
+            ["d43be91d"] = ("المبلغ (ج.م)", "Amount (EGP)"),
+            ["1c38b126"] = ("طريقة الدفع", "Payment Method"),
+            ["75cf4f40"] = ("نقدي", "Cash"),
+            ["54aaf8b1"] = ("تحويل بنكي", "Bank Transfer"),
+            ["35f5f5c4"] = ("بطاقة", "Card"),
+            ["9f9fd9e2"] = ("أخرى", "Other"),
+            ["fb9c95f7"] = ("تسجيل التحصيل", "Record Payment"),
+            ["fc9f6550"] = ("سجل التحصيلات", "Payment History"),
+            ["b36d62b8"] = ("طباعة الإيصال المحدد", "Print Selected Receipt"),
+            ["adb38f01"] = ("رقم الإيصال", "Receipt Number"),
+            ["19a72f0d"] = ("المبلغ", "Amount"),
+            ["f2ad3db1"] = ("الطريقة", "Method"),
+            ["de3bb621"] = ("المصروفات", "Expenses"),
+            ["763f458a"] = ("التصنيف", "Category"),
+            ["c04e42e4"] = ("الوصف", "Description"),
+            ["50f9309b"] = ("تسجيل المصروف", "Record Expense"),
+            ["4603190c"] = ("سجل المصروفات", "Expense History"),
+            ["3bbfd266"] = ("تسجيل الدخول", "Sign In"),
+            ["e1d71d9b"] = ("إدارة العيادة - دخول الطبيب", "Clinic Management — Clinician Sign In"),
+            ["9665431a"] = ("كلمة المرور", "Password"),
+            ["cc5fe464"] = ("دخول", "Sign In"),
+            ["d0527b3d"] = ("نسيت كلمة المرور؟ استعادة بمفتاح الاستعادة", "Forgot your password? Recover using the recovery key"),
+            ["002a47bb"] = ("تظل بيانات العيادة على هذا الجهاز فقط.", "Clinic data stays on this device only."),
+            ["57f694b7"] = ("ملف مريض جديد", "New Patient Record"),
+            ["dff60b2b"] = ("الاسم الكامل *", "Full Name *"),
+            ["c6a42690"] = ("غير محدد", "Unspecified"),
+            ["8d0ed7ef"] = ("ذكر", "Male"),
+            ["1b497a34"] = ("أنثى", "Female"),
+            ["342f4e8b"] = ("رقم الهاتف", "Phone Number"),
+            ["a36586f4"] = ("وسيلة التواصل المفضلة", "Preferred Contact Method"),
+            ["f1251c8e"] = ("هاتف", "Phone"),
+            ["46937876"] = ("العنوان", "Address"),
+            ["01f0678c"] = ("شخص للتواصل في الطوارئ (عند الحاجة)", "Emergency Contact (if needed)"),
+            ["8c0a3699"] = ("ملاحظة: يتم حفظ البيانات الأساسية فقط هنا. التاريخ الطبي والنفسي والموافقات والحقول المخصصة تُستكمل من وحدات الملف الطبي في المراحل التالية.", "Note: Only basic details are saved here. Medical and psychiatric history, consents, and custom fields are completed in the clinical record modules."),
+            ["768db979"] = ("حفظ", "Save"),
+            ["fae2a4da"] = ("الوصفات الطبية", "Prescriptions"),
+            ["33f606c9"] = ("كل إصدار محفوظ كسجل مستقل. الدواء والجرعة وطريقة الاستخدام تدخل بواسطة الطبيب فقط؛ لا توجد اقتراحات أو حسابات جرعات آلية.", "Each version is saved as a separate record. Medication, dose, and directions are entered by the clinician only; there are no automated suggestions or dose calculations."),
+            ["760b8707"] = ("الوصفات المسجلة", "Recorded Prescriptions"),
+            ["fc991a92"] = ("الإصدارات السابقة", "Previous Versions"),
+            ["bf496fbb"] = ("رقم الإصدار", "Version Number"),
+            ["550841ff"] = ("تاريخ الإصدار", "Issue Date"),
+            ["5a34d105"] = ("وصفة جديدة", "New Prescription"),
+            ["e08e2f91"] = ("ملاحظات الوصفة", "Prescription Notes"),
+            ["1ad6f983"] = ("الأدوية والبيانات التي أدخلها الطبيب", "Medication and Details Entered by the Clinician"),
+            ["990eb6ae"] = ("اسم الدواء", "Medication Name"),
+            ["30235802"] = ("الطريق", "Route"),
+            ["8b1f1610"] = ("التكرار", "Frequency"),
+            ["d9f0edb2"] = ("تعليمات إضافية", "Additional Instructions"),
+            ["1fb13851"] = ("يُحفظ إصدار جديد ولا يُستبدل أي إصدار سابق.", "A new version is saved; no previous version is replaced."),
+            ["968e98df"] = ("إصدار جديد من المحددة", "New Version from Selected"),
+            ["2bf89897"] = ("حفظ الإصدار", "Save Version"),
+            ["3e7022f2"] = ("طباعة الإصدار المحدد", "Print Selected Version"),
+            ["ffa45ffd"] = ("الطباعة تتم محليًا عبر طابعة Windows؛ يمكن اختيار Microsoft Print to PDF من نافذة الطباعة.", "Printing is performed locally through a Windows printer. Select Microsoft Print to PDF in the print dialog to save a PDF."),
+            ["95bab52f"] = ("التحقق من مفتاح الاستعادة", "Verify Recovery Key"),
+            ["4ee11d55"] = ("أدخل مفتاح الاستعادة المرفق بالنسخة الاحتياطية لإثبات إمكانية فك تغليف مفتاح قاعدة البيانات.", "Enter the recovery key supplied with the backup to verify that the database key can be unwrapped."),
+            ["9d061abd"] = ("استعادة الوصول", "Recover Access"),
+            ["816dbe74"] = ("أدخل مفتاح الاستعادة القديم ثم اختر كلمة مرور جديدة.", "Enter the old recovery key, then choose a new password."),
+            ["35a888b1"] = ("مفتاح الاستعادة (64 رمزًا)", "Recovery Key (64 characters)"),
+            ["b7ac4482"] = ("كلمة المرور الجديدة", "New Password"),
+            ["48609e35"] = ("تأكيد كلمة المرور", "Confirm Password"),
+            ["b5690a78"] = ("استعادة وإعادة ضبط كلمة المرور", "Recover and Reset Password"),
+            ["3be817f9"] = ("مفتاح استعادة جديد - احفظه الآن", "New Recovery Key — Save It Now"),
+            ["f1243e05"] = ("اكتب آخر 8 رموز للتأكيد", "Enter the Last 8 Characters to Confirm"),
+            ["0145cead"] = ("انتهاء ومتابعة", "Finish and Continue"),
+            ["7c05845a"] = ("جلسة سريرية جديدة", "New Clinical Session"),
+            ["ec13a90d"] = ("نوع الجلسة", "Session Type"),
+            ["71d24fa9"] = ("جلسة متابعة", "Follow-up Session"),
+            ["9dde533f"] = ("جلسة أولى", "Initial Session"),
+            ["f5b70b12"] = ("جلسة تقييم", "Assessment Session"),
+            ["8bc55e83"] = ("شكوى المريض / الملاحظات الذاتية", "Patient Complaint / Subjective Notes"),
+            ["e62d73ca"] = ("التقييم السريري للطبيب", "Clinician's Clinical Assessment"),
+            ["c0b73aa0"] = ("التطور منذ الجلسة السابقة", "Progress Since Previous Session"),
+            ["a1bd3c43"] = ("الأهداف العلاجية", "Treatment Goals"),
+            ["d4bd86bc"] = ("الخطة", "Plan"),
+            ["ab638ea3"] = ("المتابعة المقبلة", "Next Follow-up"),
+            ["d55f47b8"] = ("حفظ مسودة الجلسة", "Save Session Draft"),
+            ["e3b9e44a"] = ("إصدارات ملاحظات الجلسة", "Session Note Versions"),
+            ["376b3c6d"] = ("سجل إصدارات ملاحظات الجلسة", "Session Note Version History"),
+            ["e7fa82c2"] = ("الإصدار الحالي", "Current Version"),
+            ["39918369"] = ("معاينة مختصرة", "Short Preview"),
+            ["1ae19309"] = ("الملاحظات الذاتية", "Subjective Notes"),
+            ["af1fbbfd"] = ("التقييم السريري", "Clinical Assessment"),
+            ["dfc6c526"] = ("التطور", "Progress"),
+            ["bdef7aa5"] = ("الأهداف", "Goals"),
+            ["165042ac"] = ("المتابعة", "Follow-up"),
+            ["3cb2c9a7"] = ("الإعداد الأول", "Initial Setup"),
+            ["f4325029"] = ("إعداد العيادة لأول مرة", "Set Up Clinic for the First Time"),
+            ["be0992f3"] = ("أنشئ كلمة مرور الطبيب واحفظ مفتاح الاستعادة خارج هذا الجهاز.", "Create the clinician password and store the recovery key away from this device."),
+            ["b8bf5162"] = ("كلمة مرور الطبيب (12 حرفًا على الأقل)", "Clinician Password (at least 12 characters)"),
+            ["5a065f63"] = ("إنشاء الحماية المحلية", "Set Up Local Security"),
+            ["ee2052e0"] = ("استعادة نسخة احتياطية من جهاز آخر", "Restore Backup from Another Device"),
+            ["f4ba6d9c"] = ("مفتاح الاستعادة - يظهر مرة واحدة", "Recovery Key — Shown Once"),
+            ["5f9af15b"] = ("اكتبه واحفظه في مكان آمن خارج الكمبيوتر. من يملكه يستطيع استعادة مفتاح قاعدة البيانات.", "Write it down and store it securely away from this computer. Anyone who has it can recover the database key."),
+            ["609d34ed"] = ("للتأكيد، اكتب آخر 8 رموز من المفتاح:", "To confirm, enter the last 8 characters of the key:"),
+            ["58a06241"] = ("حفظ المفتاح والمتابعة", "Save Key and Continue"),
+            ["9ae00e5a"] = ("لا تستخدم بيانات مرضى حقيقية قبل اكتمال اختبار التشفير والاستعادة ومراجعة الأمان.", "Do not enter real patient data until encryption and recovery testing and the security review are complete"),
+            ["a76ce029"] = ("العربية", "Arabic"),
+            ["234b0fee"] = ("اختر مريضًا أولًا.", "Select a patient first."),
+            ["5a0d1557"] = ("اختر مريضًا من الجدول أولًا.", "Select a patient from the table first."),
+            ["6d6dcfcb"] = ("اسم المريض مطلوب.", "Patient name is required."),
+            ["4597d4f2"] = ("بيانات ناقصة", "Missing Information"),
+            ["0e5c5326"] = ("كلمتا المرور غير متطابقتين.", "The passwords do not match."),
+            ["43331350"] = ("رمز التأكيد غير صحيح. تأكد من حفظ مفتاح الاستعادة.", "The confirmation code is incorrect. Make sure you have saved the recovery key."),
+            ["05e5eb31"] = ("خطأ في بدء التشغيل", "Startup Error"),
+            ["ab05d1e3"] = ("تعذر تشغيل النظام بأمان.", "The system could not start safely."),
+            ["0a8e4214"] = ("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية.", "The application is already open on this device. Use the existing window instead of opening another instance."),
+            ["2f24265b"] = ("هذا البرنامج مخصص لنظام Windows.", "This application is designed for Windows."),
+            ["55163343"] = ("خطأ", "Error"),
+            ["05a584e5"] = ("معلومة", "Information"),
+            ["43c829e4"] = ("تأكيد", "Confirm"),
+            ["53e5cc51"] = ("تأكيد المفتاح", "Confirm Recovery Key"),
+            ["46687a52"] = ("انتظر {0} ثانية قبل المحاولة التالية.", "Wait {0} seconds before the next attempt."),
+            ["7550ea36"] = ("كلمة المرور غير صحيحة أو المحاولات مؤجلة. انتظر {0} ثانية.", "The password is incorrect or attempts are delayed. Wait {0} seconds."),
+            ["587d068b"] = ("لم يتم الرجوع إلى قاعدة بيانات غير مشفرة.", "The application did not fall back to an unencrypted database."),
+            ["d6225023"] = ("تعذر إتمام العملية.", "The operation could not be completed."),
+            ["99259f03"] = ("تم الحفظ", "Saved"),
+            ["9f0279c5"] = ("تم الإرسال", "Sent")
+        };
+}
+
+[MarkupExtensionReturnType(typeof(string))]
+public sealed class TrExtension : MarkupExtension
+{
+    public string Text { get; set; } = string.Empty;
+
+    public override object ProvideValue(IServiceProvider serviceProvider) =>
+        new Binding($"[{LocalizationManager.Hash(Text)}]")
+        {
+            Source = LocalizationManager.Current,
+            Mode = BindingMode.OneWay,
+            FallbackValue = Text,
+            TargetNullValue = Text
+        };
+}
