@@ -19,7 +19,16 @@ public partial class PatientEditorWindow : Window
         PhoneInput.Text = patient.Phone;
         AddressInput.Text = patient.Address;
         EmergencyInput.Text = patient.EmergencyContact;
-        ContactInput.Text = patient.PreferredContact;
+        if (patient.PreferredContact is "هاتف" or "أخرى")
+        {
+            for (var i = 0; i < ContactInput.Items.Count; i++)
+                if ((ContactInput.Items[i] as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == patient.PreferredContact)
+                    ContactInput.SelectedIndex = i;
+        }
+        else
+        {
+            ContactInput.Text = patient.PreferredContact;
+        }
         for (var i = 0; i < SexInput.Items.Count; i++)
             if ((SexInput.Items[i] as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == patient.Sex)
                 SexInput.SelectedIndex = i;
@@ -36,7 +45,8 @@ public partial class PatientEditorWindow : Window
         Draft = new PatientDraft(FullNameInput.Text.Trim(),
             DateOfBirthInput.SelectedDate is { } dob ? DateOnly.FromDateTime(dob) : null,
             selectedSex?.Tag?.ToString(), NullIfEmpty(PhoneInput.Text), NullIfEmpty(AddressInput.Text),
-            NullIfEmpty(ContactInput.Text), NullIfEmpty(EmergencyInput.Text));
+            (ContactInput.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? NullIfEmpty(ContactInput.Text),
+            NullIfEmpty(EmergencyInput.Text));
         DialogResult = true;
     }
 
