@@ -1,75 +1,75 @@
 <Window x:Class="Clinic.Desktop.Views.AssessmentWorkspaceWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="التقييمات السريرية" Height="800" Width="1120" MinHeight="680" MinWidth="900"
-        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F3F7F5">
+        Title="{loc:Tr Text='التقييمات السريرية'}" Height="800" Width="1120" MinHeight="680" MinWidth="900"
+        WindowStartupLocation="CenterOwner" Background="#F3F7F5" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Margin="4,2,4,12">
-      <TextBlock Text="التقييمات السريرية" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock Text="{loc:Tr Text='التقييمات السريرية'}" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
       <TextBlock x:Name="PatientHeader" Foreground="#60716D" Margin="0,5,0,0"/>
-      <TextBlock Text="القوالب والإجابات تحفظ بإصدارات مستقلة. لا ينفذ البرنامج تشخيصًا أو احتسابًا آليًا للدرجات." Foreground="#7A5B23" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      <TextBlock Text="{loc:Tr Text='القوالب والإجابات تحفظ بإصدارات مستقلة. لا ينفذ البرنامج تشخيصًا أو احتسابًا آليًا للدرجات.'}" Foreground="#7A5B23" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </StackPanel>
 
     <TabControl Grid.Row="1">
-      <TabItem Header="منشئ القوالب">
+      <TabItem Header="{loc:Tr Text='منشئ القوالب'}">
         <Grid Margin="12">
           <Grid.ColumnDefinitions><ColumnDefinition Width="340"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
           <StackPanel Grid.Column="0" Margin="0,0,14,0">
-            <TextBlock Text="القوالب النشطة" FontWeight="Bold" FontSize="17" Margin="2,2,2,8"/>
+            <TextBlock Text="{loc:Tr Text='القوالب النشطة'}" FontWeight="Bold" FontSize="17" Margin="2,2,2,8"/>
             <DataGrid x:Name="TemplateGrid" AutoGenerateColumns="False" IsReadOnly="True"
                       SelectionMode="Single" SelectionUnit="FullRow" Height="420">
               <DataGrid.Columns>
-                <DataGridTextColumn Header="اسم القالب" Binding="{Binding Name}" Width="*"/>
-                <DataGridTextColumn Header="الإصدار" Binding="{Binding VersionNo}" Width="75"/>
+                <DataGridTextColumn Header="{loc:Tr Text='اسم القالب'}" Binding="{Binding Name}" Width="*"/>
+                <DataGridTextColumn Header="{loc:Tr Text='الإصدار'}" Binding="{Binding VersionNo}" Width="75"/>
               </DataGrid.Columns>
             </DataGrid>
             <TextBlock x:Name="TemplateStatusText" Foreground="#60716D" TextWrapping="Wrap" Margin="3,8"/>
           </StackPanel>
           <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock Text="إنشاء قالب أو إصدار جديد" FontSize="19" FontWeight="Bold" Foreground="#173F3A" Margin="0,0,0,8"/>
-              <TextBlock Text="اسم القالب" Margin="3,3"/>
+              <TextBlock Text="{loc:Tr Text='إنشاء قالب أو إصدار جديد'}" FontSize="19" FontWeight="Bold" Foreground="#173F3A" Margin="0,0,0,8"/>
+              <TextBlock Text="{loc:Tr Text='اسم القالب'}" Margin="3,3"/>
               <TextBox x:Name="TemplateNameInput" Height="34"/>
-              <TextBlock Text="وصف القالب" Margin="3,8,3,3"/>
+              <TextBlock Text="{loc:Tr Text='وصف القالب'}" Margin="3,8,3,3"/>
               <TextBox x:Name="TemplateDescriptionInput" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-              <TextBlock Text="ملاحظات طريقة التصحيح (توثيق فقط، لا ينفذها البرنامج)" Margin="3,8,3,3"/>
+              <TextBlock Text="{loc:Tr Text='ملاحظات طريقة التصحيح (توثيق فقط، لا ينفذها البرنامج)'}" Margin="3,8,3,3"/>
               <TextBox x:Name="ScoringMethodInput" MinHeight="50" AcceptsReturn="True" TextWrapping="Wrap"/>
-              <TextBlock Text="الأسئلة" FontWeight="Bold" FontSize="16" Margin="3,12,3,5"/>
+              <TextBlock Text="{loc:Tr Text='الأسئلة'}" FontWeight="Bold" FontSize="16" Margin="3,12,3,5"/>
               <DataGrid x:Name="QuestionEditorGrid" AutoGenerateColumns="False" CanUserAddRows="True"
                         CanUserDeleteRows="True" HeadersVisibility="Column" MinHeight="230" MaxHeight="340">
                 <DataGrid.Columns>
-                  <DataGridTextColumn Header="السؤال" Binding="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}" Width="2*"/>
-                  <DataGridComboBoxColumn Header="نوع الإجابة"
+                  <DataGridTextColumn Header="{loc:Tr Text='السؤال'}" Binding="{Binding Prompt, UpdateSourceTrigger=PropertyChanged}" Width="2*"/>
+                  <DataGridComboBoxColumn Header="{loc:Tr Text='نوع الإجابة'}"
                     ItemsSource="{Binding DataContext.AnswerTypeOptions, RelativeSource={RelativeSource AncestorType=Window}}"
                     DisplayMemberPath="Label" SelectedValuePath="Key"
                     SelectedValueBinding="{Binding AnswerType, UpdateSourceTrigger=PropertyChanged}" Width="130"/>
-                  <DataGridTextColumn Header="الخيارات (كل خيار بسطر)" Binding="{Binding OptionsText, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
+                  <DataGridTextColumn Header="{loc:Tr Text='الخيارات (كل خيار بسطر)'}" Binding="{Binding OptionsText, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                 </DataGrid.Columns>
               </DataGrid>
-              <TextBlock Text="للأسئلة من نوع اختيار واحد، اكتب خيارين على الأقل، كل خيار في سطر منفصل." Foreground="#60716D" TextWrapping="Wrap" Margin="3,6"/>
-              <Button Content="حفظ كإصدار جديد" Click="SaveTemplate_Click" HorizontalAlignment="Right" Padding="18,9" Margin="0,10"/>
+              <TextBlock Text="{loc:Tr Text='للأسئلة من نوع اختيار واحد، اكتب خيارين على الأقل، كل خيار في سطر منفصل.'}" Foreground="#60716D" TextWrapping="Wrap" Margin="3,6"/>
+              <Button Content="{loc:Tr Text='حفظ كإصدار جديد'}" Click="SaveTemplate_Click" HorizontalAlignment="Right" Padding="18,9" Margin="0,10"/>
             </StackPanel>
           </ScrollViewer>
         </Grid>
       </TabItem>
 
-      <TabItem Header="إجراء تقييم">
+      <TabItem Header="{loc:Tr Text='إجراء تقييم'}">
         <Grid Margin="14">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="220"/></Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0" Margin="0,0,12,8">
-              <TextBlock Text="إصدار القالب" Margin="3"/>
+              <TextBlock Text="{loc:Tr Text='إصدار القالب'}" Margin="3"/>
               <ComboBox x:Name="AssessmentTemplatePicker" DisplayMemberPath="DisplayTitle"
                         SelectedValuePath="TemplateId" SelectionChanged="AssessmentTemplatePicker_SelectionChanged"/>
-              <TextBlock Text="ملاحظات الطبيب" Margin="3,8,3,2"/>
+              <TextBlock Text="{loc:Tr Text='ملاحظات الطبيب'}" Margin="3,8,3,2"/>
               <TextBox x:Name="AssessmentNotesInput" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
             </StackPanel>
             <StackPanel Grid.Column="1">
-              <TextBlock Text="الدرجة الإجمالية اليدوية (اختياري)" TextWrapping="Wrap" Margin="3"/>
+              <TextBlock Text="{loc:Tr Text='الدرجة الإجمالية اليدوية (اختياري)'}" TextWrapping="Wrap" Margin="3"/>
               <TextBox x:Name="TotalScoreInput" Height="34"/>
-              <TextBlock Text="أدخلها كما يحددها الطبيب. لا يوجد حساب أو تفسير تلقائي." Foreground="#7A5B23" TextWrapping="Wrap" Margin="3,6"/>
+              <TextBlock Text="{loc:Tr Text='أدخلها كما يحددها الطبيب. لا يوجد حساب أو تفسير تلقائي.'}" Foreground="#7A5B23" TextWrapping="Wrap" Margin="3,6"/>
             </StackPanel>
           </Grid>
           <Border Grid.Row="1" Background="White" CornerRadius="8" Padding="12" BorderBrush="#DCE7E3" BorderThickness="1">
@@ -77,27 +77,27 @@
               <StackPanel x:Name="QuestionsPanel"/>
             </ScrollViewer>
           </Border>
-          <Button Grid.Row="2" Content="حفظ نتيجة التقييم" Click="SaveAssessment_Click"
+          <Button Grid.Row="2" Content="{loc:Tr Text='حفظ نتيجة التقييم'}" Click="SaveAssessment_Click"
                   HorizontalAlignment="Right" Padding="22,10" Margin="0,10,0,0"/>
         </Grid>
       </TabItem>
 
-      <TabItem Header="سجل التقييمات">
+      <TabItem Header="{loc:Tr Text='سجل التقييمات'}">
         <Grid Margin="12">
           <DataGrid x:Name="HistoryGrid" AutoGenerateColumns="False" IsReadOnly="True"
                     SelectionMode="Single" SelectionUnit="FullRow">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="تاريخ التقييم" Binding="{Binding TakenAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
-              <DataGridTextColumn Header="القالب" Binding="{Binding TemplateName}" Width="2*"/>
-              <DataGridTextColumn Header="إصدار القالب" Binding="{Binding TemplateVersion}" Width="110"/>
-              <DataGridTextColumn Header="الدرجة اليدوية" Binding="{Binding TotalScore}" Width="120"/>
-              <DataGridTextColumn Header="ملاحظات الطبيب" Binding="{Binding Notes}" Width="3*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='تاريخ التقييم'}" Binding="{Binding TakenAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
+              <DataGridTextColumn Header="{loc:Tr Text='القالب'}" Binding="{Binding TemplateName}" Width="2*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='إصدار القالب'}" Binding="{Binding TemplateVersion}" Width="110"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الدرجة اليدوية'}" Binding="{Binding TotalScore}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='ملاحظات الطبيب'}" Binding="{Binding Notes}" Width="3*"/>
             </DataGrid.Columns>
           </DataGrid>
         </Grid>
       </TabItem>
     </TabControl>
-    <TextBlock Grid.Row="2" Text="كل تقييم مرتبط بإصدار القالب الذي استُخدم وقت تسجيله، ولا يؤدي تعديل القالب إلى تغيير النتائج السابقة."
+    <TextBlock Grid.Row="2" Text="{loc:Tr Text='كل تقييم مرتبط بإصدار القالب الذي استُخدم وقت تسجيله، ولا يؤدي تعديل القالب إلى تغيير النتائج السابقة.'}"
                Foreground="#60716D" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="5,10,5,0"/>
   </Grid>
 </Window>
