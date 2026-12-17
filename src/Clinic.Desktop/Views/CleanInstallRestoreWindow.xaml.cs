@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.ComponentModel;
 using System.Windows;
 using Microsoft.Win32;
@@ -49,12 +50,12 @@ public partial class CleanInstallRestoreWindow : Window
         StatusText.Text = string.Empty;
         if (string.IsNullOrWhiteSpace(BackupPathInput.Text))
         {
-            StatusText.Text = "اختر ملف النسخة الاحتياطية أولًا.";
+            StatusText.Text = LocalizationManager.Translate("اختر ملف النسخة الاحتياطية أولًا.");
             return;
         }
         if (!string.Equals(NewPasswordInput.Password, ConfirmPasswordInput.Password, StringComparison.Ordinal))
         {
-            StatusText.Text = "كلمتا المرور الجديدتان غير متطابقتين.";
+            StatusText.Text = LocalizationManager.Translate("كلمتا المرور الجديدتان غير متطابقتين.");
             return;
         }
 
@@ -64,7 +65,7 @@ public partial class CleanInstallRestoreWindow : Window
         PrepareButton.IsEnabled = false;
         try
         {
-            StatusText.Text = "جارٍ فحص الأرشيف والبصمات وتشفير قاعدة البيانات والمرفقات...";
+            StatusText.Text = LocalizationManager.Translate("جارٍ فحص الأرشيف والبصمات وتشفير قاعدة البيانات والمرفقات...");
             _pending = await _restoreService.PrepareAsync(
                 BackupPathInput.Text,
                 RecoveryCodeInput.Text,
@@ -76,11 +77,11 @@ public partial class CleanInstallRestoreWindow : Window
             ConfirmPasswordInput.Clear();
             PreparePanel.Visibility = Visibility.Collapsed;
             ConfirmationPanel.Visibility = Visibility.Visible;
-            StatusText.Text = "الفحص اكتمل. احفظ المفتاح الجديد خارج هذا الجهاز ثم أكد آخر 8 رموز.";
+            StatusText.Text = LocalizationManager.Translate("الفحص اكتمل. احفظ المفتاح الجديد خارج هذا الجهاز ثم أكد آخر 8 رموز.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"تعذر تجهيز الاستعادة: {ex.GetType().Name} — {ex.Message}";
+            StatusText.Text = LocalizationManager.Format($"تعذر تجهيز الاستعادة: {ex.GetType().Name} — {ex.Message}");
         }
         finally
         {
@@ -113,7 +114,7 @@ public partial class CleanInstallRestoreWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"لم تكتمل الاستعادة: {ex.GetType().Name} — {ex.Message}";
+            StatusText.Text = LocalizationManager.Format($"لم تكتمل الاستعادة: {ex.GetType().Name} — {ex.Message}");
         }
         finally
         {
