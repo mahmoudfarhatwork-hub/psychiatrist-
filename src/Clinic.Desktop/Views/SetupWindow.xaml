@@ -27,6 +27,13 @@
         </StackPanel>
       </Border>
     </StackPanel>
-    <TextBlock Grid.Row="2" Text="{loc:Tr Text='لا تستخدم بيانات مرضى حقيقية قبل اكتمال اختبار التشفير والاستعادة ومراجعة الأمان.'}" Foreground="#7A5B23" TextWrapping="Wrap" Margin="4,16,4,0"/>
+    <Grid Grid.Row="2" Margin="4,16,4,0">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <TextBlock Text="{loc:Tr Text='لا تستخدم بيانات مرضى حقيقية قبل اكتمال اختبار التشفير والاستعادة ومراجعة الأمان.'}" Foreground="#7A5B23" TextWrapping="Wrap" VerticalAlignment="Center"/>
+      <ComboBox Grid.Column="1" Width="125" Margin="8,0,0,0" VerticalAlignment="Center" SelectedValuePath="Tag" SelectedValue="{Binding LanguageCode, Source={x:Static loc:LocalizationManager.Current}, Mode=TwoWay}">
+        <ComboBoxItem Tag="ar-EG" Content="{loc:Tr Text='العربية'}"/>
+        <ComboBoxItem Tag="en-US" Content="{loc:Tr Text='English'}"/>
+      </ComboBox>
+    </Grid>
   </Grid>
 </Window>
