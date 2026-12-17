@@ -31,11 +31,27 @@ PR #7 adds an aggregate-only finance CSV summary and an in-memory, page-by-page 
 
 PR #9 (backup/restore integrity, schema migration, authentication throttling, patient/session/appointment state rules, and rollback fixes) was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762`. It was integrated after static source review only, without tests/builds/CI at the owner's instruction. Treat these changes as unverified development-preview code.
 
+## Additional implementation on the current work branch (not merged)
+
+The branch `feat/v1-completion-no-actions` carries additional source changes on top of the current main baseline:
+
+- Arabic and English language selection, right-to-left/left-to-right layouts, and saved UI language preference.
+- System, Light, Dark, and High Contrast appearance modes.
+- Accessibility foundations for keyboard focus and UI Automation names.
+- In-memory PDF attachment preview and aggregate-only CSV finance export with localized headings.
+- Clinical summaries, prescriptions, and receipts print using the selected language direction.
+- A multi-resolution application icon used by the executable, all windows, and installer.
+- Arabic and English Inno Setup wizard labels and shortcuts.
+
+Static inspection recorded 19 windows, 472 XAML localization references, and 619 Arabic/English phrase pairs. The branch has 21 test-source files and 60 test declarations, but **no tests, builds, PDF runtime checks, or installer compilation have been run**. No GitHub Actions workflow has been started and no pull request has been opened. The source changes are not merged into `main`.
+
+See [working-branch implementation status](docs/IMPLEMENTATION_STATUS.md), [manual acceptance checklist](docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md), and [test scorecard](docs/TEST_SCORECARD.md).
+
 ## Remaining V1 gates
 
-- Build and runtime verification of PDF preview and aggregate CSV export.
-- Arabic/English localization source implementation is prepared on `feat/bilingual-localization`; it is not merged or runtime-verified. See [localization implementation and acceptance](docs/LOCALIZATION_IMPLEMENTATION.md).
-- Theme settings, accessibility review and final app icon.
+- Windows build and runtime verification of PDF preview and aggregate CSV export from the current work branch.
+- Runtime and visual acceptance of Arabic/English localization, themes, accessibility, localized printing, and the Arabic/English installer on `feat/v1-completion-no-actions`.
+- Full accessibility and DPI acceptance, installer upgrade/reinstall verification, and code signing.
 - Detailed finance reconciliation and export.
 - Full manual acceptance on the clinic's Windows hardware and printers.
 - Crash/failure-injection tests for writes, backup and restore.
