@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Windows;
@@ -19,10 +20,10 @@ public partial class AssessmentWorkspaceWindow : Window
 
     public IReadOnlyList<AssessmentAnswerTypeOption> AnswerTypeOptions { get; } =
     [
-        new("Text", "نص"),
-        new("Number", "رقم"),
-        new("Boolean", "نعم / لا"),
-        new("SingleChoice", "اختيار واحد")
+        new("Text", LocalizationManager.Translate("نص")),
+        new("Number", LocalizationManager.Translate("رقم")),
+        new("Boolean", LocalizationManager.Translate("نعم / لا")),
+        new("SingleChoice", LocalizationManager.Translate("اختيار واحد"))
     ];
 
     public AssessmentWorkspaceWindow(Patient patient, SqlCipherDatabase database)
@@ -51,7 +52,7 @@ public partial class AssessmentWorkspaceWindow : Window
 
             TemplateStatusText.Text = templates.Count == 0
                 ? "لا توجد قوالب نشطة. أنشئ قالبًا أولًا من الجزء الأيمن."
-                : $"عدد القوالب النشطة: {templates.Count}. حفظ التعديلات ينشئ إصدارًا جديدًا ولا يغير النتائج القديمة.";
+                : LocalizationManager.Format($"عدد القوالب النشطة: {templates.Count}. حفظ التعديلات ينشئ إصدارًا جديدًا ولا يغير النتائج القديمة.");
             HistoryGrid.ItemsSource = _repository.ListForPatient(_patient.PatientId);
         }
         finally { _loadingTemplates = false; }
@@ -195,6 +196,6 @@ public partial class AssessmentWorkspaceWindow : Window
     }
 
     private static void ShowError(Exception ex) => MessageBox.Show(
-        $"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}",
+        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"),
         "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
 }
