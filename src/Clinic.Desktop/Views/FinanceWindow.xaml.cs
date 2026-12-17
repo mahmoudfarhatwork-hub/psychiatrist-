@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -97,7 +98,7 @@ public partial class FinanceWindow : Window
             PaymentNotesInput.Clear();
             SessionInput.SelectedIndex = -1;
             RefreshData();
-            StatusText.Text = $"تم تسجيل التحصيل. رقم الإيصال: {receipt}";
+            StatusText.Text = LocalizationManager.Format($"تم تسجيل التحصيل. رقم الإيصال: {receipt}");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -158,7 +159,7 @@ public partial class FinanceWindow : Window
             PaymentsTotalText.Text = FormatMoney(summary.PaymentsMinor);
             ExpensesTotalText.Text = FormatMoney(summary.ExpensesMinor);
             NetTotalText.Text = FormatMoney(summary.NetMinor);
-            StatusText.Text = $"الفترة: {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy} — {summary.PaymentCount} تحصيل و{summary.ExpenseCount} مصروف";
+            StatusText.Text = LocalizationManager.Format($"الفترة: {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy} — {summary.PaymentCount} تحصيل و{summary.ExpenseCount} مصروف");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -183,15 +184,15 @@ public partial class FinanceWindow : Window
             };
             document.Blocks.Add(new Paragraph(new Run("إيصال استلام")) { FontSize = 24, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
             document.Blocks.Add(new Paragraph(new Run("عيادة الطبيب النفسي")) { FontSize = 16, TextAlignment = TextAlignment.Center });
-            document.Blocks.Add(new Paragraph(new Run($"رقم الإيصال: {payment.ReceiptNumber}")) { Margin = new Thickness(0, 24, 0, 8) });
-            document.Blocks.Add(new Paragraph(new Run($"اسم المريض: {payment.PatientName}")));
-            document.Blocks.Add(new Paragraph(new Run($"المبلغ المستلم: {FormatMoney(payment.AmountMinor)}")) { FontSize = 18, FontWeight = FontWeights.Bold });
-            document.Blocks.Add(new Paragraph(new Run($"تاريخ التحصيل: {payment.PaidAt.ToLocalTime():dd/MM/yyyy HH:mm}")));
-            document.Blocks.Add(new Paragraph(new Run($"طريقة الدفع: {payment.Method ?? "غير محدد"}")));
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"رقم الإيصال: {payment.ReceiptNumber}"))) { Margin = new Thickness(0, 24, 0, 8) });
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"اسم المريض: {payment.PatientName}"))));
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"المبلغ المستلم: {FormatMoney(payment.AmountMinor)}"))) { FontSize = 18, FontWeight = FontWeights.Bold });
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"تاريخ التحصيل: {payment.PaidAt.ToLocalTime():dd/MM/yyyy HH:mm}"))));
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"طريقة الدفع: {payment.Method ?? LocalizationManager.Translate(")غير محدد")}")));
             if (payment.SessionId is Guid sessionId)
-                document.Blocks.Add(new Paragraph(new Run($"مرجع الجلسة: {sessionId:D}")) { FontSize = 10 });
+                document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"مرجع الجلسة: {sessionId:D}"))) { FontSize = 10 });
             if (!string.IsNullOrWhiteSpace(payment.Notes))
-                document.Blocks.Add(new Paragraph(new Run($"ملاحظات: {payment.Notes}")));
+                document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"ملاحظات: {payment.Notes}"))));
             document.Blocks.Add(new Paragraph(new Run("توقيع المستلم: ____________________")) { Margin = new Thickness(0, 34, 0, 0) });
 
             var dialog = new PrintDialog();
@@ -217,6 +218,6 @@ public partial class FinanceWindow : Window
         MessageBox.Show(message, "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
 
     private static void ShowError(Exception ex) =>
-        MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}",
+        MessageBox.Show(LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"),
             "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
 }
