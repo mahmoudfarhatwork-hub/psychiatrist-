@@ -127,6 +127,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        LocalizationManager.Current.Shutdown();
         _database?.Dispose();
         if (_ownsInstanceMutex)
         {
