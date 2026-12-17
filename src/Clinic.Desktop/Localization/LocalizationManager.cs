@@ -17,7 +17,9 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private const string DefaultTheme = "system";
     private string _languageCode = DefaultLanguage;
     private string _themeCode = DefaultTheme;
-    private static bool _systemThemeNotificationsSubscribed;
+    private bool _systemThemeNotificationsSubscribed;
+    private UserPreferenceChangedEventHandler? _systemPreferenceHandler;
+    private PropertyChangedEventHandler? _systemParametersHandler;
     private CultureInfo _culture = CultureInfo.GetCultureInfo(DefaultLanguage);
 
     public static LocalizationManager Current { get; } = new();
@@ -134,17 +136,51 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private void SubscribeToSystemThemeChanges()
     {
         if (!OperatingSystem.IsWindows() || _systemThemeNotificationsSubscribed) return;
-        SystemEvents.UserPreferenceChanged += (_, e) =>
+
+        try
         {
-            if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color)
-                RefreshSystemTheme();
-        };
-        SystemParameters.StaticPropertyChanged += (_, e) =>
+            _systemPreferenceHandler = OnSystemUserPreferenceChanged;
+            _systemParametersHandler = OnSystemParametersPropertyChanged;
+            SystemEvents.UserPreferenceChanged += _systemPreferenceHandler;
+            SystemParameters.StaticPropertyChanged += _systemParametersHandler;
+            _systemThemeNotificationsSubscribed = true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.ExternalException)
         {
-            if (e.PropertyName == nameof(SystemParameters.HighContrast))
-                RefreshSystemTheme();
-        };
-        _systemThemeNotificationsSubscribed = true;
+            // A failed system notification hook must not prevent the clinic from starting.
+            if (_systemPreferenceHandler is not null)
+                SystemEvents.UserPreferenceChanged -= _systemPreferenceHandler;
+            if (_systemParametersHandler is not null)
+                SystemParameters.StaticPropertyChanged -= _systemParametersHandler;
+            _systemPreferenceHandler = null;
+            _systemParametersHandler = null;
+        }
+    }
+
+    private void OnSystemUserPreferenceChanged(object? sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color)
+            RefreshSystemTheme();
+    }
+
+    private void OnSystemParametersPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.HighContrast))
+            RefreshSystemTheme();
+    }
+
+    public void Shutdown()
+    {
+        if (!_systemThemeNotificationsSubscribed) return;
+
+        if (_systemPreferenceHandler is not null)
+            SystemEvents.UserPreferenceChanged -= _systemPreferenceHandler;
+        if (_systemParametersHandler is not null)
+            SystemParameters.StaticPropertyChanged -= _systemParametersHandler;
+
+        _systemPreferenceHandler = null;
+        _systemParametersHandler = null;
+        _systemThemeNotificationsSubscribed = false;
     }
 
     private void RefreshSystemTheme()
@@ -973,6 +1009,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["5796997e"] = ("جارٍ فك تشفير المرفق والتحقق منه في الذاكرة...", "Decrypting and verifying the attachment in memory..."),
             ["7bd19d88"] = ("انتهت المعاينة. لم يُنشأ ملف مؤقت غير مشفر.", "Preview completed. No unencrypted temporary file was created."),
             ["fe5dd2d9"] = ("تعذرت معاينة المرفق أو فشل التحقق منه.", "The attachment could not be previewed or its integrity check failed."),
+            ["7cc14f59"] = ("جدول البيانات", "Data table"),
         };
 }
 
