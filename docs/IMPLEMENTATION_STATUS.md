@@ -21,7 +21,7 @@ The branch contains source-level implementation for:
 - A multi-resolution Windows application icon is connected to the executable, all 19 windows, and the Inno Setup installer.
 - Inno Setup language choices for English and Arabic, with localized setup labels and shortcut names.
 
-Static source inspection recorded 472 XAML localization references and 619 Arabic/English phrase pairs. These are source counts, not runtime quality measurements. There are 21 test-source files and 60 `[Fact]`/`[Theory]` declarations on this branch, including four new PDF/CSV test declarations. None have been executed.
+Static source inspection recorded 472 XAML localization references and 619 Arabic/English phrase pairs. These are source counts, not runtime quality measurements. There are 22 test-source files and 63 `[Fact]`/`[Theory]` declarations on this branch, including PDF/CSV and localization-catalog integrity tests. None have been executed.
 
 **Verification hold:** no build, test, PDF runtime check, installer compile, or GitHub Actions workflow has been run for this branch. The updated manual acceptance list contains 38 unchecked scenarios; all six external release gates remain open. Do not use real patient data.
 
@@ -112,7 +112,7 @@ No tests, builds, or CI were run during this review. Do not start verification u
 
 ## Test and PR scorecard
 
-`main` contains 19 test files and 56 `[Fact]`/`[Theory]` declarations; the current completion branch contains 21 files and 60 declarations. No test/build result is recorded for the post-PR #9 main head or the completion branch. The branch's 38 manual acceptance scenarios and all 6 external release gates remain unchecked. See [TEST_SCORECARD.md](TEST_SCORECARD.md) for the evidence, historical PR #5 results, and PR distribution.
+`main` contains 19 test files and 56 `[Fact]`/`[Theory]` declarations; the current completion branch contains 22 files and 63 declarations. No test/build result is recorded for the post-PR #9 main head or the completion branch. The branch's 38 manual acceptance scenarios and all 6 external release gates remain unchecked. See [TEST_SCORECARD.md](TEST_SCORECARD.md) for the evidence, historical PR #5 results, and PR distribution.
 
 ## Release boundary
 
