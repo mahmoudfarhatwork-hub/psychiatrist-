@@ -52,7 +52,7 @@
               <DataGridTextColumn Header="{loc:Tr Text='رقم الإيصال'}" Binding="{Binding ReceiptNumber}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='المبلغ'}" Binding="{Binding Amount, StringFormat={}{0:N2}}" Width="120"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الطريقة'}" Binding="{Binding Method}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الطريقة'}" Binding="{Binding Method, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="120"/>
               <DataGridTextColumn Header="{loc:Tr Text='التاريخ'}" Binding="{Binding PaidAt, StringFormat=dd/MM/yyyy HH:mm}" Width="180"/>
             </DataGrid.Columns>
           </DataGrid>
