@@ -1,10 +1,12 @@
 # Test and pull-request scorecard
 
-**Review date:** 2026-12-16  
+**Review date:** 2026-12-17  
 **Application-code baseline reviewed:** `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3` (subsequent commits through `6ef19618693273c98fb2f88832084e4f2febdb6f` only updated documentation).  
 **Method:** GitHub metadata and static source inspection. No tests, builds, or CI workflows were executed for this review.
 
-## Current test inventory
+## Current test inventory — main
+
+
 
 Static inspection of the current `main` source found:
 
@@ -14,10 +16,24 @@ Static inspection of the current `main` source found:
 | `[Fact]` / `[Theory]` declarations | 56 |
 | Post-PR #9 automated result on current main | No successful run found |
 | Current-main verification completion | **0% evidenced** |
-| Manual acceptance scenarios | 0/31 recorded as passed |
+| Manual acceptance scenarios on main | 0/31 recorded as passed |
 | External release gates | 0/6 recorded as closed |
 
 The 56 declarations indicate that test code exists; they do **not** measure line coverage, branch coverage, or test effectiveness. No current code-coverage report was found. A percentage for code coverage cannot be calculated honestly from the available evidence.
+
+## Working branch inventory — not merged or executed
+
+Branch: `feat/v1-completion-no-actions`
+
+- Source test files: **21** (19 existing plus two new PDF/CSV source-test files).
+- `[Fact]` / `[Theory]` declarations: **60** (56 existing plus four new declarations).
+- Tests executed on this branch: **0**.
+- Windows build, PDF rendering, installer build, and runtime verification: **not run**.
+- GitHub Actions: **not started**; no PR has been opened for this branch.
+- Manual acceptance checklist: **0/38** recorded as passed on this branch.
+- External release gates: **0/6** recorded as closed.
+
+The additional four test declarations are source code only. Counts do not establish pass rate, code coverage, or test effectiveness. The branch adds bilingual language switching, system/light/dark/high-contrast themes, accessibility-name behavior, in-memory PDF preview, aggregate-only CSV export, localized printed documents, and Arabic/English installer metadata. All require Windows validation before merge.
 
 ## Historical verification — do not apply to current main
 
@@ -40,9 +56,10 @@ Percentages below intentionally distinguish source presence from executed verifi
 
 - **Historical PR #5 verification: 100% of its recorded 54 .NET tests and 14 UI sandbox scenarios passed.** This is not a current-main score.
 - **Current-main automated verification after PR #9: 0% evidenced.** No successful test/build result is attached to the current main head.
-- **Manual acceptance: 0/31 = 0% recorded complete.**
+- **Manual acceptance on current main: 0/31 = 0% recorded complete.**
+- **Manual acceptance on the working branch: 0/38 = 0% recorded complete.**
 - **Independent release gates: 0/6 = 0% recorded closed.**
-- **Test-suite design breadth: approximately 65/100 (static estimate only).** Coverage exists for repository workflows, database/schema behavior, backup and restore, SQLCipher runtime behavior, appointment/assessment/prescription rules, finance, consent, custom fields, and login throttling. Gaps remain in full UI behavior, post-PR #9 regression execution, localization, themes, accessibility, PDF/CSV integration (still in PR #7), real printer/device acceptance, upgrades, and failure injection on clinic hardware.
+- **Test-suite design breadth: approximately 65/100 (static estimate only).** Coverage exists for repository workflows, database/schema behavior, backup and restore, SQLCipher runtime behavior, appointment/assessment/prescription rules, finance, consent, custom fields, and login throttling. Gaps remain in full UI behavior, post-PR #9 regression execution, runtime language/theme/accessibility acceptance, PDF/CSV integration, real printer/device acceptance, upgrades, and failure injection on clinic hardware.
 
 The 65/100 figure is a qualitative review estimate, not a measured coverage percentage or a claim that 65% of code is tested.
 
@@ -57,7 +74,7 @@ GitHub reports 8 pull requests in this repository:
 | Closed without merge | 1 | 12.5% |
 | Total | 8 | 100% |
 
-The sole open PR is [PR #7 — PDF preview and finance CSV export](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/7). It remains Draft. Its head is 53 commits ahead and 129 commits behind current `main`, with merge base `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`. It must be reconciled onto current main and statically reviewed before merge. Its PDF/CSV tests have not been executed; its latest recorded Windows workflow attempts ended before useful verification was produced.
+The sole open PR is [PR #7 — PDF preview and finance CSV export](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/pull/7). It remains Draft. Its head is 53 commits ahead and 135 commits behind current `main`, with merge base `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`. It must be reconciled onto current main and statically reviewed before merge. Its PDF/CSV tests have not been executed; its latest recorded Windows workflow attempts ended before useful verification was produced.
 
 ## Required next verification phase
 
@@ -66,7 +83,7 @@ After explicit authorization to run tests/builds:
 1. Reconcile PR #7 onto current main, then run Windows restore/build/test and PDF/CSV runtime tests.
 2. Run all current-main .NET tests and Windows UI acceptance on the exact release candidate commit.
 3. Add automated tests for localization fallback, language switching, theme switching, high contrast, and accessibility properties.
-4. Complete all 31 manual scenarios and record evidence for each.
+4. Complete all 38 manual scenarios in the current working branch and record evidence for each.
 5. Close all 6 independent release gates with named reviewers and documented outcomes.
 6. Generate line/branch coverage from the exact candidate build. Set a target only after observing a reliable baseline; do not fabricate coverage from test counts.
 
