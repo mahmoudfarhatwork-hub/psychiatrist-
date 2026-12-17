@@ -58,16 +58,16 @@ public partial class AppointmentCalendarWindow : Window
 
         AppointmentsGrid.ItemsSource = rows;
         RangeText.Text = $"{range.Start:dd/MM/yyyy} — {range.EndExclusive.AddDays(-1):dd/MM/yyyy}";
-        EmptyStateText.Text = rows.Length == 0 ? "لا توجد مواعيد في الفترة المحددة." : LocalizationManager.Format($"عدد المواعيد: {rows.Length}");
+        EmptyStateText.Text = rows.Length == 0 ? LocalizationManager.Translate("لا توجد مواعيد في الفترة المحددة.") : LocalizationManager.Format($"عدد المواعيد: {rows.Length}");
     }
 
     private static string StatusLabel(AppointmentStatus status) => status switch
     {
-        AppointmentStatus.Booked => "محجوز",
-        AppointmentStatus.Attended => "حضر",
-        AppointmentStatus.NoShow => "لم يحضر",
-        AppointmentStatus.Cancelled => "ملغي",
-        AppointmentStatus.Rescheduled => "أعيدت جدولته",
-        _ => "غير معروف"
+        AppointmentStatus.Booked => LocalizationManager.Translate("محجوز"),
+        AppointmentStatus.Attended => LocalizationManager.Translate("حضر"),
+        AppointmentStatus.NoShow => LocalizationManager.Translate("لم يحضر"),
+        AppointmentStatus.Cancelled => LocalizationManager.Translate("ملغي"),
+        AppointmentStatus.Rescheduled => LocalizationManager.Translate("أعيدت جدولته"),
+        _ => LocalizationManager.Translate("غير معروف")
     };
 }
