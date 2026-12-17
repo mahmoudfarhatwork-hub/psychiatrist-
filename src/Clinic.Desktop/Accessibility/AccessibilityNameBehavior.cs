@@ -30,6 +30,13 @@ public static class AccessibilityNameBehavior
             typeof(AccessibilityNameBehavior),
             new PropertyMetadata(null));
 
+    private static readonly DependencyProperty GeneratedAutomationNameProperty =
+        DependencyProperty.RegisterAttached(
+            "GeneratedAutomationName",
+            typeof(string),
+            typeof(AccessibilityNameBehavior),
+            new PropertyMetadata(null));
+
     public static void SetUsePreviousTextBlockAsName(DependencyObject element, bool value) =>
         element.SetValue(UsePreviousTextBlockAsNameProperty, value);
 
@@ -104,15 +111,16 @@ public static class AccessibilityNameBehavior
 
     private static void ApplyAutomationName(FrameworkElement element)
     {
-        if (!string.IsNullOrWhiteSpace(AutomationProperties.GetName(element)))
+        var existingName = AutomationProperties.GetName(element);
+        var previousGeneratedName = element.GetValue(GeneratedAutomationNameProperty) as string;
+
+        // Keep explicitly-authored or bound names intact. Only refresh names generated here.
+        if (!string.IsNullOrWhiteSpace(existingName) &&
+            (previousGeneratedName is null ||
+             !string.Equals(existingName, previousGeneratedName, StringComparison.Ordinal)))
             return;
 
-        var label = FindPrecedingLabel(element);
-        if (!string.IsNullOrWhiteSpace(label))
-        {
-            AutomationProperties.SetName(element, label);
-            return;
-        }
+        string? generatedName = null;
 
         if (element is DataGrid grid)
         {
@@ -125,18 +133,32 @@ public static class AccessibilityNameBehavior
             var separator = LocalizationManager.Current.LanguageCode == "en-US" ? ", " : "، ";
             var columnsLabel = string.Join(separator, headers);
             var tableLabel = LocalizationManager.Translate("جدول البيانات");
-            AutomationProperties.SetName(
-                element,
-                string.IsNullOrWhiteSpace(columnsLabel) ? tableLabel : $"{tableLabel}: {columnsLabel}");
+            generatedName = string.IsNullOrWhiteSpace(columnsLabel)
+                ? tableLabel
+                : $"{tableLabel}: {columnsLabel}";
+        }
+        else
+        {
+            generatedName = FindPrecedingLabel(element);
+            if (string.IsNullOrWhiteSpace(generatedName) && !string.IsNullOrWhiteSpace(element.Name))
+            {
+                generatedName = Regex.Replace(element.Name, "([a-z0-9])([A-Z])", "$1 $2");
+                generatedName = Regex.Replace(generatedName, "(Input|Picker|Grid|Button)$", string.Empty).Trim();
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(generatedName))
+        {
+            if (previousGeneratedName is not null)
+            {
+                AutomationProperties.SetName(element, string.Empty);
+                element.ClearValue(GeneratedAutomationNameProperty);
+            }
             return;
         }
 
-        if (!string.IsNullOrWhiteSpace(element.Name))
-        {
-            var friendlyName = Regex.Replace(element.Name, "([a-z0-9])([A-Z])", "$1 $2");
-            friendlyName = Regex.Replace(friendlyName, "(Input|Picker|Grid|Button)$", string.Empty).Trim();
-            AutomationProperties.SetName(element, friendlyName);
-        }
+        AutomationProperties.SetName(element, generatedName);
+        element.SetValue(GeneratedAutomationNameProperty, generatedName);
     }
 
     private static string? FindPrecedingLabel(FrameworkElement element)
