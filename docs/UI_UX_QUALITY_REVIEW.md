@@ -1,12 +1,12 @@
 # UI, localization, theme, and accessibility review
 
-**Review date:** 2026-12-16  
-**Reviewed baseline:** `main` at `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3`  
+**Review date:** 2026-12-17  
+**Reviewed baselines:** `main` at `0bb42baf2c533a6e174abf4138644b7a42210376`; unmerged source branch `feat/v1-completion-no-actions` at latest review head `ca650a5170b17d35282143c7ab1047110f822e11`  
 **Review type:** Static source inspection only. No build, test, or CI workflow was run.
 
 ## Executive status
 
-The current application UI is Arabic-first and predominantly hard-coded. English, runtime language switching, a theme system, and a verified accessibility implementation are **not present as completed application capabilities**. These are quality requirements for V1, not reasons to add more clinical modules.
+The merged `main` baseline remains Arabic-first and lacks complete English, runtime language switching, a theme system, and app-wide accessibility. The unmerged `feat/v1-completion-no-actions` branch now contains source implementations for these requirements, but none have been built, run, or visually accepted. The branch is not a release-ready implementation until Windows verification succeeds.
 
 The repository contains 19 WPF XAML files. A static scan found:
 
@@ -19,6 +19,21 @@ The repository contains 19 WPF XAML files. A static scan found:
 - No explicit access-key or keyboard shortcut declarations found by the scan.
 
 These are source counts, not a claim that every text element or control has been fully audited. WPF supplies some default keyboard and UI Automation behavior, but the current source does not show adequate app-wide accessibility labeling or an accessibility acceptance record.
+
+## Additional source scan — current completion branch
+
+The unmerged working branch now contains:
+
+- 19 WPF windows (18 existing windows plus the PDF preview window).
+- 472 XAML localization references and 619 Arabic/English phrase pairs; every scanned XAML key resolves to a translation pair.
+- Arabic `ar-EG` and English `en-US` language selection on sign-in, first-run setup, and the main window; Arabic remains the fallback.
+- Four theme choices: System, Light, Dark, and High Contrast. Semantic dynamic brush resources are applied to the windows, forms, grids, tabs, combo lists, calendar controls, focus indicators, and selected states. Windows High Contrast uses the active system color values.
+- A custom UI Automation behavior that generates control names from nearby labels and data-grid column headers and refreshes generated names after a language change. Standard controls also receive visible focus styling and content-based names where appropriate.
+- A multi-resolution application icon connected to the executable, all windows, and the installer.
+- Language-aware print direction for the clinical summary, prescription, and finance receipt; Arabic/English CSV headings are also provided.
+
+The counts above are static source-scan results, not coverage or runtime acceptance. The branch has not been compiled; contrast ratios, focus order, Narrator output, dynamic theme changes, zoom behavior, layout clipping, and printer output remain unverified.
+
 
 ## P0 — English and Arabic localization
 
