@@ -1,39 +1,39 @@
 <Window x:Class="Clinic.Desktop.Views.AppointmentCalendarWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="تقويم المواعيد" Height="760" Width="1080" MinHeight="620" MinWidth="860"
-        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F3F7F5">
+        Title="{loc:Tr Text='تقويم المواعيد'}" Height="760" Width="1080" MinHeight="620" MinWidth="860"
+        WindowStartupLocation="CenterOwner" Background="#F3F7F5" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Margin="4,2,4,12">
-      <TextBlock Text="تقويم مواعيد العيادة" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
-      <TextBlock Text="عرض محلي للمواعيد اليومية والأسبوعية والشهرية. التوقيت المعروض هو توقيت Windows المحلي."
+      <TextBlock Text="{loc:Tr Text='تقويم مواعيد العيادة'}" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock Text="{loc:Tr Text='عرض محلي للمواعيد اليومية والأسبوعية والشهرية. التوقيت المعروض هو توقيت Windows المحلي.'}"
                  Foreground="#60716D" Margin="0,5,0,0"/>
     </StackPanel>
     <WrapPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,12">
       <StackPanel Width="190" Margin="4">
-        <TextBlock Text="اختر التاريخ" Margin="2"/>
+        <TextBlock Text="{loc:Tr Text='اختر التاريخ'}" Margin="2"/>
         <DatePicker x:Name="CalendarDate" SelectedDateChanged="CalendarDate_Changed"/>
       </StackPanel>
       <StackPanel Width="190" Margin="4">
-        <TextBlock Text="الفترة" Margin="2"/>
+        <TextBlock Text="{loc:Tr Text='الفترة'}" Margin="2"/>
         <ComboBox x:Name="PeriodPicker" SelectedIndex="0" SelectionChanged="PeriodPicker_Changed">
-          <ComboBoxItem Content="اليوم" Tag="Day"/>
-          <ComboBoxItem Content="الأسبوع" Tag="Week"/>
-          <ComboBoxItem Content="الشهر" Tag="Month"/>
+          <ComboBoxItem Content="{loc:Tr Text='اليوم'}" Tag="Day"/>
+          <ComboBoxItem Content="{loc:Tr Text='الأسبوع'}" Tag="Week"/>
+          <ComboBoxItem Content="{loc:Tr Text='الشهر'}" Tag="Month"/>
         </ComboBox>
       </StackPanel>
-      <Button Content="تحديث" Click="Refresh_Click" VerticalAlignment="Bottom" Margin="4,18,4,4"/>
+      <Button Content="{loc:Tr Text='تحديث'}" Click="Refresh_Click" VerticalAlignment="Bottom" Margin="4,18,4,4"/>
       <TextBlock x:Name="RangeText" Foreground="#173F3A" VerticalAlignment="Bottom" Margin="12,4,4,9"/>
     </WrapPanel>
     <DataGrid x:Name="AppointmentsGrid" Grid.Row="2" AutoGenerateColumns="False" IsReadOnly="True"
               SelectionMode="Single" SelectionUnit="FullRow">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="المريض" Binding="{Binding PatientName}" Width="2*"/>
-        <DataGridTextColumn Header="بداية الموعد" Binding="{Binding StartsAtLocal}" Width="170"/>
-        <DataGridTextColumn Header="النهاية" Binding="{Binding EndsAtLocal}" Width="130"/>
-        <DataGridTextColumn Header="الحالة" Binding="{Binding StatusLabel}" Width="130"/>
-        <DataGridTextColumn Header="ملاحظات إدارية" Binding="{Binding AdminNotes}" Width="2*"/>
+        <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
+        <DataGridTextColumn Header="{loc:Tr Text='بداية الموعد'}" Binding="{Binding StartsAtLocal}" Width="170"/>
+        <DataGridTextColumn Header="{loc:Tr Text='النهاية'}" Binding="{Binding EndsAtLocal}" Width="130"/>
+        <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding StatusLabel}" Width="130"/>
+        <DataGridTextColumn Header="{loc:Tr Text='ملاحظات إدارية'}" Binding="{Binding AdminNotes}" Width="2*"/>
       </DataGrid.Columns>
     </DataGrid>
     <TextBlock Grid.Row="3" x:Name="EmptyStateText" Foreground="#60716D" HorizontalAlignment="Center" Margin="5,10,5,0"/>
