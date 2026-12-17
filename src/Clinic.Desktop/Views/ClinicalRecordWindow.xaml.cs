@@ -268,7 +268,7 @@ public partial class ClinicalRecordWindow : Window
     {
         var document = new FlowDocument
         {
-            FlowDirection = FlowDirection.RightToLeft,
+            FlowDirection = LocalizationManager.Current.FlowDirection,
             FontFamily = new System.Windows.Media.FontFamily("Arial"),
             FontSize = 12,
             PagePadding = new Thickness(42)
@@ -276,7 +276,7 @@ public partial class ClinicalRecordWindow : Window
         AddReportHeading(document, LocalizationManager.Translate("الملخص الطبي والنفسي"));
         AddReportLine(document, LocalizationManager.Translate("اسم المريض"), _patient.FullName);
         AddReportLine(document, LocalizationManager.Translate("رقم الملف"), _patient.FileNumber);
-        AddReportLine(document, LocalizationManager.Translate("تاريخ استخراج التقرير"), DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+        AddReportLine(document, LocalizationManager.Translate("تاريخ استخراج التقرير"), DateTime.Now.ToString("dd/MM/yyyy HH:mm", LocalizationManager.Current.Culture));
 
         AddReportHeading(document, LocalizationManager.Translate("التاريخ الطبي والنفسي"));
         var history = _repository.GetCurrentHistory(_patient.PatientId);
