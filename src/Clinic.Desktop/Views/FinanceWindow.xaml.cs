@@ -69,12 +69,12 @@ public partial class FinanceWindow : Window
     {
         if (PatientInput.SelectedItem is not Patient patient)
         {
-            ShowMessage("اختر المريض أولًا.");
+            ShowMessage(LocalizationManager.Translate("اختر المريض أولًا."));
             return;
         }
         if (!TryAmount(PaymentAmountInput.Text, out var amount))
         {
-            ShowMessage("أدخل مبلغًا صحيحًا أكبر من صفر وبحد أقصى منزلتين عشريتين.");
+            ShowMessage(LocalizationManager.Translate("أدخل مبلغًا صحيحًا أكبر من صفر وبحد أقصى منزلتين عشريتين."));
             PaymentAmountInput.Focus();
             return;
         }
@@ -107,7 +107,7 @@ public partial class FinanceWindow : Window
     {
         if (!TryAmount(ExpenseAmountInput.Text, out var amount))
         {
-            ShowMessage("أدخل مبلغًا صحيحًا أكبر من صفر وبحد أقصى منزلتين عشريتين.");
+            ShowMessage(LocalizationManager.Translate("أدخل مبلغًا صحيحًا أكبر من صفر وبحد أقصى منزلتين عشريتين."));
             ExpenseAmountInput.Focus();
             return;
         }
@@ -121,7 +121,7 @@ public partial class FinanceWindow : Window
             ExpenseAmountInput.Clear();
             ExpenseDescriptionInput.Clear();
             RefreshData();
-            StatusText.Text = "تم تسجيل المصروف.";
+            StatusText.Text = LocalizationManager.Translate("تم تسجيل المصروف.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -138,12 +138,12 @@ public partial class FinanceWindow : Window
             var toDate = (ToDateInput.SelectedDate ?? DateTime.Today).Date;
             if (fromDate > toDate)
             {
-                ShowMessage("تاريخ البداية يجب ألا يكون بعد تاريخ النهاية.");
+                ShowMessage(LocalizationManager.Translate("تاريخ البداية يجب ألا يكون بعد تاريخ النهاية."));
                 return;
             }
             if (toDate == DateTime.MaxValue.Date)
             {
-                ShowMessage("اختر تاريخ نهاية أسبق بيوم واحد.");
+                ShowMessage(LocalizationManager.Translate("اختر تاريخ نهاية أسبق بيوم واحد."));
                 return;
             }
 
@@ -168,7 +168,7 @@ public partial class FinanceWindow : Window
     {
         if (PaymentsGrid.SelectedItem is not ClinicPayment payment)
         {
-            ShowMessage("اختر إيصالًا من سجل التحصيلات أولًا.");
+            ShowMessage(LocalizationManager.Translate("اختر إيصالًا من سجل التحصيلات أولًا."));
             return;
         }
 
@@ -182,8 +182,8 @@ public partial class FinanceWindow : Window
                 PagePadding = new Thickness(42),
                 ColumnWidth = double.PositiveInfinity
             };
-            document.Blocks.Add(new Paragraph(new Run("إيصال استلام")) { FontSize = 24, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
-            document.Blocks.Add(new Paragraph(new Run("عيادة الطبيب النفسي")) { FontSize = 16, TextAlignment = TextAlignment.Center });
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Translate("إيصال استلام"))) { FontSize = 24, FontWeight = FontWeights.Bold, TextAlignment = TextAlignment.Center });
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Translate("عيادة الطبيب النفسي"))) { FontSize = 16, TextAlignment = TextAlignment.Center });
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"رقم الإيصال: {payment.ReceiptNumber}"))) { Margin = new Thickness(0, 24, 0, 8) });
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"اسم المريض: {payment.PatientName}"))));
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"المبلغ المستلم: {FormatMoney(payment.AmountMinor)}"))) { FontSize = 18, FontWeight = FontWeights.Bold });
@@ -193,7 +193,7 @@ public partial class FinanceWindow : Window
                 document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"مرجع الجلسة: {sessionId:D}"))) { FontSize = 10 });
             if (!string.IsNullOrWhiteSpace(payment.Notes))
                 document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"ملاحظات: {payment.Notes}"))));
-            document.Blocks.Add(new Paragraph(new Run("توقيع المستلم: ____________________")) { Margin = new Thickness(0, 34, 0, 0) });
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Translate("توقيع المستلم: ____________________"))) { Margin = new Thickness(0, 34, 0, 0) });
 
             var dialog = new PrintDialog();
             if (dialog.ShowDialog() == true)
@@ -209,15 +209,15 @@ public partial class FinanceWindow : Window
     }
 
     private static string FormatMoney(long minor) =>
-        (minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + " ج.م";
+        (minor / 100m).ToString("N2", CultureInfo.CurrentCulture) + LocalizationManager.Translate(" ج.م");
 
     private static string? Clean(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static void ShowMessage(string message) =>
-        MessageBox.Show(message, "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+        MessageBox.Show(message, LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
 
     private static void ShowError(Exception ex) =>
         MessageBox.Show(LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"),
-            "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
 }
