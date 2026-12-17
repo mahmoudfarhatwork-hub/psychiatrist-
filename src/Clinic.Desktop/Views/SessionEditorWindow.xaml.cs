@@ -18,7 +18,7 @@ public partial class SessionEditorWindow : Window
         SessionDate.SelectedDate = DateTime.Today;
         SessionType.SelectedIndex = 0;
         if (existingDraft is null) return;
-        Title = "مراجعة ملاحظات الجلسة — إصدار جديد";
+        Title = LocalizationManager.Translate("مراجعة ملاحظات الجلسة — إصدار جديد");
         SessionDate.IsEnabled = false;
         SessionTime.IsEnabled = false;
         DurationInput.IsEnabled = false;
@@ -41,16 +41,16 @@ public partial class SessionEditorWindow : Window
     {
         if (SessionDate.SelectedDate is null || !TimeOnly.TryParseExact(SessionTime.Text.Trim(), "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
         {
-            MessageBox.Show("أدخل تاريخًا ووقتًا صحيحين بصيغة HH:mm.", "بيانات غير صحيحة", MessageBoxButton.OK, MessageBoxImage.Warning); return;
+            MessageBox.Show(LocalizationManager.Translate("أدخل تاريخًا ووقتًا صحيحين بصيغة HH:mm."), LocalizationManager.Translate("بيانات غير صحيحة"), MessageBoxButton.OK, MessageBoxImage.Warning); return;
         }
         if (!int.TryParse(DurationInput.Text, out var duration) || duration is < 5 or > 600)
         {
-            MessageBox.Show("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة.", "بيانات غير صحيحة", MessageBoxButton.OK, MessageBoxImage.Warning); return;
+            MessageBox.Show(LocalizationManager.Translate("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة."), LocalizationManager.Translate("بيانات غير صحيحة"), MessageBoxButton.OK, MessageBoxImage.Warning); return;
         }
         var local = SessionDate.SelectedDate.Value.Date + time.ToTimeSpan();
         var localOffset = new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Local));
         Draft = new SessionDraft(_patient.PatientId, localOffset, duration,
-            (SessionType.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "جلسة متابعة",
+            (SessionType.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? LocalizationManager.Translate("جلسة متابعة"),
             SubjectiveInput.Text, AssessmentInput.Text, ProgressInput.Text, GoalsInput.Text, PlanInput.Text, FollowUpInput.Text);
         DialogResult = true;
     }
