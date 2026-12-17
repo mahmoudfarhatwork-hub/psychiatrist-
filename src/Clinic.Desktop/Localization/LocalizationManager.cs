@@ -969,6 +969,10 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["afb91305"] = ("نطاق التاريخ غير صالح. راجع تاريخ البداية والنهاية.", "The date range is invalid. Review the start and end dates."),
             ["8a02d6f1"] = ("المجلد المحدد غير صالح.", "The selected destination folder is invalid."),
             ["e993e38a"] = ("تم تصدير ملخص مجمع للفترة {0} إلى {1}.", "An aggregate summary was exported for {0} through {1}."),
+            ["69b77e4f"] = ("المعاينة الداخلية متاحة لصور PNG وJPG وملفات PDF فقط. ملف WEBP يظل مشفرًا داخل النظام ولا يُفتح في برنامج خارجي.", "The built-in preview supports PNG, JPG, and PDF files only. WEBP files remain encrypted in the application and are not opened externally."),
+            ["5796997e"] = ("جارٍ فك تشفير المرفق والتحقق منه في الذاكرة...", "Decrypting and verifying the attachment in memory..."),
+            ["7bd19d88"] = ("انتهت المعاينة. لم يُنشأ ملف مؤقت غير مشفر.", "Preview completed. No unencrypted temporary file was created."),
+            ["fe5dd2d9"] = ("تعذرت معاينة المرفق أو فشل التحقق منه.", "The attachment could not be previewed or its integrity check failed."),
         };
 }
 
