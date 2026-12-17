@@ -6,6 +6,8 @@
 [Setup]
 AppId={{71D9D9C4-0D90-4A86-9EA0-ED1C1A36C5B2}
 AppName={cm:AppName}
+AppVerName={cm:NameAndVersion,{cm:AppName},{#AppVersion}}
+UninstallDisplayName={cm:AppName}
 AppVersion={#AppVersion}
 AppPublisher={cm:AppPublisher}
 DefaultDirName={localappdata}\Programs\PsychiatricClinic
@@ -19,6 +21,7 @@ OutputBaseFilename=PsychiatricClinic-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=yes
 SetupIconFile=..\src\Clinic.Desktop\Assets\PsychiatricClinic.ico
 UninstallDisplayIcon={app}\PsychiatricClinic.exe
 CloseApplications=yes
@@ -46,7 +49,9 @@ arabic.AdditionalShortcuts=اختصارات إضافية:
 english.LaunchProgram=Launch Psychiatric Clinic
 arabic.LaunchProgram=تشغيل تطبيق العيادة
 english.StartMenuName=Psychiatric Clinic
+english.NameAndVersion=%1 %2
 arabic.StartMenuName=عيادة الطب النفسي
+arabic.NameAndVersion=%1 — الإصدار %2
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm:AdditionalShortcuts}"; Flags: unchecked
