@@ -310,7 +310,7 @@ public partial class MainWindow : Window
         if (!string.Equals(session.Status, SessionStatus.Draft.ToString(), StringComparison.Ordinal))
         { ShowMessage(LocalizationManager.Translate("الجلسة مكتملة أو ملغاة بالفعل.")); return; }
         var action = status == SessionStatus.Completed ? LocalizationManager.Translate("إكمال") : LocalizationManager.Translate("إلغاء");
-        if (MessageBox.Show(LocalizationManager.Format($"هل تريد {action} الجلسة المحددة؟ لن يمكن تعديل ملاحظاتها بعد ذلك."), "تأكيد حالة الجلسة",
+        if (MessageBox.Show(LocalizationManager.Format($"هل تريد {action} الجلسة المحددة؟ لن يمكن تعديل ملاحظاتها بعد ذلك."), LocalizationManager.Translate("تأكيد حالة الجلسة"),
                 MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         try { _sessions.SetStatus(session.SessionId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
@@ -319,11 +319,11 @@ public partial class MainWindow : Window
     private void ViewSessionHistory_Click(object sender, RoutedEventArgs e)
     {
         var selected = SelectedSession;
-        if (selected is null) { ShowMessage("اختر جلسة من الجدول أولًا."); return; }
+        if (selected is null) { ShowMessage(LocalizationManager.Translate("اختر جلسة من الجدول أولًا.")); return; }
         try
         {
             var versions = _sessions.ListNoteVersions(selected.SessionId);
-            if (versions.Count == 0) { ShowMessage("لا توجد إصدارات ملاحظات لهذه الجلسة."); return; }
+            if (versions.Count == 0) { ShowMessage(LocalizationManager.Translate("لا توجد إصدارات ملاحظات لهذه الجلسة.")); return; }
             var viewer = new SessionHistoryWindow(selected.PatientName, selected.SessionType, versions) { Owner = this };
             ShowOwnedDialog(viewer);
         }
@@ -333,7 +333,7 @@ public partial class MainWindow : Window
     private void AddAppointment_Click(object sender, RoutedEventArgs e)
     {
         var active = _patients.Search().Where(p => p.Status == PatientStatus.Active).ToList();
-        if (active.Count == 0) { ShowMessage("أضف مريضًا نشطًا أولًا."); MainTabs.SelectedIndex = 1; return; }
+        if (active.Count == 0) { ShowMessage(LocalizationManager.Translate("أضف مريضًا نشطًا أولًا.")); MainTabs.SelectedIndex = 1; return; }
         var editor = new AppointmentEditorWindow(active) { Owner = this };
         if (!ShowOwnedDialog(editor) || editor.Draft is null) return;
         try { _appointments.Create(editor.Draft); RefreshAll(); }
@@ -346,7 +346,7 @@ public partial class MainWindow : Window
 
     private void SetAppointmentStatus(AppointmentStatus status)
     {
-        if (SelectedAppointment is not { } appointment) { ShowMessage("اختر موعدًا أولًا."); return; }
+        if (SelectedAppointment is not { } appointment) { ShowMessage(LocalizationManager.Translate("اختر موعدًا أولًا.")); return; }
         try { _appointments.SetStatus(appointment.AppointmentId, status); RefreshAll(); }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -369,8 +369,8 @@ public partial class MainWindow : Window
             var result = await _automaticBackup.RunDailyBackupAsync(DateTimeOffset.Now);
             _automaticBackupCompletedDate = today;
             var message = result.Created
-                ? "تم إنشاء النسخة التلقائية والتحقق من بصماتها وتشفيرها بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة."
-                : "نسخة اليوم موجودة واجتازت فحص البصمات والتشفير بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة.";
+                ? LocalizationManager.Translate("تم إنشاء النسخة التلقائية والتحقق من بصماتها وتشفيرها بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة.")
+                : LocalizationManager.Translate("نسخة اليوم موجودة واجتازت فحص البصمات والتشفير بمفتاح التثبيت الحالي؛ لم يُختبر مفتاح الاستعادة.");
             if (result.PrunedCount > 0)
                 message += LocalizationManager.Format($" تم حذف {result.PrunedCount} نسخة تلقائية تجاوزت فترة الاحتفاظ.");
             BackupStatusText.Text = $"{message}\n{result.BackupPath}";
@@ -378,7 +378,7 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             _nextAutomaticBackupAttemptUtc = DateTime.UtcNow.AddHours(2);
-            BackupStatusText.Text = "تعذر إكمال النسخ التلقائي. سيُعاد المحاولة لاحقًا؛ استخدم النسخ اليدوي عند الحاجة. " + ex.Message;
+            BackupStatusText.Text = LocalizationManager.Translate("تعذر إكمال النسخ التلقائي. سيُعاد المحاولة لاحقًا؛ استخدم النسخ اليدوي عند الحاجة. ") + ex.Message;
         }
         finally
         {
@@ -396,12 +396,12 @@ public partial class MainWindow : Window
         IsEnabled = false;
         try
         {
-            BackupStatusText.Text = "جارٍ إنشاء نسخة متسقة والتحقق من ملفاتها...";
+            BackupStatusText.Text = LocalizationManager.Translate("جارٍ إنشاء نسخة متسقة والتحقق من ملفاتها...");
             var path = await _backup.CreateBackupAsync(dialog.FileName);
             var manifest = await _backup.VerifyBackupAsync(path);
             BackupStatusText.Text = LocalizationManager.Format($"تم إنشاء النسخة وفحص {manifest.Files.Count} ملف بالبصمات ومفتاح التثبيت الحالي. لم يُختبر مفتاح الاستعادة.\n{path}");
         }
-        catch (Exception ex) { BackupStatusText.Text = "فشل إنشاء النسخة: " + ex.Message; }
+        catch (Exception ex) { BackupStatusText.Text = LocalizationManager.Translate("فشل إنشاء النسخة: ") + ex.Message; }
         finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
@@ -419,7 +419,7 @@ public partial class MainWindow : Window
             var manifest = await _backup.VerifyBackupAsync(dialog.FileName, recoveryPrompt.RecoveryCode);
             BackupStatusText.Text = LocalizationManager.Format($"تم التحقق من البصمات والتشفير ومفتاح الاستعادة. التاريخ: {manifest.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. الملفات: {manifest.Files.Count}. لم تُجرَ استعادة فعلية.");
         }
-        catch (Exception ex) { BackupStatusText.Text = "فشل التحقق: " + ex.Message; }
+        catch (Exception ex) { BackupStatusText.Text = LocalizationManager.Translate("فشل التحقق: ") + ex.Message; }
         finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
@@ -428,20 +428,20 @@ public partial class MainWindow : Window
         var dialog = new OpenFileDialog { Filter = "Psychiatric Clinic Backup (*.pcbackup)|*.pcbackup" };
         if (ShowNativeFileDialog(dialog) != true) return;
         var confirm = MessageBox.Show(
-            "سيتم استبدال بيانات العيادة الحالية بمحتويات النسخة المختارة. سيُنشئ البرنامج نسخة أمان من الوضع الحالي أولًا. هل تريد المتابعة؟",
-            "تأكيد الاستعادة", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            LocalizationManager.Translate("سيتم استبدال بيانات العيادة الحالية بمحتويات النسخة المختارة. سيُنشئ البرنامج نسخة أمان من الوضع الحالي أولًا. هل تريد المتابعة؟"),
+            LocalizationManager.Translate("تأكيد الاستعادة"), MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (confirm != MessageBoxResult.Yes) return;
         if (_longOperationActive) return;
         _longOperationActive = true;
         IsEnabled = false;
         try
         {
-            BackupStatusText.Text = "جارٍ التحقق وإنشاء نسخة أمان ثم الاستعادة...";
+            BackupStatusText.Text = LocalizationManager.Translate("جارٍ التحقق وإنشاء نسخة أمان ثم الاستعادة...");
             var safetyBackup = await _backup.RestoreBackupAsync(dialog.FileName);
             RefreshAll();
             BackupStatusText.Text = LocalizationManager.Format($"تمت الاستعادة والتحقق. نسخة ما قبل الاستعادة محفوظة هنا:\n{safetyBackup}");
         }
-        catch (Exception ex) { BackupStatusText.Text = "فشلت الاستعادة ولم يُعلن اكتمالها: " + ex.Message; }
+        catch (Exception ex) { BackupStatusText.Text = LocalizationManager.Translate("فشلت الاستعادة ولم يُعلن اكتمالها: ") + ex.Message; }
         finally { _longOperationActive = false; IsEnabled = true; RecordActivity(); }
     }
 
@@ -523,7 +523,7 @@ public partial class MainWindow : Window
                 if (!_remindedAppointmentIds.Add(appointment.AppointmentId)) continue;
                 MessageBox.Show(
                     LocalizationManager.Format($"لديك موعد محجوز يبدأ الساعة {appointment.StartsAt.ToLocalTime():HH:mm}."),
-                    "تذكير موعد محلي", MessageBoxButton.OK, MessageBoxImage.Information);
+                    LocalizationManager.Translate("تذكير موعد محلي"), MessageBoxButton.OK, MessageBoxImage.Information);
             }
         }
         catch
@@ -551,6 +551,6 @@ public partial class MainWindow : Window
     private void Refresh_Click(object sender, RoutedEventArgs e) => RefreshAll();
 
     private static void ShowError(Exception ex) => MessageBox.Show(
-        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
-    private static void ShowMessage(string message) => MessageBox.Show(message, "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
+    private static void ShowMessage(string message) => MessageBox.Show(message, LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
 }
