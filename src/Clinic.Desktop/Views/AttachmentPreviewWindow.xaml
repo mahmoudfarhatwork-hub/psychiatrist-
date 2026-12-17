@@ -1,4 +1,4 @@
-<Window x:Class="Clinic.Desktop.Views.AttachmentPreviewWindow"
+<Window Icon="{StaticResource ClinicWindowIcon}" x:Class="Clinic.Desktop.Views.AttachmentPreviewWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='معاينة المرفق'}"
