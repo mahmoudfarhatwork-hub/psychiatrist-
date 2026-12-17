@@ -17,6 +17,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private const string DefaultTheme = "system";
     private string _languageCode = DefaultLanguage;
     private string _themeCode = DefaultTheme;
+    private static bool _systemThemeNotificationsSubscribed;
     private CultureInfo _culture = CultureInfo.GetCultureInfo(DefaultLanguage);
 
     public static LocalizationManager Current { get; } = new();
@@ -132,7 +133,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     private void SubscribeToSystemThemeChanges()
     {
-        if (!OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsWindows() || _systemThemeNotificationsSubscribed) return;
         SystemEvents.UserPreferenceChanged += (_, e) =>
         {
             if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color)
@@ -143,6 +144,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             if (e.PropertyName == nameof(SystemParameters.HighContrast))
                 RefreshSystemTheme();
         };
+        _systemThemeNotificationsSubscribed = true;
     }
 
     private void RefreshSystemTheme()
@@ -186,8 +188,8 @@ public sealed class LocalizationManager : INotifyPropertyChanged
                 ["ThemeSubtleSurfaceBrush"] = "#000000",
                 ["ThemePrimaryBrush"] = "#FFFF00",
                 ["ThemePrimaryHoverBrush"] = "#FFFF00",
-                ["ThemeSecondaryButtonBrush"] = "#000000",
-                ["ThemeMutedButtonBrush"] = "#000000",
+                ["ThemeSecondaryButtonBrush"] = "#FFFF00",
+                ["ThemeMutedButtonBrush"] = "#FFFF00",
                 ["ThemeOnPrimaryBrush"] = "#000000",
                 ["ThemeTextBrush"] = "#FFFFFF",
                 ["ThemeMutedTextBrush"] = "#FFFFFF",
@@ -196,7 +198,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
                 ["ThemeWarningSurfaceBrush"] = "#000000",
                 ["ThemeWarningBorderBrush"] = "#FFFF00",
                 ["ThemeDangerTextBrush"] = "#FFFFFF",
-                ["ThemeDangerSurfaceBrush"] = "#000000",
+                ["ThemeDangerSurfaceBrush"] = "#FFFF00",
                 ["ThemeBorderBrush"] = "#FFFFFF",
                 ["ThemeControlBorderBrush"] = "#FFFFFF",
                 ["ThemeGridBorderBrush"] = "#FFFFFF",
