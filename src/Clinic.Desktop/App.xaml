@@ -5,29 +5,135 @@
     <Color x:Key="ClinicGreen">#173F3A</Color>
     <Color x:Key="ClinicGreenLight">#E7F0ED</Color>
     <Color x:Key="ClinicText">#20312E</Color>
+
     <SolidColorBrush x:Key="ClinicGreenBrush" Color="{StaticResource ClinicGreen}"/>
     <SolidColorBrush x:Key="ClinicGreenLightBrush" Color="{StaticResource ClinicGreenLight}"/>
     <SolidColorBrush x:Key="ClinicTextBrush" Color="{StaticResource ClinicText}"/>
-    <Style TargetType="Button">
-      <Setter Property="Padding" Value="14,8"/><Setter Property="Margin" Value="4"/>
-      <Setter Property="Background" Value="#173F3A"/><Setter Property="Foreground" Value="White"/>
-      <Setter Property="BorderThickness" Value="0"/><Setter Property="Cursor" Value="Hand"/>
-      <Setter Property="FontSize" Value="14"/><Setter Property="FontWeight" Value="SemiBold"/>
+
+    <SolidColorBrush x:Key="ThemeWindowBackgroundBrush" Color="#F3F7F5"/>
+    <SolidColorBrush x:Key="ThemeSurfaceBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ThemeSubtleSurfaceBrush" Color="#E7EEEC"/>
+    <SolidColorBrush x:Key="ThemePrimaryBrush" Color="#173F3A"/>
+    <SolidColorBrush x:Key="ThemePrimaryHoverBrush" Color="#315D55"/>
+    <SolidColorBrush x:Key="ThemeSecondaryButtonBrush" Color="#47635E"/>
+    <SolidColorBrush x:Key="ThemeMutedButtonBrush" Color="#65736F"/>
+    <SolidColorBrush x:Key="ThemeOnPrimaryBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ThemeTextBrush" Color="#20312E"/>
+    <SolidColorBrush x:Key="ThemeMutedTextBrush" Color="#60716D"/>
+    <SolidColorBrush x:Key="ThemeAccentTextBrush" Color="#173F3A"/>
+    <SolidColorBrush x:Key="ThemeWarningTextBrush" Color="#66501F"/>
+    <SolidColorBrush x:Key="ThemeWarningSurfaceBrush" Color="#FFF8E7"/>
+    <SolidColorBrush x:Key="ThemeWarningBorderBrush" Color="#E6C56B"/>
+    <SolidColorBrush x:Key="ThemeDangerTextBrush" Color="#B42318"/>
+    <SolidColorBrush x:Key="ThemeDangerSurfaceBrush" Color="#8D5B44"/>
+    <SolidColorBrush x:Key="ThemeBorderBrush" Color="#DCE7E3"/>
+    <SolidColorBrush x:Key="ThemeControlBorderBrush" Color="#CAD7D3"/>
+    <SolidColorBrush x:Key="ThemeGridBorderBrush" Color="#DCE5E2"/>
+    <SolidColorBrush x:Key="ThemeInputBackgroundBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="ThemeFocusBrush" Color="#173F3A"/>
+
+    <Style x:Key="ClinicFocusVisualStyle" TargetType="{x:Type Control}">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Rectangle Margin="2" Stroke="{DynamicResource ThemeFocusBrush}"
+                       StrokeThickness="2" StrokeDashArray="2 1"
+                       SnapsToDevicePixels="True"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
-    <Style TargetType="TextBox">
-      <Setter Property="Padding" Value="9,7"/><Setter Property="Margin" Value="4"/>
-      <Setter Property="BorderBrush" Value="#CAD7D3"/><Setter Property="BorderThickness" Value="1"/>
+
+    <Style TargetType="{x:Type Button}">
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Background" Value="{DynamicResource ThemePrimaryBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeOnPrimaryBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemePrimaryBrush}"/>
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+      <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}}"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{DynamicResource ThemePrimaryHoverBrush}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource ThemePrimaryHoverBrush}"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False">
+          <Setter Property="Opacity" Value="0.58"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
-    <Style TargetType="ComboBox">
-      <Setter Property="Padding" Value="7"/><Setter Property="Margin" Value="4"/><Setter Property="FontSize" Value="14"/>
+
+    <Style TargetType="{x:Type TextBox}">
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Background" Value="{DynamicResource ThemeInputBackgroundBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+      <Setter Property="AutomationProperties.HelpText" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
     </Style>
-    <Style TargetType="DataGrid">
-      <Setter Property="Margin" Value="4"/><Setter Property="AutoGenerateColumns" Value="False"/>
-      <Setter Property="CanUserAddRows" Value="False"/><Setter Property="IsReadOnly" Value="True"/>
-      <Setter Property="GridLinesVisibility" Value="Horizontal"/><Setter Property="HeadersVisibility" Value="Column"/>
-      <Setter Property="RowHeight" Value="38"/><Setter Property="FontSize" Value="13"/>
-      <Setter Property="BorderBrush" Value="#DCE5E2"/>
+
+    <Style TargetType="{x:Type PasswordBox}">
+      <Setter Property="Padding" Value="9,7"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Background" Value="{DynamicResource ThemeInputBackgroundBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+    </Style>
+
+    <Style TargetType="{x:Type ComboBox}">
+      <Setter Property="Padding" Value="7"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Background" Value="{DynamicResource ThemeInputBackgroundBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+    </Style>
+
+    <Style TargetType="{x:Type DatePicker}">
+      <Setter Property="Background" Value="{DynamicResource ThemeInputBackgroundBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+    </Style>
+
+    <Style TargetType="{x:Type DataGrid}">
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="AutoGenerateColumns" Value="False"/>
+      <Setter Property="CanUserAddRows" Value="False"/>
+      <Setter Property="IsReadOnly" Value="True"/>
+      <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+      <Setter Property="HeadersVisibility" Value="Column"/>
+      <Setter Property="RowHeight" Value="38"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="Background" Value="{DynamicResource ThemeSurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeGridBorderBrush}"/>
+      <Setter Property="RowBackground" Value="{DynamicResource ThemeSurfaceBrush}"/>
+      <Setter Property="AlternatingRowBackground" Value="{DynamicResource ThemeSubtleSurfaceBrush}"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource ClinicFocusVisualStyle}"/>
+    </Style>
+
+    <Style TargetType="{x:Type DataGridColumnHeader}">
+      <Setter Property="Background" Value="{DynamicResource ThemeSubtleSurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeGridBorderBrush}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Padding" Value="8,6"/>
+    </Style>
+
+    <Style TargetType="{x:Type TextBlock}">
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
     </Style>
   </Application.Resources>
 </Application>
