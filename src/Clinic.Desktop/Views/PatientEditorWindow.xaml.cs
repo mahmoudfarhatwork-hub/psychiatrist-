@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using Clinic.Domain.Models;
 
@@ -12,7 +13,7 @@ public partial class PatientEditorWindow : Window
         InitializeComponent();
         SexInput.SelectedIndex = 0;
         if (patient is null) return;
-        HeaderText.Text = "تعديل بيانات المريض";
+        HeaderText.Text = LocalizationManager.Translate("تعديل بيانات المريض");
         FullNameInput.Text = patient.FullName;
         DateOfBirthInput.SelectedDate = patient.DateOfBirth?.ToDateTime(TimeOnly.MinValue);
         PhoneInput.Text = patient.Phone;
@@ -28,7 +29,7 @@ public partial class PatientEditorWindow : Window
     {
         if (string.IsNullOrWhiteSpace(FullNameInput.Text))
         {
-            MessageBox.Show("اسم المريض مطلوب.", "بيانات ناقصة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("اسم المريض مطلوب."), LocalizationManager.Translate("بيانات ناقصة"), MessageBoxButton.OK, MessageBoxImage.Warning);
             FullNameInput.Focus(); return;
         }
         var selectedSex = SexInput.SelectedItem as System.Windows.Controls.ComboBoxItem;
