@@ -2,13 +2,13 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='التقييمات السريرية'}" Height="800" Width="1120" MinHeight="680" MinWidth="900"
-        WindowStartupLocation="CenterOwner" Background="#F3F7F5" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource ThemeWindowBackgroundBrush}" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <StackPanel Margin="4,2,4,12">
-      <TextBlock Text="{loc:Tr Text='التقييمات السريرية'}" FontSize="24" FontWeight="Bold" Foreground="#173F3A"/>
-      <TextBlock x:Name="PatientHeader" Foreground="#60716D" Margin="0,5,0,0"/>
-      <TextBlock Text="{loc:Tr Text='القوالب والإجابات تحفظ بإصدارات مستقلة. لا ينفذ البرنامج تشخيصًا أو احتسابًا آليًا للدرجات.'}" Foreground="#7A5B23" TextWrapping="Wrap" Margin="0,6,0,0"/>
+      <TextBlock Text="{loc:Tr Text='التقييمات السريرية'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"/>
+      <TextBlock x:Name="PatientHeader" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="0,5,0,0"/>
+      <TextBlock Text="{loc:Tr Text='القوالب والإجابات تحفظ بإصدارات مستقلة. لا ينفذ البرنامج تشخيصًا أو احتسابًا آليًا للدرجات.'}" Foreground="{DynamicResource ThemeWarningTextBrush}" TextWrapping="Wrap" Margin="0,6,0,0"/>
     </StackPanel>
 
     <TabControl Grid.Row="1">
@@ -24,11 +24,11 @@
                 <DataGridTextColumn Header="{loc:Tr Text='الإصدار'}" Binding="{Binding VersionNo}" Width="75"/>
               </DataGrid.Columns>
             </DataGrid>
-            <TextBlock x:Name="TemplateStatusText" Foreground="#60716D" TextWrapping="Wrap" Margin="3,8"/>
+            <TextBlock x:Name="TemplateStatusText" Foreground="{DynamicResource ThemeMutedTextBrush}" TextWrapping="Wrap" Margin="3,8"/>
           </StackPanel>
           <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-              <TextBlock Text="{loc:Tr Text='إنشاء قالب أو إصدار جديد'}" FontSize="19" FontWeight="Bold" Foreground="#173F3A" Margin="0,0,0,8"/>
+              <TextBlock Text="{loc:Tr Text='إنشاء قالب أو إصدار جديد'}" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}" Margin="0,0,0,8"/>
               <TextBlock Text="{loc:Tr Text='اسم القالب'}" Margin="3,3"/>
               <TextBox x:Name="TemplateNameInput" Height="34"/>
               <TextBlock Text="{loc:Tr Text='وصف القالب'}" Margin="3,8,3,3"/>
@@ -47,7 +47,7 @@
                   <DataGridTextColumn Header="{loc:Tr Text='الخيارات (كل خيار بسطر)'}" Binding="{Binding OptionsText, UpdateSourceTrigger=PropertyChanged}" Width="*"/>
                 </DataGrid.Columns>
               </DataGrid>
-              <TextBlock Text="{loc:Tr Text='للأسئلة من نوع اختيار واحد، اكتب خيارين على الأقل، كل خيار في سطر منفصل.'}" Foreground="#60716D" TextWrapping="Wrap" Margin="3,6"/>
+              <TextBlock Text="{loc:Tr Text='للأسئلة من نوع اختيار واحد، اكتب خيارين على الأقل، كل خيار في سطر منفصل.'}" Foreground="{DynamicResource ThemeMutedTextBrush}" TextWrapping="Wrap" Margin="3,6"/>
               <Button Content="{loc:Tr Text='حفظ كإصدار جديد'}" Click="SaveTemplate_Click" HorizontalAlignment="Right" Padding="18,9" Margin="0,10"/>
             </StackPanel>
           </ScrollViewer>
@@ -69,10 +69,10 @@
             <StackPanel Grid.Column="1">
               <TextBlock Text="{loc:Tr Text='الدرجة الإجمالية اليدوية (اختياري)'}" TextWrapping="Wrap" Margin="3"/>
               <TextBox x:Name="TotalScoreInput" Height="34"/>
-              <TextBlock Text="{loc:Tr Text='أدخلها كما يحددها الطبيب. لا يوجد حساب أو تفسير تلقائي.'}" Foreground="#7A5B23" TextWrapping="Wrap" Margin="3,6"/>
+              <TextBlock Text="{loc:Tr Text='أدخلها كما يحددها الطبيب. لا يوجد حساب أو تفسير تلقائي.'}" Foreground="{DynamicResource ThemeWarningTextBrush}" TextWrapping="Wrap" Margin="3,6"/>
             </StackPanel>
           </Grid>
-          <Border Grid.Row="1" Background="White" CornerRadius="8" Padding="12" BorderBrush="#DCE7E3" BorderThickness="1">
+          <Border Grid.Row="1" Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="8" Padding="12" BorderBrush="{DynamicResource ThemeBorderBrush}" BorderThickness="1">
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel x:Name="QuestionsPanel"/>
             </ScrollViewer>
@@ -98,6 +98,6 @@
       </TabItem>
     </TabControl>
     <TextBlock Grid.Row="2" Text="{loc:Tr Text='كل تقييم مرتبط بإصدار القالب الذي استُخدم وقت تسجيله، ولا يؤدي تعديل القالب إلى تغيير النتائج السابقة.'}"
-               Foreground="#60716D" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="5,10,5,0"/>
+               Foreground="{DynamicResource ThemeMutedTextBrush}" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="5,10,5,0"/>
   </Grid>
 </Window>
