@@ -9,7 +9,7 @@
         <StackPanel Width="180"><TextBlock Text="{loc:Tr Text='التاريخ'}" Margin="4"/><DatePicker x:Name="SessionDate"/></StackPanel>
         <StackPanel Width="140"><TextBlock Text="{loc:Tr Text='الوقت (HH:mm)'}" Margin="4"/><TextBox x:Name="SessionTime" Text="09:00"/></StackPanel>
         <StackPanel Width="130"><TextBlock Text="{loc:Tr Text='المدة بالدقائق'}" Margin="4"/><TextBox x:Name="DurationInput" Text="50"/></StackPanel>
-        <StackPanel Width="200"><TextBlock Text="{loc:Tr Text='نوع الجلسة'}" Margin="4"/><ComboBox x:Name="SessionType"><ComboBoxItem Content="{loc:Tr Text='جلسة متابعة'}"/><ComboBoxItem Content="{loc:Tr Text='جلسة أولى'}"/><ComboBoxItem Content="{loc:Tr Text='جلسة تقييم'}"/><ComboBoxItem Content="{loc:Tr Text='أخرى'}"/></ComboBox></StackPanel>
+        <StackPanel Width="200"><TextBlock Text="{loc:Tr Text='نوع الجلسة'}" Margin="4"/><ComboBox x:Name="SessionType"><ComboBoxItem Content="{loc:Tr Text='جلسة متابعة'}" Tag="جلسة متابعة"/><ComboBoxItem Content="{loc:Tr Text='جلسة أولى'}" Tag="جلسة أولى"/><ComboBoxItem Content="{loc:Tr Text='جلسة تقييم'}" Tag="جلسة تقييم"/><ComboBoxItem Content="{loc:Tr Text='أخرى'}" Tag="أخرى"/></ComboBox></StackPanel>
       </WrapPanel>
     </StackPanel>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
