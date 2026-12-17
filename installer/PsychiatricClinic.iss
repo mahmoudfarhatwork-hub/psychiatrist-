@@ -19,6 +19,7 @@ OutputBaseFilename=PsychiatricClinic-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\src\Clinic.Desktop\Assets\PsychiatricClinic.ico
 UninstallDisplayIcon={app}\PsychiatricClinic.exe
 CloseApplications=yes
 RestartApplications=no
@@ -35,8 +36,8 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Source: "..\publish\windows-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{autoprograms}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
+Name: "{autodesktop}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; Tasks: desktopicon; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
 
 [Run]
 Filename: "{app}\PsychiatricClinic.exe"; Description: "Launch Psychiatric Clinic"; Flags: postinstall nowait skipifsilent
