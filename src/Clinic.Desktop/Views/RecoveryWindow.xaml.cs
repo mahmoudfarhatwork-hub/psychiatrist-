@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using Clinic.Infrastructure.Security;
 
@@ -22,7 +23,7 @@ public partial class RecoveryWindow : Window
         ErrorText.Text = string.Empty;
         try
         {
-            if (PasswordInput.Password != ConfirmInput.Password) throw new ArgumentException("كلمتا المرور غير متطابقتين.");
+            if (PasswordInput.Password != ConfirmInput.Password) throw new ArgumentException(LocalizationManager.Translate("كلمتا المرور غير متطابقتين."));
             _pending?.Dispose();
             _pending = _security.PrepareRecoveryAndResetPassword(RecoveryInput.Text.Trim(), PasswordInput.Password);
             _newCode = _pending.Result.RecoveryCode;
@@ -43,7 +44,7 @@ public partial class RecoveryWindow : Window
     {
         if (_newCode is null || NewRecoveryConfirm.Text.Trim().ToUpperInvariant() != _newCode[^8..])
         {
-            MessageBox.Show("رمز التأكيد غير صحيح. احفظ مفتاح الاستعادة الجديد قبل المتابعة.", "تأكيد المفتاح", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("رمز التأكيد غير صحيح. احفظ مفتاح الاستعادة الجديد قبل المتابعة."), LocalizationManager.Translate("تأكيد المفتاح"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
