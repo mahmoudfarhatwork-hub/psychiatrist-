@@ -491,7 +491,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["587d068b"] = ("لم يتم الرجوع إلى قاعدة بيانات غير مشفرة.", "The application did not fall back to an unencrypted database."),
             ["d6225023"] = ("تعذر إتمام العملية.", "The operation could not be completed."),
             ["99259f03"] = ("تم الحفظ", "Saved"),
-            ["9f0279c5"] = ("تم الإرسال", "Sent")
+            ["9f0279c5"] = ("تم الإرسال", "Sent"),
             ["8ebd14dc"] = ("تعذر تشغيل النظام بأمان.\n\n{0}: {1}\n\nلم يتم الرجوع إلى قاعدة بيانات غير مشفرة.", "The system could not start safely.\n\n{0}: {1}\n\nThe application did not fall back to an unencrypted database."),
             ["157783c5"] = ("تعذر إعادة فتح العيادة بأمان.\n{0}: {1}", "The clinic could not be reopened safely.\n{0}: {1}"),
             ["e138eded"] = ("سيتم أرشفة الملف وليس حذفه. هل تريد المتابعة؟", "The record will be archived, not deleted. Do you want to continue?"),
@@ -563,7 +563,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["9cafc407"] = ("متطلبات الاستعادة", "Restore Requirements"),
             ["0ea6ae96"] = ("إصدار جديد", "New Version"),
             ["f01a31fa"] = ("موافقة شفوية موثقة", "Documented Verbal Consent"),
-            ["274e5d84"] = ("الدرجة التي أدخلها الطبيب", "Clinician-entered score")
+            ["274e5d84"] = ("الدرجة التي أدخلها الطبيب", "Clinician-entered score"),
             ["dfa34040"] = ("قفل التطبيق", "Lock Application"),
             ["b964b9fe"] = ("تأكيد حالة الجلسة", "Confirm Session Status"),
             ["c61545be"] = ("لا توجد إصدارات ملاحظات لهذه الجلسة.", "No note versions exist for this session."),
