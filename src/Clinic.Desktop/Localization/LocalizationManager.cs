@@ -6,18 +6,23 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Markup;
+using System.Windows.Media;
+using Microsoft.Win32;
 
 namespace Clinic.Desktop.Localization;
 
 public sealed class LocalizationManager : INotifyPropertyChanged
 {
     private const string DefaultLanguage = "ar-EG";
+    private const string DefaultTheme = "system";
     private string _languageCode = DefaultLanguage;
+    private string _themeCode = DefaultTheme;
     private CultureInfo _culture = CultureInfo.GetCultureInfo(DefaultLanguage);
 
     public static LocalizationManager Current { get; } = new();
     public event PropertyChangedEventHandler? PropertyChanged;
     public string LanguageCode { get => _languageCode; set => SetLanguage(value); }
+    public string ThemeCode { get => _themeCode; set => SetTheme(value); }
     public CultureInfo Culture => _culture;
     public FlowDirection FlowDirection => _languageCode == "ar-EG" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     public XmlLanguage XmlLanguage => XmlLanguage.GetLanguage(_culture.IetfLanguageTag);
@@ -35,18 +40,30 @@ public sealed class LocalizationManager : INotifyPropertyChanged
 
     public void Initialize()
     {
-        var language = DefaultLanguage;
+        UiPreferences? preferences = null;
         try
         {
             if (File.Exists(PreferencesPath))
             {
                 using var stream = File.OpenRead(PreferencesPath);
-                var preference = JsonSerializer.Deserialize<UiPreferences>(stream);
-                if (preference?.Language is "ar-EG" or "en-US") language = preference.Language;
+                preferences = JsonSerializer.Deserialize<UiPreferences>(stream);
             }
         }
-        catch { language = DefaultLanguage; }
+        catch
+        {
+            // Invalid UI preferences must never prevent access to the encrypted clinic database.
+        }
+
+        var language = preferences?.Language is "ar-EG" or "en-US"
+            ? preferences.Language
+            : DefaultLanguage;
+        var theme = IsKnownTheme(preferences?.Theme)
+            ? preferences!.Theme!
+            : DefaultTheme;
+
         ApplyLanguage(language, persist: false);
+        ApplyTheme(theme, persist: false);
+        SubscribeToSystemThemeChanges();
     }
 
     public void SetLanguage(string languageCode)
@@ -54,6 +71,163 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         if (languageCode is not ("ar-EG" or "en-US") || _languageCode == languageCode) return;
         ApplyLanguage(languageCode, persist: true);
     }
+
+
+    public void SetTheme(string themeCode)
+    {
+        if (!IsKnownTheme(themeCode) || _themeCode == themeCode) return;
+        ApplyTheme(themeCode, persist: true);
+    }
+
+    private static bool IsKnownTheme(string? value) =>
+        value is "system" or "light" or "dark" or "high-contrast";
+
+    private void ApplyTheme(string themeCode, bool persist)
+    {
+        _themeCode = IsKnownTheme(themeCode) ? themeCode : DefaultTheme;
+        ApplyThemeResources();
+        if (persist) SavePreferences();
+        OnPropertyChanged(nameof(ThemeCode));
+    }
+
+    private void ApplyThemeResources()
+    {
+        var application = System.Windows.Application.Current;
+        if (application is null) return;
+
+        var effectiveTheme = SystemParameters.HighContrast
+            ? "high-contrast"
+            : _themeCode == "system"
+                ? (IsSystemDarkMode() ? "dark" : "light")
+                : _themeCode;
+
+        foreach (var item in GetPalette(effectiveTheme))
+        {
+            var hex = item.Value.AsSpan(1);
+            var color = Color.FromRgb(
+                Convert.ToByte(hex[..2].ToString(), 16),
+                Convert.ToByte(hex.Slice(2, 2).ToString(), 16),
+                Convert.ToByte(hex.Slice(4, 2).ToString(), 16));
+            var brush = new SolidColorBrush(color);
+            brush.Freeze();
+            application.Resources[item.Key] = brush;
+        }
+    }
+
+    private static bool IsSystemDarkMode()
+    {
+        try
+        {
+            var setting = Registry.GetValue(
+                @"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
+                "AppsUseLightTheme",
+                1);
+            return Convert.ToInt32(setting, CultureInfo.InvariantCulture) == 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private void SubscribeToSystemThemeChanges()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        SystemEvents.UserPreferenceChanged += (_, e) =>
+        {
+            if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color)
+                RefreshSystemTheme();
+        };
+        SystemParameters.StaticPropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                RefreshSystemTheme();
+        };
+    }
+
+    private void RefreshSystemTheme()
+    {
+        if (_themeCode != "system") return;
+        var dispatcher = System.Windows.Application.Current?.Dispatcher;
+        dispatcher?.BeginInvoke(new Action(ApplyThemeResources));
+    }
+
+    private static IReadOnlyDictionary<string, string> GetPalette(string theme) =>
+        theme switch
+        {
+            "dark" => new Dictionary<string, string>
+            {
+                ["ThemeWindowBackgroundBrush"] = "#111B19",
+                ["ThemeSurfaceBrush"] = "#1B2926",
+                ["ThemeSubtleSurfaceBrush"] = "#243632",
+                ["ThemePrimaryBrush"] = "#28594F",
+                ["ThemePrimaryHoverBrush"] = "#377568",
+                ["ThemeSecondaryButtonBrush"] = "#405B54",
+                ["ThemeMutedButtonBrush"] = "#4A5954",
+                ["ThemeOnPrimaryBrush"] = "#FFFFFF",
+                ["ThemeTextBrush"] = "#EAF2EF",
+                ["ThemeMutedTextBrush"] = "#B9C9C4",
+                ["ThemeAccentTextBrush"] = "#A8D5C8",
+                ["ThemeWarningTextBrush"] = "#F0D58B",
+                ["ThemeWarningSurfaceBrush"] = "#3A301A",
+                ["ThemeWarningBorderBrush"] = "#8D763D",
+                ["ThemeDangerTextBrush"] = "#FFB4AB",
+                ["ThemeDangerSurfaceBrush"] = "#63332E",
+                ["ThemeBorderBrush"] = "#40534C",
+                ["ThemeControlBorderBrush"] = "#52645D",
+                ["ThemeGridBorderBrush"] = "#354740",
+                ["ThemeInputBackgroundBrush"] = "#202D29",
+                ["ThemeFocusBrush"] = "#F4D35E"
+            },
+            "high-contrast" => new Dictionary<string, string>
+            {
+                ["ThemeWindowBackgroundBrush"] = "#000000",
+                ["ThemeSurfaceBrush"] = "#000000",
+                ["ThemeSubtleSurfaceBrush"] = "#000000",
+                ["ThemePrimaryBrush"] = "#FFFF00",
+                ["ThemePrimaryHoverBrush"] = "#FFFF00",
+                ["ThemeSecondaryButtonBrush"] = "#000000",
+                ["ThemeMutedButtonBrush"] = "#000000",
+                ["ThemeOnPrimaryBrush"] = "#000000",
+                ["ThemeTextBrush"] = "#FFFFFF",
+                ["ThemeMutedTextBrush"] = "#FFFFFF",
+                ["ThemeAccentTextBrush"] = "#FFFF00",
+                ["ThemeWarningTextBrush"] = "#FFFF00",
+                ["ThemeWarningSurfaceBrush"] = "#000000",
+                ["ThemeWarningBorderBrush"] = "#FFFF00",
+                ["ThemeDangerTextBrush"] = "#FFFFFF",
+                ["ThemeDangerSurfaceBrush"] = "#000000",
+                ["ThemeBorderBrush"] = "#FFFFFF",
+                ["ThemeControlBorderBrush"] = "#FFFFFF",
+                ["ThemeGridBorderBrush"] = "#FFFFFF",
+                ["ThemeInputBackgroundBrush"] = "#000000",
+                ["ThemeFocusBrush"] = "#FFFF00"
+            },
+            _ => new Dictionary<string, string>
+            {
+                ["ThemeWindowBackgroundBrush"] = "#F3F7F5",
+                ["ThemeSurfaceBrush"] = "#FFFFFF",
+                ["ThemeSubtleSurfaceBrush"] = "#E7EEEC",
+                ["ThemePrimaryBrush"] = "#173F3A",
+                ["ThemePrimaryHoverBrush"] = "#315D55",
+                ["ThemeSecondaryButtonBrush"] = "#47635E",
+                ["ThemeMutedButtonBrush"] = "#65736F",
+                ["ThemeOnPrimaryBrush"] = "#FFFFFF",
+                ["ThemeTextBrush"] = "#20312E",
+                ["ThemeMutedTextBrush"] = "#60716D",
+                ["ThemeAccentTextBrush"] = "#173F3A",
+                ["ThemeWarningTextBrush"] = "#66501F",
+                ["ThemeWarningSurfaceBrush"] = "#FFF8E7",
+                ["ThemeWarningBorderBrush"] = "#E6C56B",
+                ["ThemeDangerTextBrush"] = "#B42318",
+                ["ThemeDangerSurfaceBrush"] = "#8D5B44",
+                ["ThemeBorderBrush"] = "#DCE7E3",
+                ["ThemeControlBorderBrush"] = "#CBD8D4",
+                ["ThemeGridBorderBrush"] = "#DCE5E2",
+                ["ThemeInputBackgroundBrush"] = "#FFFFFF",
+                ["ThemeFocusBrush"] = "#173F3A"
+            }
+        };
 
     public static string Translate(string source)
     {
@@ -93,7 +267,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         CultureInfo.DefaultThreadCurrentUICulture = _culture;
         CultureInfo.CurrentCulture = _culture;
         CultureInfo.CurrentUICulture = _culture;
-        if (persist) SavePreferences(languageCode);
+        if (persist) SavePreferences();
         OnPropertyChanged(nameof(LanguageCode));
         OnPropertyChanged(nameof(Culture));
         OnPropertyChanged(nameof(FlowDirection));
@@ -105,14 +279,15 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PsychiatricClinic", "ui-preferences.json");
 
-    private static void SavePreferences(string languageCode)
+    private static void SavePreferences()
     {
         try
         {
             var path = PreferencesPath;
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             var temporary = path + ".tmp";
-            File.WriteAllText(temporary, JsonSerializer.Serialize(new UiPreferences(languageCode)));
+            File.WriteAllText(temporary, JsonSerializer.Serialize(
+                new UiPreferences(Current._languageCode, Current._themeCode)));
             File.Move(temporary, path, overwrite: true);
         }
         catch
@@ -138,7 +313,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null) =>
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
-    private sealed record UiPreferences(string Language);
+    private sealed record UiPreferences(string Language, string? Theme = null);
 
     private static readonly IReadOnlyDictionary<string, (string Arabic, string English)> StatusTokens =
         new Dictionary<string, (string Arabic, string English)>
@@ -745,6 +920,21 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["26c5f06b"] = ("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة.", "Session duration must be between 5 and 600 minutes."),
             ["1b9ae0bb"] = ("English", "English"),
             ["d3049dcc"] = ("تعذر إكمال النسخ التلقائي. سيُعاد المحاولة لاحقًا؛ استخدم النسخ اليدوي عند الحاجة. ", "The automatic backup could not be completed. It will be retried later; use a manual backup when needed. "),
+            ["db6e6bd7"] = ("المظهر", "Appearance"),
+            ["6afc138a"] = ("مطابق للنظام", "Match Windows"),
+            ["89b46684"] = ("فاتح", "Light"),
+            ["ec4b602a"] = ("داكن", "Dark"),
+            ["fb2b76ce"] = ("تباين مرتفع", "High contrast"),
+            ["0fd88856"] = ("اختيار المظهر", "Choose appearance"),
+            ["f5496a64"] = ("اختيار اللغة", "Choose language"),
+            ["9665431a"] = ("كلمة المرور", "Password"),
+            ["67be07fd"] = ("كلمة مرور الطبيب", "Clinician password"),
+            ["48609e35"] = ("تأكيد كلمة المرور", "Confirm password"),
+            ["430b58e2"] = ("مفتاح الاستعادة", "Recovery key"),
+            ["aa137ef1"] = ("رمز تأكيد الاستعادة", "Recovery confirmation code"),
+            ["c2b3bc62"] = ("قائمة المرضى", "Patient list"),
+            ["e7954f57"] = ("قائمة الجلسات", "Session list"),
+            ["c1b049a7"] = ("قائمة المواعيد", "Appointment list"),
         };
 }
 
