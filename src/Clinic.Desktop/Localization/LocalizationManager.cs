@@ -166,6 +166,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["BankTransfer"] = ("تحويل بنكي", "Bank Transfer"),
             ["Card"] = ("بطاقة", "Card"),
             ["Other"] = ("أخرى", "Other"),
+            ["Unknown"] = ("غير معروف", "Unknown"),
             ["جلسة متابعة"] = ("جلسة متابعة", "Follow-up Session"),
             ["جلسة أولى"] = ("جلسة أولى", "Initial Session"),
             ["جلسة تقييم"] = ("جلسة تقييم", "Assessment Session"),
