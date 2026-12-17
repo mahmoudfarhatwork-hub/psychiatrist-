@@ -51,7 +51,7 @@ public partial class AssessmentWorkspaceWindow : Window
                 AssessmentTemplatePicker.SelectedIndex = 0;
 
             TemplateStatusText.Text = templates.Count == 0
-                ? "لا توجد قوالب نشطة. أنشئ قالبًا أولًا من الجزء الأيمن."
+                ? LocalizationManager.Translate("لا توجد قوالب نشطة. أنشئ قالبًا أولًا من الجزء الأيمن.")
                 : LocalizationManager.Format($"عدد القوالب النشطة: {templates.Count}. حفظ التعديلات ينشئ إصدارًا جديدًا ولا يغير النتائج القديمة.");
             HistoryGrid.ItemsSource = _repository.ListForPatient(_patient.PatientId);
         }
@@ -71,7 +71,7 @@ public partial class AssessmentWorkspaceWindow : Window
                 ScoringMethodInput.Text,
                 _questionDrafts.ToArray());
 
-            TemplateStatusText.Text = "تم حفظ إصدار جديد من القالب. الإصدارات المستخدمة سابقًا لم تتغير.";
+            TemplateStatusText.Text = LocalizationManager.Translate("تم حفظ إصدار جديد من القالب. الإصدارات المستخدمة سابقًا لم تتغير.");
             RefreshData(templateId);
         }
         catch (Exception ex) { ShowError(ex); }
@@ -90,7 +90,7 @@ public partial class AssessmentWorkspaceWindow : Window
         {
             QuestionsPanel.Children.Add(new TextBlock
             {
-                Text = "اختر قالبًا نشطًا قبل بدء التقييم.",
+                Text = LocalizationManager.Translate("اختر قالبًا نشطًا قبل بدء التقييم."),
                 Foreground = System.Windows.Media.Brushes.DimGray,
                 Margin = new Thickness(5)
             });
@@ -113,8 +113,8 @@ public partial class AssessmentWorkspaceWindow : Window
             {
                 case "Boolean":
                     var booleanPicker = new ComboBox { Width = 180, HorizontalAlignment = HorizontalAlignment.Right };
-                    booleanPicker.Items.Add(new ComboBoxItem { Content = "نعم", Tag = "true" });
-                    booleanPicker.Items.Add(new ComboBoxItem { Content = "لا", Tag = "false" });
+                    booleanPicker.Items.Add(new ComboBoxItem { Content = LocalizationManager.Translate("نعم"), Tag = "true" });
+                    booleanPicker.Items.Add(new ComboBoxItem { Content = LocalizationManager.Translate("لا"), Tag = "false" });
                     booleanPicker.SelectedIndex = -1;
                     editor = booleanPicker;
                     break;
@@ -157,7 +157,7 @@ public partial class AssessmentWorkspaceWindow : Window
     {
         if (AssessmentTemplatePicker.SelectedItem is not AssessmentTemplate template)
         {
-            MessageBox.Show("أنشئ أو اختر قالب تقييم نشط أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("أنشئ أو اختر قالب تقييم نشط أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -181,7 +181,7 @@ public partial class AssessmentWorkspaceWindow : Window
             {
                 if (!double.TryParse(TotalScoreInput.Text.Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out var parsed) &&
                     !double.TryParse(TotalScoreInput.Text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out parsed))
-                    throw new ArgumentException("الدرجة الإجمالية المدخلة ليست رقمًا صالحًا.");
+                    throw new ArgumentException(LocalizationManager.Translate("الدرجة الإجمالية المدخلة ليست رقمًا صالحًا."));
                 score = parsed;
             }
 
@@ -190,12 +190,12 @@ public partial class AssessmentWorkspaceWindow : Window
             TotalScoreInput.Clear();
             BuildAssessmentQuestions();
             HistoryGrid.ItemsSource = _repository.ListForPatient(_patient.PatientId);
-            MessageBox.Show("تم حفظ التقييم وربطه بإصدار القالب المستخدم.", "تم الحفظ", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("تم حفظ التقييم وربطه بإصدار القالب المستخدم."), LocalizationManager.Translate("تم الحفظ"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
     }
 
     private static void ShowError(Exception ex) => MessageBox.Show(
         LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"),
-        "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
 }
