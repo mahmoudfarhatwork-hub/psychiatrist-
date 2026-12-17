@@ -22,6 +22,7 @@
         <TextBlock Text="{loc:Tr Text='إلى:'}" VerticalAlignment="Center" Margin="10,0,4,0"/>
         <DatePicker x:Name="ToDateInput" Width="145" Margin="4,0"/>
         <Button Content="{loc:Tr Text='تطبيق الفترة'}" Click="ApplyDateRange_Click" Margin="10,0" Padding="14,6"/>
+        <Button Content="{loc:Tr Text='تصدير ملخص CSV'}" Click="ExportSummaryCsv_Click" Margin="4,0" Padding="14,6" Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
         <TextBlock Text="{loc:Tr Text='الفترة شاملة ليوم البداية والنهاية.'}" Foreground="{DynamicResource ThemeMutedTextBrush}" VerticalAlignment="Center" Margin="8,0"/>
       </DockPanel>
     </Border>
