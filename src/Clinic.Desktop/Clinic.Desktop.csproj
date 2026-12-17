@@ -6,8 +6,12 @@
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>PsychiatricClinic</AssemblyName>
+    <ApplicationIcon>Assets\PsychiatricClinic.ico</ApplicationIcon>
     <RootNamespace>Clinic.Desktop</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\PsychiatricClinic.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Clinic.Domain\Clinic.Domain.csproj" />
     <ProjectReference Include="..\Clinic.Application\Clinic.Application.csproj" />
