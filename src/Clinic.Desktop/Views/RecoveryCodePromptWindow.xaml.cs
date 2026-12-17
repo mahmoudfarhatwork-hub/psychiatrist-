@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 
 namespace Clinic.Desktop.Views;
@@ -17,7 +18,7 @@ public partial class RecoveryCodePromptWindow : Window
         var value = RecoveryInput.Text.Trim();
         if (value.Length is < 64 or > 96)
         {
-            ErrorText.Text = "أدخل مفتاح الاستعادة الكامل.";
+            ErrorText.Text = LocalizationManager.Translate("أدخل مفتاح الاستعادة الكامل.");
             return;
         }
         RecoveryCode = value;
