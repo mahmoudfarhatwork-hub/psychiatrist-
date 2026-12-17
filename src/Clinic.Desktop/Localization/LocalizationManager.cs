@@ -98,13 +98,14 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         var application = System.Windows.Application.Current;
         if (application is null) return;
 
-        var effectiveTheme = SystemParameters.HighContrast
-            ? "high-contrast"
-            : _themeCode == "system"
-                ? (IsSystemDarkMode() ? "dark" : "light")
-                : _themeCode;
+        var effectiveTheme = _themeCode == "system"
+            ? (IsSystemDarkMode() ? "dark" : "light")
+            : _themeCode;
+        var palette = SystemParameters.HighContrast
+            ? GetSystemHighContrastPalette()
+            : GetPalette(effectiveTheme);
 
-        foreach (var item in GetPalette(effectiveTheme))
+        foreach (var item in palette)
         {
             var hex = item.Value.AsSpan(1);
             var color = Color.FromRgb(
@@ -188,6 +189,43 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         if (_themeCode != "system") return;
         var dispatcher = System.Windows.Application.Current?.Dispatcher;
         dispatcher?.BeginInvoke(new Action(ApplyThemeResources));
+    }
+
+    private static IReadOnlyDictionary<string, string> GetSystemHighContrastPalette()
+    {
+        static string Hex(Color color) => $"#{color.R:X2}{color.G:X2}{color.B:X2}";
+
+        var window = Hex(SystemColors.WindowColor);
+        var windowText = Hex(SystemColors.WindowTextColor);
+        var control = Hex(SystemColors.ControlColor);
+        var controlText = Hex(SystemColors.ControlTextColor);
+        var highlight = Hex(SystemColors.HighlightColor);
+        var highlightText = Hex(SystemColors.HighlightTextColor);
+
+        return new Dictionary<string, string>
+        {
+            ["ThemeWindowBackgroundBrush"] = window,
+            ["ThemeSurfaceBrush"] = window,
+            ["ThemeSubtleSurfaceBrush"] = control,
+            ["ThemePrimaryBrush"] = highlight,
+            ["ThemePrimaryHoverBrush"] = highlight,
+            ["ThemeSecondaryButtonBrush"] = highlight,
+            ["ThemeMutedButtonBrush"] = highlight,
+            ["ThemeOnPrimaryBrush"] = highlightText,
+            ["ThemeTextBrush"] = windowText,
+            ["ThemeMutedTextBrush"] = controlText,
+            ["ThemeAccentTextBrush"] = highlight,
+            ["ThemeWarningTextBrush"] = windowText,
+            ["ThemeWarningSurfaceBrush"] = window,
+            ["ThemeWarningBorderBrush"] = windowText,
+            ["ThemeDangerTextBrush"] = windowText,
+            ["ThemeDangerSurfaceBrush"] = highlight,
+            ["ThemeBorderBrush"] = controlText,
+            ["ThemeControlBorderBrush"] = controlText,
+            ["ThemeGridBorderBrush"] = controlText,
+            ["ThemeInputBackgroundBrush"] = window,
+            ["ThemeFocusBrush"] = highlight
+        };
     }
 
     private static IReadOnlyDictionary<string, string> GetPalette(string theme) =>
