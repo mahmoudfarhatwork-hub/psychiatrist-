@@ -1,29 +1,29 @@
 <Window x:Class="Clinic.Desktop.Views.ClinicalHistoryVersionsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="إصدارات التاريخ الطبي والنفسي" Height="780" Width="1100" MinHeight="650" MinWidth="850"
-        WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F3F7F5">
+        Title="{loc:Tr Text='إصدارات التاريخ الطبي والنفسي'}" Height="780" Width="1100" MinHeight="650" MinWidth="850"
+        WindowStartupLocation="CenterOwner" Background="#F3F7F5" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="180"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
     <Border Background="#173F3A" CornerRadius="10" Padding="14" Margin="0,0,0,10">
-      <StackPanel><TextBlock Text="إصدارات التاريخ الطبي والنفسي" Foreground="White" FontSize="21" FontWeight="Bold"/><TextBlock x:Name="PatientHeader" Foreground="#DCEAE6" Margin="0,4,0,0"/></StackPanel>
+      <StackPanel><TextBlock Text="{loc:Tr Text='إصدارات التاريخ الطبي والنفسي'}" Foreground="White" FontSize="21" FontWeight="Bold"/><TextBlock x:Name="PatientHeader" Foreground="#DCEAE6" Margin="0,4,0,0"/></StackPanel>
     </Border>
     <DataGrid x:Name="VersionsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow" SelectionChanged="VersionsGrid_SelectionChanged">
       <DataGrid.Columns>
-        <DataGridTextColumn Header="الإصدار" Binding="{Binding VersionNo}" Width="90"/>
-        <DataGridTextColumn Header="تاريخ الحفظ" Binding="{Binding CreatedAt, StringFormat=dd/MM/yyyy HH:mm:ss}" Width="220"/>
-        <DataGridTextColumn Header="الشكوى الأساسية" Binding="{Binding ChiefComplaint}" Width="*"/>
+        <DataGridTextColumn Header="{loc:Tr Text='الإصدار'}" Binding="{Binding VersionNo}" Width="90"/>
+        <DataGridTextColumn Header="{loc:Tr Text='تاريخ الحفظ'}" Binding="{Binding CreatedAt, StringFormat=dd/MM/yyyy HH:mm:ss}" Width="220"/>
+        <DataGridTextColumn Header="{loc:Tr Text='الشكوى الأساسية'}" Binding="{Binding ChiefComplaint}" Width="*"/>
       </DataGrid.Columns>
     </DataGrid>
     <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
       <StackPanel>
-        <TextBlock Text="الشكوى الأساسية" FontWeight="Bold"/><TextBox x:Name="ComplaintText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="التاريخ النفسي السابق" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="PsychiatricText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="مسار الأعراض" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="CourseText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="التاريخ العائلي والاجتماعي" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="FamilyText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="التاريخ الطبي" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="MedicalText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="عمليات / أمراض مزمنة / حساسية" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="OtherMedicalText" IsReadOnly="True" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap"/>
-        <TextBlock Text="الأدوية الحالية والسابقة" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="MedicationText" IsReadOnly="True" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='الشكوى الأساسية'}" FontWeight="Bold"/><TextBox x:Name="ComplaintText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='التاريخ النفسي السابق'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="PsychiatricText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='مسار الأعراض'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="CourseText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='التاريخ العائلي والاجتماعي'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="FamilyText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='التاريخ الطبي'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="MedicalText" IsReadOnly="True" MinHeight="55" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='عمليات / أمراض مزمنة / حساسية'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="OtherMedicalText" IsReadOnly="True" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap"/>
+        <TextBlock Text="{loc:Tr Text='الأدوية الحالية والسابقة'}" FontWeight="Bold" Margin="0,8,0,0"/><TextBox x:Name="MedicationText" IsReadOnly="True" MinHeight="65" AcceptsReturn="True" TextWrapping="Wrap"/>
       </StackPanel>
     </ScrollViewer>
-    <Button Grid.Row="3" Content="إغلاق" Click="Close_Click" Width="110" HorizontalAlignment="Left" Background="#65736F"/>
+    <Button Grid.Row="3" Content="{loc:Tr Text='إغلاق'}" Click="Close_Click" Width="110" HorizontalAlignment="Left" Background="#65736F"/>
   </Grid>
 </Window>
