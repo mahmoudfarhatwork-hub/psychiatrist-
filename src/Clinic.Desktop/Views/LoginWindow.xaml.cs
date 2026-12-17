@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using System.Windows.Input;
 using Clinic.Infrastructure.Security;
@@ -26,7 +27,7 @@ public partial class LoginWindow : Window
         var lockout = _security.GetLoginLockoutRemaining();
         if (lockout > TimeSpan.Zero)
         {
-            ErrorText.Text = $"انتظر {Math.Ceiling(lockout.TotalSeconds)} ثانية قبل المحاولة التالية.";
+            ErrorText.Text = LocalizationManager.Format($"انتظر {Math.Ceiling(lockout.TotalSeconds)} ثانية قبل المحاولة التالية.");
             return;
         }
 
@@ -40,7 +41,7 @@ public partial class LoginWindow : Window
         {
             var remaining = _security.GetLoginLockoutRemaining();
             ErrorText.Text = remaining > TimeSpan.Zero
-                ? $"كلمة المرور غير صحيحة أو المحاولات مؤجلة. انتظر {Math.Ceiling(remaining.TotalSeconds)} ثانية."
+                ? LocalizationManager.Format($"كلمة المرور غير صحيحة أو المحاولات مؤجلة. انتظر {Math.Ceiling(remaining.TotalSeconds)} ثانية.")
                 : ex.Message;
             if (remaining > TimeSpan.Zero)
                 await Task.Delay(remaining);
