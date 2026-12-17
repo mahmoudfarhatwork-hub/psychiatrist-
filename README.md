@@ -34,7 +34,7 @@ PR #9 (backup/restore integrity, schema migration, authentication throttling, pa
 ## Remaining V1 gates
 
 - Build and runtime verification of PDF preview and aggregate CSV export.
-- Complete English localization and language switching.
+- Arabic/English localization source implementation is prepared on `feat/bilingual-localization`; it is not merged or runtime-verified. See [localization implementation and acceptance](docs/LOCALIZATION_IMPLEMENTATION.md).
 - Theme settings, accessibility review and final app icon.
 - Detailed finance reconciliation and export.
 - Full manual acceptance on the clinic's Windows hardware and printers.
