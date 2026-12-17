@@ -1,8 +1,8 @@
 <Window x:Class="Clinic.Desktop.Views.PatientEditorWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="بيانات المريض" Height="720" Width="760" WindowStartupLocation="CenterOwner" FlowDirection="RightToLeft" Background="#F5F8F7">
+        Title="{loc:Tr Text='بيانات المريض'}" Height="720" Width="760" WindowStartupLocation="CenterOwner" Background="#F5F8F7" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="22">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <TextBlock x:Name="HeaderText" Text="ملف مريض جديد" FontSize="23" FontWeight="Bold" Foreground="#173F3A" Margin="4,4,4,12"/>
+    <TextBlock x:Name="HeaderText" Text="{loc:Tr Text='ملف مريض جديد'}" FontSize="23" FontWeight="Bold" Foreground="#173F3A" Margin="4,4,4,12"/>
     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -10,19 +10,19 @@
           <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
           <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <StackPanel Grid.ColumnSpan="2"><TextBlock Text="الاسم الكامل *" Margin="4"/><TextBox x:Name="FullNameInput"/></StackPanel>
-        <StackPanel Grid.Row="1"><TextBlock Text="تاريخ الميلاد" Margin="4"/><DatePicker x:Name="DateOfBirthInput" Margin="4"/></StackPanel>
-        <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Text="النوع" Margin="4"/><ComboBox x:Name="SexInput"><ComboBoxItem Content="غير محدد" Tag=""/><ComboBoxItem Content="ذكر" Tag="ذكر"/><ComboBoxItem Content="أنثى" Tag="أنثى"/></ComboBox></StackPanel>
-        <StackPanel Grid.Row="2"><TextBlock Text="رقم الهاتف" Margin="4"/><TextBox x:Name="PhoneInput"/></StackPanel>
-        <StackPanel Grid.Row="2" Grid.Column="1"><TextBlock Text="وسيلة التواصل المفضلة" Margin="4"/><ComboBox x:Name="ContactInput" IsEditable="True"><ComboBoxItem Content="هاتف"/><ComboBoxItem Content="أخرى"/></ComboBox></StackPanel>
-        <StackPanel Grid.Row="3" Grid.ColumnSpan="2"><TextBlock Text="العنوان" Margin="4"/><TextBox x:Name="AddressInput"/></StackPanel>
-        <StackPanel Grid.Row="4" Grid.ColumnSpan="2"><TextBlock Text="شخص للتواصل في الطوارئ (عند الحاجة)" Margin="4"/><TextBox x:Name="EmergencyInput"/></StackPanel>
-        <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="ملاحظة: يتم حفظ البيانات الأساسية فقط هنا. التاريخ الطبي والنفسي والموافقات والحقول المخصصة تُستكمل من وحدات الملف الطبي في المراحل التالية." TextWrapping="Wrap" Foreground="#7A5B23" Margin="6,12"/>
+        <StackPanel Grid.ColumnSpan="2"><TextBlock Text="{loc:Tr Text='الاسم الكامل *'}" Margin="4"/><TextBox x:Name="FullNameInput"/></StackPanel>
+        <StackPanel Grid.Row="1"><TextBlock Text="{loc:Tr Text='تاريخ الميلاد'}" Margin="4"/><DatePicker x:Name="DateOfBirthInput" Margin="4"/></StackPanel>
+        <StackPanel Grid.Row="1" Grid.Column="1"><TextBlock Text="{loc:Tr Text='النوع'}" Margin="4"/><ComboBox x:Name="SexInput"><ComboBoxItem Content="{loc:Tr Text='غير محدد'}" Tag=""/><ComboBoxItem Content="{loc:Tr Text='ذكر'}" Tag="ذكر"/><ComboBoxItem Content="{loc:Tr Text='أنثى'}" Tag="أنثى"/></ComboBox></StackPanel>
+        <StackPanel Grid.Row="2"><TextBlock Text="{loc:Tr Text='رقم الهاتف'}" Margin="4"/><TextBox x:Name="PhoneInput"/></StackPanel>
+        <StackPanel Grid.Row="2" Grid.Column="1"><TextBlock Text="{loc:Tr Text='وسيلة التواصل المفضلة'}" Margin="4"/><ComboBox x:Name="ContactInput" IsEditable="True"><ComboBoxItem Content="{loc:Tr Text='هاتف'}"/><ComboBoxItem Content="{loc:Tr Text='أخرى'}"/></ComboBox></StackPanel>
+        <StackPanel Grid.Row="3" Grid.ColumnSpan="2"><TextBlock Text="{loc:Tr Text='العنوان'}" Margin="4"/><TextBox x:Name="AddressInput"/></StackPanel>
+        <StackPanel Grid.Row="4" Grid.ColumnSpan="2"><TextBlock Text="{loc:Tr Text='شخص للتواصل في الطوارئ (عند الحاجة)'}" Margin="4"/><TextBox x:Name="EmergencyInput"/></StackPanel>
+        <TextBlock Grid.Row="5" Grid.ColumnSpan="2" Text="{loc:Tr Text='ملاحظة: يتم حفظ البيانات الأساسية فقط هنا. التاريخ الطبي والنفسي والموافقات والحقول المخصصة تُستكمل من وحدات الملف الطبي في المراحل التالية.'}" TextWrapping="Wrap" Foreground="#7A5B23" Margin="6,12"/>
       </Grid>
     </ScrollViewer>
     <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Left" FlowDirection="LeftToRight">
-      <Button Content="حفظ" Click="Save_Click" Width="110"/>
-      <Button Content="إلغاء" Click="Cancel_Click" Background="#65736F" Width="110"/>
+      <Button Content="{loc:Tr Text='حفظ'}" Click="Save_Click" Width="110"/>
+      <Button Content="{loc:Tr Text='إلغاء'}" Click="Cancel_Click" Background="#65736F" Width="110"/>
     </StackPanel>
   </Grid>
 </Window>
