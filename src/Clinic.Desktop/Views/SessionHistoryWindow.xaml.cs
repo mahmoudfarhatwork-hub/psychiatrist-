@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using System.Windows.Controls;
 using Clinic.Domain.Models;
@@ -9,7 +10,7 @@ public partial class SessionHistoryWindow : Window
     public SessionHistoryWindow(string patientName, string sessionType, IReadOnlyList<SessionNoteVersion> versions)
     {
         InitializeComponent();
-        SessionHeader.Text = $"المريض: {patientName}  •  نوع الجلسة: {sessionType}  •  عدد الإصدارات: {versions.Count}";
+        SessionHeader.Text = LocalizationManager.Format($"المريض: {patientName}  •  نوع الجلسة: {sessionType}  •  عدد الإصدارات: {versions.Count}");
         VersionsGrid.ItemsSource = versions;
         VersionsGrid.SelectedIndex = 0;
     }
