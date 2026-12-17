@@ -34,7 +34,7 @@ public partial class CustomFieldsWindow : Window
         {
             FieldsPanel.Children.Add(new TextBlock
             {
-                Text = "لا توجد حقول مخصصة حتى الآن. افتح تبويب إدارة الحقول لإنشاء أول حقل.",
+                Text = LocalizationManager.Translate("لا توجد حقول مخصصة حتى الآن. افتح تبويب إدارة الحقول لإنشاء أول حقل."),
                 Foreground = Brushes.DimGray,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(6, 12, 6, 12)
@@ -76,8 +76,8 @@ public partial class CustomFieldsWindow : Window
         {
             case "Boolean":
                 var boolean = new ComboBox { Width = 220, HorizontalAlignment = HorizontalAlignment.Right };
-                boolean.Items.Add(new ComboBoxItem { Content = "نعم", Tag = "true" });
-                boolean.Items.Add(new ComboBoxItem { Content = "لا", Tag = "false" });
+                boolean.Items.Add(new ComboBoxItem { Content = LocalizationManager.Translate("نعم"), Tag = "true" });
+                boolean.Items.Add(new ComboBoxItem { Content = LocalizationManager.Translate("لا"), Tag = "false" });
                 if (field.ValueText == "true") boolean.SelectedIndex = 0;
                 else if (field.ValueText == "false") boolean.SelectedIndex = 1;
                 return boolean;
@@ -123,9 +123,9 @@ public partial class CustomFieldsWindow : Window
                 values.Add(id, value);
             }
             _repository.SavePatientValues(_patient.PatientId, values);
-            DefinitionStatusText.Text = "تم حفظ القيم كسجل جديد. القيم السابقة ما زالت محفوظة.";
+            DefinitionStatusText.Text = LocalizationManager.Translate("تم حفظ القيم كسجل جديد. القيم السابقة ما زالت محفوظة.");
             LoadFields();
-            MessageBox.Show("تم حفظ الحقول المخصصة.", "تم الحفظ", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("تم حفظ الحقول المخصصة."), LocalizationManager.Translate("تم الحفظ"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -134,12 +134,12 @@ public partial class CustomFieldsWindow : Window
     {
         if (FieldTypePicker.SelectedItem is not ComboBoxItem type)
         {
-            MessageBox.Show("اختر نوع الحقل.", "بيانات ناقصة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("اختر نوع الحقل."), LocalizationManager.Translate("بيانات ناقصة"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         if (!int.TryParse(SortOrderInput.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var sortOrder))
         {
-            MessageBox.Show("ترتيب الظهور يجب أن يكون رقمًا صحيحًا.", "بيانات غير صالحة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("ترتيب الظهور يجب أن يكون رقمًا صحيحًا."), LocalizationManager.Translate("بيانات غير صالحة"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
@@ -151,12 +151,12 @@ public partial class CustomFieldsWindow : Window
                 RequiredInput.IsChecked == true,
                 sortOrder);
             FieldNameInput.Clear();
-            DefinitionStatusText.Text = "تم إنشاء إصدار جديد. قيم التعريف السابق محفوظة ولن تُنقل تلقائيًا.";
+            DefinitionStatusText.Text = LocalizationManager.Translate("تم إنشاء إصدار جديد. قيم التعريف السابق محفوظة ولن تُنقل تلقائيًا.");
             LoadFields();
         }
         catch (Exception ex) { ShowError(ex); }
     }
 
     private static void ShowError(Exception ex) => MessageBox.Show(
-        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
 }
