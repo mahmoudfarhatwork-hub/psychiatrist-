@@ -117,6 +117,16 @@
       <Setter Property="access:AccessibilityNameBehavior.UsePreviousTextBlockAsName" Value="True"/>
     </Style>
 
+    <Style TargetType="{x:Type ToolTip}">
+      <Setter Property="Background" Value="{DynamicResource ThemeSurfaceBrush}"/>
+      <Setter Property="Foreground" Value="{DynamicResource ThemeTextBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource ThemeControlBorderBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="MaxWidth" Value="360"/>
+    </Style>
+
     <Style TargetType="{x:Type DataGrid}">
       <Setter Property="Margin" Value="4"/>
       <Setter Property="AutoGenerateColumns" Value="False"/>
