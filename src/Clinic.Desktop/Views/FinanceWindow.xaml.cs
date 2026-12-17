@@ -207,7 +207,8 @@ public partial class FinanceWindow : Window
             var csv = FinanceSummaryCsv.Create(
                 fromDate, toDate,
                 summary.PaymentsMinor, summary.ExpensesMinor, summary.NetMinor,
-                summary.PaymentCount, summary.ExpenseCount);
+                summary.PaymentCount, summary.ExpenseCount,
+                LocalizationManager.Current.LanguageCode);
             var directory = Path.GetDirectoryName(dialog.FileName)
                 ?? throw new InvalidOperationException(LocalizationManager.Translate("المجلد المحدد غير صالح."));
             var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(dialog.FileName)}.{Guid.NewGuid():N}.tmp");
