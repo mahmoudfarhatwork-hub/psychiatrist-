@@ -1,7 +1,7 @@
 # Security and data-integrity review — Psychiatric Clinic
 
-Last reviewed: 2026-12-12  
-Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7 (feat/v1-product-completion). This is not an independent penetration test or regulatory assessment.
+Last reviewed: 2026-12-17  
+Scope: static source review of main, PR #9, PR #7, and the unmerged working branch `feat/v1-completion-no-actions`. This is not an independent penetration test, Windows runtime assessment, or regulatory review.
 
 ## Changes made in the repair branches
 
@@ -16,6 +16,14 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 - New appointment/session creation now requires an Active patient; Paused patients may still settle existing balances, and Archived patients cannot be edited or transition existing sessions/appointments. Appointment and session transitions are limited to valid transitions from Booked/Draft, terminal items cannot be reopened, and terminal appointments no longer count as active overlap conflicts. Schema v3 adds persistent database triggers for status ranges and terminal transitions.
 - Windows workflows now use the exact .NET SDK pinned by global.json and obtain installer version from the central project version metadata.
 - Added source-only regression cases for missing database-linked attachments, clean-install schema mismatch and v1→v2→v3 migration, paused-patient creation/finance policy, archived-patient status changes, invalid enum input, database status triggers, terminal transitions/rebooking, and rejection of invalid persisted statuses during startup and backup verification. None have been executed.
+
+## Additional source changes on the unmerged completion branch
+
+- PDF attachment preview accepts only PDF-signature payloads within configured source-size and page-count limits, renders one page at a time to bounded in-memory PNG output, and clears decrypted byte arrays after transfer/render. This behavior is source-reviewed only; it has not been built or exercised on Windows. It is not proof that Windows paging, crash dumps, GPU memory, or process snapshots cannot retain sensitive material.
+- Finance CSV export is limited by its API to date range, EGP currency, aggregate totals, and counts. It does not accept patient identifiers, receipt IDs, session IDs, free-text notes, or clinical fields. The export still creates a plaintext file chosen by the operator; the confirmation warns the operator to save it in a protected location.
+- UI language/theme preferences contain only `ar-EG`/`en-US` and a theme token in the current Windows user's LocalAppData. They are not authentication or clinical storage.
+- Accessibility behavior generates UI Automation names from nearby labels/data-grid headers and detaches language-change handlers when controls unload. This is not an accessibility certification; Narrator, keyboard-only navigation, contrast, and DPI acceptance remain unperformed.
+- The completion branch has not been built, tested, or run. No GitHub Actions were started for it. Do not treat the added source tests as evidence of passing behavior.
 
 ## Security boundaries and remaining limitations
 
@@ -56,4 +64,4 @@ Scope: source review of main, PR #9 (fix/portable-attachment-restore), and PR #7
 
 ## Verification status
 
-PR #9 was merged into `main` on 2026-12-16 after static source review only. No tests, builds, or CI workflows were run on the final repair head, at the owner's instruction. The application remains a development preview; do not use real patient data until the documented release gates and independent reviews are completed.
+PR #9 was merged into `main` on 2026-12-16 after static source review only. The current completion branch is also source-only and unverified. No tests, builds, or CI workflows were run on the completion branch at the owner's instruction. The application remains a development preview; do not use real patient data until the documented release gates and independent reviews are completed.
