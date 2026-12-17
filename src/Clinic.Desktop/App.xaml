@@ -4,7 +4,7 @@
              xmlns:access="clr-namespace:Clinic.Desktop.Accessibility"
              xmlns:primitives="clr-namespace:System.Windows.Controls.Primitives;assembly=PresentationFramework">
   <Application.Resources>
-    <BitmapImage x:Key="ClinicWindowIcon" UriSource="pack://application:,,,/PsychiatricClinic;component/Assets/PsychiatricClinic.ico"/>
+    <BitmapImage x:Key="ClinicWindowIcon" UriSource="pack://application:,,,/PsychiatricClinic;component/Assets/PsychiatricClinic.png"/>
     <Color x:Key="ClinicGreen">#173F3A</Color>
     <Color x:Key="ClinicGreenLight">#E7F0ED</Color>
     <Color x:Key="ClinicText">#20312E</Color>
