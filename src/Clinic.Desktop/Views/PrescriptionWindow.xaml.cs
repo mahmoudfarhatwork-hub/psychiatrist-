@@ -54,7 +54,7 @@ public partial class PrescriptionWindow : Window
     private void NewPrescription()
     {
         _editingPrescriptionId = null;
-        EditorModeText.Text = "إنشاء وصفة جديدة";
+        EditorModeText.Text = LocalizationManager.Translate("إنشاء وصفة جديدة");
         NotesInput.Clear();
         InstructionsInput.Clear();
         _itemDrafts.Clear();
@@ -65,7 +65,7 @@ public partial class PrescriptionWindow : Window
     {
         if (PrescriptionsGrid.SelectedItem is not PrescriptionVersion selected)
         {
-            MessageBox.Show("اختر وصفة مسجلة أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر وصفة مسجلة أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         var latest = _repository.GetLatestVersion(selected.PrescriptionId);
@@ -87,7 +87,7 @@ public partial class PrescriptionWindow : Window
             });
         }
         InstructionsInput.Clear();
-        StatusText.Text = "تم تحميل أحدث إصدار. الحفظ سينشئ إصدارًا جديدًا دون تعديل السابق.";
+        StatusText.Text = LocalizationManager.Translate("تم تحميل أحدث إصدار. الحفظ سينشئ إصدارًا جديدًا دون تعديل السابق.");
     }
 
     private void Save_Click(object sender, RoutedEventArgs e)
@@ -111,19 +111,19 @@ public partial class PrescriptionWindow : Window
             {
                 _repository.CreateNextVersion(existing, NotesInput.Text, items);
                 prescriptionId = existing;
-                StatusText.Text = "تم إنشاء إصدار جديد. الإصدارات السابقة لم تتغير.";
+                StatusText.Text = LocalizationManager.Translate("تم إنشاء إصدار جديد. الإصدارات السابقة لم تتغير.");
             }
             else
             {
                 prescriptionId = _repository.CreateFirst(_patient.PatientId, NotesInput.Text, items);
-                StatusText.Text = "تم حفظ الوصفة كإصدار أول.";
+                StatusText.Text = LocalizationManager.Translate("تم حفظ الوصفة كإصدار أول.");
             }
             RefreshPrescriptions(prescriptionId);
             NewPrescription();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(LocalizationManager.Format($"تعذر حفظ الوصفة.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(LocalizationManager.Format($"تعذر حفظ الوصفة.\n{ex.GetType().Name}: {ex.Message}"), LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -133,7 +133,7 @@ public partial class PrescriptionWindow : Window
             ?? PrescriptionsGrid.SelectedItem as PrescriptionVersion;
         if (version is null)
         {
-            MessageBox.Show("اختر وصفة أو إصدارًا للطباعة.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر وصفة أو إصدارًا للطباعة."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -150,12 +150,12 @@ public partial class PrescriptionWindow : Window
             var document = BuildDocument(version, items);
             dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,
                 $"Prescription-{version.PrescriptionId:N}-v{version.VersionNo}");
-            StatusText.Text = "تم إرسال الوصفة إلى الطابعة المختارة.";
+            StatusText.Text = LocalizationManager.Translate("تم إرسال الوصفة إلى الطابعة المختارة.");
         }
         catch (Exception ex)
         {
-            StatusText.Text = "تعذرت الطباعة.";
-            MessageBox.Show(LocalizationManager.Format($"تعذرت طباعة الوصفة.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+            StatusText.Text = LocalizationManager.Translate("تعذرت الطباعة.");
+            MessageBox.Show(LocalizationManager.Format($"تعذرت طباعة الوصفة.\n{ex.GetType().Name}: {ex.Message}"), LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -168,7 +168,7 @@ public partial class PrescriptionWindow : Window
             FontSize = 14,
             PagePadding = new Thickness(45)
         };
-        document.Blocks.Add(new Paragraph(new Run("وصفة طبية"))
+        document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Translate("وصفة طبية")))
         {
             FontSize = 24,
             FontWeight = FontWeights.Bold,
@@ -187,11 +187,11 @@ public partial class PrescriptionWindow : Window
                 Margin = new Thickness(0, 12, 0, 2)
             });
             document.Blocks.Add(new Paragraph(new Run(
-                LocalizationManager.Format($"الجرعة المدخلة: {item.Dose}    الطريق: {item.Route ?? "—"}    التكرار: {item.Frequency ?? "—"}    المدة: {item.Duration ?? "—"}"))));
+                LocalizationManager.Format($"الجرعة المدخلة: {item.Dose}    الطريق: {item.Route ?? "—LocalizationManager.Translate("}    التكرار: {item.Frequency ?? ")—LocalizationManager.Translate("}    المدة: {item.Duration ?? ")—"}"))));
             if (!string.IsNullOrWhiteSpace(item.Instructions))
                 document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"تعليمات الطبيب: {item.Instructions}"))));
         }
-        document.Blocks.Add(new Paragraph(new Run("هذه الوصفة سجل لما أدخله الطبيب، ولا يتضمن البرنامج توصية دوائية أو مراجعة تلقائية للجرعات."))
+        document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Translate("هذه الوصفة سجل لما أدخله الطبيب، ولا يتضمن البرنامج توصية دوائية أو مراجعة تلقائية للجرعات.")))
         {
             Margin = new Thickness(0, 24, 0, 0),
             FontSize = 10
