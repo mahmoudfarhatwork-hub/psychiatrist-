@@ -1,10 +1,29 @@
 # Implementation status
 
-Last updated: 2026-12-16
+Last updated: 2026-12-17
 
 ## Release line
 
 Current merged baseline: 0.5.4 development preview, including PRs #1–#5. PR #5 (`feat/release-hardening-auto-backups-installer`) was merged into `main` on 2026-12-06 as `813b0642ba5d774ae7bbdb0e58e8e6b3566396e2`. The exact source head tested before merge was `b24b78ed5c94f854a846803461cc98aefadd2b70`: Windows CI [run 47368053114](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053114) passed 54/54 tests, and the matching installed WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed 14/14 scenarios. The earlier 9/9 result on `2da457abe518214b4b11c93846b94c0f53eea783` was an older, smaller UI journey and was superseded before merge. PR #9 (backup/restore integrity, schema v3 migration, login throttling, patient/session/appointment state safeguards, and rollback fixes) was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762` after static source review only. No tests/builds/CI were run at the owner's instruction, so the merged changes remain operationally unverified. PR #7 (PDF preview and aggregate CSV export) remains a separate Draft branch and is not yet integrated with the new main baseline. This document is a development status record, not a clinical release approval.
+
+## Current completion branch — not merged
+
+Working branch: `feat/v1-completion-no-actions`, based on the current bilingual localization branch and current `main` baseline. This branch has not been opened as a pull request and has not been merged. `main` remains unchanged.
+
+The branch contains source-level implementation for:
+
+- Arabic (`ar-EG`) and English (`en-US`) selection on login, first-run setup, and the main window, with a local UI-only preference, RTL/LTR flow direction, and culture-aware formatting. Arabic remains the default.
+- Four appearance modes: System, Light, Dark, and High Contrast; semantic dynamic brushes across 19 windows; saved appearance preference; OS high-contrast system colors take precedence.
+- Accessibility foundations: visible keyboard focus, UI Automation names for buttons and controls, generated names from adjacent labels and data-grid headers, and re-evaluation of generated names after a language change.
+- In-memory PDF attachment preview, one page at a time, with source-size/page-count/render-size limits and plaintext buffer clearing.
+- Aggregate-only finance CSV export, with Arabic or English headings, invariant dates/numbers, UTF-8 BOM, confirmation, and atomic file replacement. No patient identifiers or clinical content are added to the CSV.
+- Clinical summaries, prescriptions, and payment receipts use the selected RTL/LTR print direction.
+- A multi-resolution Windows application icon is connected to the executable, all 19 windows, and the Inno Setup installer.
+- Inno Setup language choices for English and Arabic, with localized setup labels and shortcut names.
+
+Static source inspection recorded 472 XAML localization references and 619 Arabic/English phrase pairs. These are source counts, not runtime quality measurements. There are 21 test-source files and 60 `[Fact]`/`[Theory]` declarations on this branch, including four new PDF/CSV test declarations. None have been executed.
+
+**Verification hold:** no build, test, PDF runtime check, installer compile, or GitHub Actions workflow has been run for this branch. The updated manual acceptance list contains 38 unchecked scenarios; all six external release gates remain open. Do not use real patient data.
 
 ## Implemented in merged source
 
@@ -22,8 +41,8 @@ Current merged baseline: 0.5.4 development preview, including PRs #1–#5. PR #5
 - Versioned assessment templates/results, clinician-entered answers and optional manually entered overall score. No automatic diagnosis/scoring.
 - Versioned prescriptions and line items with doctor-entered medicine/dose/route/frequency/duration/instructions. No medication recommendations or dose calculator.
 - Versioned custom patient fields (text, number, date, boolean) with validation.
-- AES-256-GCM encrypted attachment storage/authentication; PNG/JPG in-memory preview after patient ownership, length, and SHA-256 checks. No PDF/WEBP in-app preview.
-- Clinical summary assembled for the Windows print dialog; it is not a dedicated PDF generation engine.
+- AES-256-GCM encrypted attachment storage/authentication; PNG/JPG in-memory preview after patient ownership, length, and SHA-256 checks. PDF preview is present only on the unverified completion branch; WEBP remains encrypted and is not opened externally.
+- Clinical summary assembled for the Windows print dialog; it is not a dedicated PDF generation engine. The working branch changes print direction based on the selected UI language.
 - Encrypted backup package with SQLCipher database snapshot, encrypted attachments, recovery envelope, path/size/manifest/hash checks, same-install restore with pre-restore backup and rollback.
 - Clean-profile/device backup restore using recovery code, new DPAPI key wrapping, new password, recovery-code rotation, and refusal to overwrite an existing configured profile.
 - 10-minute idle lock, explicit lock action, single-instance mutex, append-only audit records, and database triggers protecting selected historical records.
@@ -76,7 +95,7 @@ No tests, builds, or CI were run during this review. Do not start verification u
 
 ## Not yet accepted / remaining engineering
 
-- PR #7 contains a safe in-memory PDF preview and aggregate-only finance CSV export, but both remain unmerged and unverified.
+- PR #7 remains Draft and unmerged. Its PDF/CSV features were selectively ported to `feat/v1-completion-no-actions`; that port is not merged or runtime-verified.
 - Advanced finance reconciliation and expanded reporting.
 - Arabic/English localization source implementation is prepared on branch `feat/bilingual-localization`; it is not merged or runtime-verified. Theme settings, app-wide accessibility, DPI/resolution acceptance, and polished app icon remain pending. Localization acceptance steps are in [LOCALIZATION_IMPLEMENTATION.md](LOCALIZATION_IMPLEMENTATION.md), and the broader UI requirements are in [UI_UX_QUALITY_REVIEW.md](UI_UX_QUALITY_REVIEW.md).
 - A limited installed-app WPF UI journey passed 14 automated scenarios on the merged PR #5 source head. Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
@@ -93,7 +112,7 @@ No tests, builds, or CI were run during this review. Do not start verification u
 
 ## Test and PR scorecard
 
-The current source contains 19 test files and 56 `[Fact]`/`[Theory]` declarations. This is not a code-coverage percentage. No successful test/build result is recorded for the current main head after PR #9; 31 manual acceptance scenarios and 6 external release gates remain unchecked. See [TEST_SCORECARD.md](TEST_SCORECARD.md) for the evidence, historical PR #5 results, and PR distribution.
+`main` contains 19 test files and 56 `[Fact]`/`[Theory]` declarations; the current completion branch contains 21 files and 60 declarations. No test/build result is recorded for the post-PR #9 main head or the completion branch. The branch's 38 manual acceptance scenarios and all 6 external release gates remain unchecked. See [TEST_SCORECARD.md](TEST_SCORECARD.md) for the evidence, historical PR #5 results, and PR distribution.
 
 ## Release boundary
 
