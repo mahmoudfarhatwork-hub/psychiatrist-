@@ -75,7 +75,7 @@
             <DataGrid.Columns>
               <DataGridTextColumn Header="{loc:Tr Text='الدواء'}" Binding="{Binding Name}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='الجرعة'}" Binding="{Binding Dose}" Width="*"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="120"/>
               <DataGridTextColumn Header="{loc:Tr Text='بداية التسجيل'}" Binding="{Binding StartedAt}" Width="150"/>
             </DataGrid.Columns>
           </DataGrid>
