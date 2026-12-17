@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -53,7 +54,7 @@ public partial class ClinicalRecordWindow : Window
             AllergiesInput.Text = history.Allergies;
             CurrentMedicationsInput.Text = history.CurrentMedications;
             PreviousMedicationsInput.Text = history.PreviousMedications;
-            HistoryVersionText.Text = $"الإصدار الحالي: {history.VersionNo} — {history.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. أي حفظ سينشئ إصدارًا جديدًا.";
+            HistoryVersionText.Text = LocalizationManager.Format($"الإصدار الحالي: {history.VersionNo} — {history.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. أي حفظ سينشئ إصدارًا جديدًا.");
         }
         DiagnosesGrid.ItemsSource = _repository.ListDiagnoses(_patient.PatientId);
         MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
@@ -87,7 +88,7 @@ public partial class ClinicalRecordWindow : Window
                 Clean(FamilySocialInput.Text), Clean(MedicalSummaryInput.Text), Clean(SurgeriesInput.Text),
                 Clean(ChronicConditionsInput.Text), Clean(AllergiesInput.Text), Clean(CurrentMedicationsInput.Text),
                 Clean(PreviousMedicationsInput.Text)));
-            HistoryVersionText.Text = $"تم حفظ الإصدار {version}. السجل السابق ما زال محفوظًا.";
+            HistoryVersionText.Text = LocalizationManager.Format($"تم حفظ الإصدار {version}. السجل السابق ما زال محفوظًا.");
             MessageBox.Show("تم حفظ إصدار جديد من التاريخ الطبي والنفسي.", "تم الحفظ", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
@@ -344,7 +345,7 @@ public partial class ClinicalRecordWindow : Window
         if (assessments.Count == 0) AddReportLine(document, "الحالة", "لا توجد تقييمات مسجلة.");
         foreach (var assessment in assessments)
         {
-            AddReportLine(document, "اسم التقييم", $"{assessment.TemplateName} — الإصدار {assessment.TemplateVersion}");
+            AddReportLine(document, "اسم التقييم", LocalizationManager.Format($"{assessment.TemplateName} — الإصدار {assessment.TemplateVersion}"));
             AddReportLine(document, "التاريخ", assessment.TakenAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
             AddReportLine(document, "الدرجة التي أدخلها الطبيب", assessment.TotalScore?.ToString() ?? "غير مسجلة");
             AddReportLine(document, "ملاحظات", assessment.Notes);
@@ -356,7 +357,7 @@ public partial class ClinicalRecordWindow : Window
         if (prescriptions.Count == 0) AddReportLine(document, "الحالة", "لا توجد وصفات مسجلة.");
         foreach (var prescription in prescriptions)
         {
-            AddReportLine(document, "الوصفة", $"الإصدار {prescription.VersionNo} — {prescription.IssuedAt.ToLocalTime():dd/MM/yyyy}");
+            AddReportLine(document, "الوصفة", LocalizationManager.Format($"الإصدار {prescription.VersionNo} — {prescription.IssuedAt.ToLocalTime():dd/MM/yyyy}"));
             AddReportLine(document, "ملاحظات الطبيب", prescription.Notes);
             foreach (var item in prescriptionRepository.ListItems(prescription.VersionId))
             {
@@ -446,7 +447,7 @@ public partial class ClinicalRecordWindow : Window
                 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var saved = await _attachments.AddForPatientAsync(_patient.PatientId, file.Name, source);
             RefreshAttachmentLists();
-            AttachmentStatusText.Text = $"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).";
+            AttachmentStatusText.Text = LocalizationManager.Format($"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).");
         }
         catch (Exception ex)
         {
@@ -559,5 +560,5 @@ public partial class ClinicalRecordWindow : Window
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static void ShowError(Exception ex) => MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+    private static void ShowError(Exception ex) => MessageBox.Show(LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
 }
