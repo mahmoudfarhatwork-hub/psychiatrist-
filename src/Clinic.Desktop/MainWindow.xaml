@@ -69,7 +69,7 @@
               <DataGridTextColumn Header="{loc:Tr Text='اسم المريض'}" Binding="{Binding FullName}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='الهاتف'}" Binding="{Binding Phone}" Width="150"/>
               <DataGridTextColumn Header="{loc:Tr Text='تاريخ الميلاد'}" Binding="{Binding DateOfBirth}" Width="130"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="120"/>
               <DataGridTextColumn Header="{loc:Tr Text='آخر تحديث'}" Binding="{Binding UpdatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="160"/>
             </DataGrid.Columns>
           </DataGrid>
@@ -95,9 +95,9 @@
             <DataGrid.Columns>
               <DataGridTextColumn Header="{loc:Tr Text='التاريخ'}" Binding="{Binding StartedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
               <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
-              <DataGridTextColumn Header="{loc:Tr Text='النوع'}" Binding="{Binding SessionType}" Width="160"/>
+              <DataGridTextColumn Header="{loc:Tr Text='النوع'}" Binding="{Binding SessionType, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="160"/>
               <DataGridTextColumn Header="{loc:Tr Text='المدة'}" Binding="{Binding DurationMinutes}" Width="90"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="110"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="110"/>
               <DataGridTextColumn Header="{loc:Tr Text='إصدار الملاحظات'}" Binding="{Binding NoteVersion}" Width="130"/>
             </DataGrid.Columns>
           </DataGrid>
@@ -123,7 +123,7 @@
               <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='بداية الموعد'}" Binding="{Binding StartsAt, StringFormat=dd/MM/yyyy HH:mm}" Width="180"/>
               <DataGridTextColumn Header="{loc:Tr Text='نهاية الموعد'}" Binding="{Binding EndsAt, StringFormat=HH:mm}" Width="110"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="140"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="140"/>
               <DataGridTextColumn Header="{loc:Tr Text='ملاحظات إدارية'}" Binding="{Binding AdminNotes}" Width="2*"/>
             </DataGrid.Columns>
           </DataGrid>
