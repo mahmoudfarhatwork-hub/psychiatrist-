@@ -28,7 +28,7 @@ VersionInfoVersion={#AppVersion}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "arabic"; MessagesFile: "compiler:Languages\\Arabic.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 
 [Messages]
 english.BeveledLabel=Psychiatric Clinic
@@ -55,8 +55,8 @@ Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm
 Source: "..\publish\windows-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
-Name: "{autodesktop}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; Tasks: desktopicon; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
+Name: "{autoprograms}\{cm:StartMenuName}"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
+Name: "{autodesktop}\{cm:StartMenuName}"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; Tasks: desktopicon; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
 
 [Run]
 Filename: "{app}\PsychiatricClinic.exe"; Description: "{cm:LaunchProgram}"; Flags: postinstall nowait skipifsilent
