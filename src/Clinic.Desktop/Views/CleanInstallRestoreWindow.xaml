@@ -1,10 +1,10 @@
 <Window x:Class="Clinic.Desktop.Views.CleanInstallRestoreWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="استعادة نسخة احتياطية على جهاز جديد"
+        Title="{loc:Tr Text='استعادة نسخة احتياطية على جهاز جديد'}"
         Height="700" Width="760" MinHeight="620" MinWidth="680"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
-        FlowDirection="RightToLeft" Background="#F5F8F7">
+        Background="#F5F8F7" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="26">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -13,46 +13,46 @@
     </Grid.RowDefinitions>
 
     <StackPanel>
-      <TextBlock Text="استعادة العيادة على هذا الجهاز" FontSize="25" FontWeight="Bold" Foreground="#173F3A"/>
-      <TextBlock Text="سيتم فحص النسخة المشفرة أولًا. لن تُستبدل أي بيانات موجودة. ستحتاج إلى مفتاح الاستعادة القديم وكلمة مرور جديدة لهذا الجهاز."
+      <TextBlock Text="{loc:Tr Text='استعادة العيادة على هذا الجهاز'}" FontSize="25" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock Text="{loc:Tr Text='سيتم فحص النسخة المشفرة أولًا. لن تُستبدل أي بيانات موجودة. ستحتاج إلى مفتاح الاستعادة القديم وكلمة مرور جديدة لهذا الجهاز.'}"
                  Margin="0,8,0,18" Foreground="#60716D" TextWrapping="Wrap"/>
     </StackPanel>
 
     <Grid Grid.Row="1">
       <StackPanel x:Name="PreparePanel">
-        <TextBlock Text="ملف النسخة الاحتياطية (.pcbackup)" Margin="4,8,4,3"/>
+        <TextBlock Text="{loc:Tr Text='ملف النسخة الاحتياطية (.pcbackup)'}" Margin="4,8,4,3"/>
         <DockPanel Margin="4">
-          <Button DockPanel.Dock="Left" Content="اختيار ملف" Click="BrowseBackup_Click" Padding="14,7" Margin="4,0,0,0"/>
+          <Button DockPanel.Dock="Left" Content="{loc:Tr Text='اختيار ملف'}" Click="BrowseBackup_Click" Padding="14,7" Margin="4,0,0,0"/>
           <TextBox x:Name="BackupPathInput" IsReadOnly="True" Padding="9" FlowDirection="LeftToRight"/>
         </DockPanel>
 
-        <TextBlock Text="مفتاح الاستعادة من الجهاز القديم" Margin="4,12,4,3"/>
+        <TextBlock Text="{loc:Tr Text='مفتاح الاستعادة من الجهاز القديم'}" Margin="4,12,4,3"/>
         <TextBox x:Name="RecoveryCodeInput" FlowDirection="LeftToRight" TextWrapping="Wrap"
                  AcceptsReturn="True" Height="75" Padding="9" VerticalScrollBarVisibility="Auto"/>
 
-        <TextBlock Text="كلمة مرور جديدة لهذا الجهاز (12 حرفًا على الأقل)" Margin="4,12,4,3"/>
+        <TextBlock Text="{loc:Tr Text='كلمة مرور جديدة لهذا الجهاز (12 حرفًا على الأقل)'}" Margin="4,12,4,3"/>
         <PasswordBox x:Name="NewPasswordInput" Padding="9" Margin="4"/>
-        <TextBlock Text="تأكيد كلمة المرور الجديدة" Margin="4,8,4,3"/>
+        <TextBlock Text="{loc:Tr Text='تأكيد كلمة المرور الجديدة'}" Margin="4,8,4,3"/>
         <PasswordBox x:Name="ConfirmPasswordInput" Padding="9" Margin="4"/>
 
-        <Button x:Name="PrepareButton" Content="فحص النسخة وتجهيز الاستعادة"
+        <Button x:Name="PrepareButton" Content="{loc:Tr Text='فحص النسخة وتجهيز الاستعادة'}"
                 Click="Prepare_Click" HorizontalAlignment="Right" Padding="16,9" Margin="4,18,4,4"/>
       </StackPanel>
 
       <StackPanel x:Name="ConfirmationPanel" Visibility="Collapsed">
         <Border Background="#FFF8E7" BorderBrush="#E6C56B" BorderThickness="1" CornerRadius="8" Padding="16">
           <StackPanel>
-            <TextBlock Text="تم فحص النسخة. احفظ مفتاح الاستعادة الجديد قبل المتابعة."
+            <TextBlock Text="{loc:Tr Text='تم فحص النسخة. احفظ مفتاح الاستعادة الجديد قبل المتابعة.'}"
                        FontSize="17" FontWeight="Bold" Foreground="#6B4E00" TextWrapping="Wrap"/>
-            <TextBlock Text="المفتاح القديم أصبح مخصصًا للنسخة القديمة؛ هذا هو المفتاح الجديد اللازم لاستعادة النسخة على هذا الجهاز مستقبلًا."
+            <TextBlock Text="{loc:Tr Text='المفتاح القديم أصبح مخصصًا للنسخة القديمة؛ هذا هو المفتاح الجديد اللازم لاستعادة النسخة على هذا الجهاز مستقبلًا.'}"
                        Margin="0,8" TextWrapping="Wrap"/>
             <TextBox x:Name="NewRecoveryCodeText" IsReadOnly="True" FontFamily="Consolas"
                      FontSize="15" TextWrapping="Wrap" Padding="9" FlowDirection="LeftToRight"
                      MinHeight="74"/>
-            <TextBlock Text="للتأكيد، اكتب آخر 8 رموز من المفتاح الجديد:" Margin="0,14,0,3"/>
+            <TextBlock Text="{loc:Tr Text='للتأكيد، اكتب آخر 8 رموز من المفتاح الجديد:'}" Margin="0,14,0,3"/>
             <TextBox x:Name="RecoveryConfirmationInput" FlowDirection="LeftToRight"
                      MaxLength="8" Padding="9"/>
-            <Button x:Name="ConfirmButton" Content="تأكيد الاستعادة وتثبيت البيانات"
+            <Button x:Name="ConfirmButton" Content="{loc:Tr Text='تأكيد الاستعادة وتثبيت البيانات'}"
                     Click="ConfirmRestore_Click" HorizontalAlignment="Right" Padding="16,9" Margin="4,18,4,4"/>
           </StackPanel>
         </Border>
