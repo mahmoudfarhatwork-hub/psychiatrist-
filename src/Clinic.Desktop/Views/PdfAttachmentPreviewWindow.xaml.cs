@@ -34,7 +34,7 @@ public partial class PdfAttachmentPreviewWindow : Window
         _document = document;
         _pdfStream = stream;
         DocumentTitleText.Text = displayName;
-        PageText.Text = LocalizationManager.Format($"صفحة 1 من {_document.PageCount}");
+        PageText.Text = LocalizationManager.Format($"صفحة {1} من {_document.PageCount}");
         UpdateNavigation();
     }
 
