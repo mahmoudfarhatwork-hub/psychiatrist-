@@ -4,7 +4,7 @@
         Title="{loc:Tr Text='استعادة نسخة احتياطية على جهاز جديد'}"
         Height="700" Width="760" MinHeight="620" MinWidth="680"
         WindowStartupLocation="CenterOwner" ResizeMode="CanResize"
-        Background="#F5F8F7" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
+        Background="{DynamicResource ThemeWindowBackgroundBrush}" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="26">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto"/>
@@ -13,9 +13,9 @@
     </Grid.RowDefinitions>
 
     <StackPanel>
-      <TextBlock Text="{loc:Tr Text='استعادة العيادة على هذا الجهاز'}" FontSize="25" FontWeight="Bold" Foreground="#173F3A"/>
+      <TextBlock Text="{loc:Tr Text='استعادة العيادة على هذا الجهاز'}" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"/>
       <TextBlock Text="{loc:Tr Text='سيتم فحص النسخة المشفرة أولًا. لن تُستبدل أي بيانات موجودة. ستحتاج إلى مفتاح الاستعادة القديم وكلمة مرور جديدة لهذا الجهاز.'}"
-                 Margin="0,8,0,18" Foreground="#60716D" TextWrapping="Wrap"/>
+                 Margin="0,8,0,18" Foreground="{DynamicResource ThemeMutedTextBrush}" TextWrapping="Wrap"/>
     </StackPanel>
 
     <Grid Grid.Row="1">
@@ -40,10 +40,10 @@
       </StackPanel>
 
       <StackPanel x:Name="ConfirmationPanel" Visibility="Collapsed">
-        <Border Background="#FFF8E7" BorderBrush="#E6C56B" BorderThickness="1" CornerRadius="8" Padding="16">
+        <Border Background="{DynamicResource ThemeWarningSurfaceBrush}" BorderBrush="{DynamicResource ThemeWarningBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16">
           <StackPanel>
             <TextBlock Text="{loc:Tr Text='تم فحص النسخة. احفظ مفتاح الاستعادة الجديد قبل المتابعة.'}"
-                       FontSize="17" FontWeight="Bold" Foreground="#6B4E00" TextWrapping="Wrap"/>
+                       FontSize="17" FontWeight="Bold" Foreground="{DynamicResource ThemeWarningTextBrush}" TextWrapping="Wrap"/>
             <TextBlock Text="{loc:Tr Text='المفتاح القديم أصبح مخصصًا للنسخة القديمة؛ هذا هو المفتاح الجديد اللازم لاستعادة النسخة على هذا الجهاز مستقبلًا.'}"
                        Margin="0,8" TextWrapping="Wrap"/>
             <TextBox x:Name="NewRecoveryCodeText" IsReadOnly="True" FontFamily="Consolas"
@@ -60,6 +60,6 @@
     </Grid>
 
     <TextBlock x:Name="StatusText" Grid.Row="2" Margin="4,16,4,0" TextWrapping="Wrap"
-               Foreground="#7A5B23"/>
+               Foreground="{DynamicResource ThemeWarningTextBrush}"/>
   </Grid>
 </Window>
