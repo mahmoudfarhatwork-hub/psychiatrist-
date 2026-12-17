@@ -89,7 +89,7 @@ PR #9 (`fix/portable-attachment-restore`) was merged into `main` on 2026-12-16 a
 
 The PR was merged after static source review only. No tests, builds, or CI workflows were run on the final repair head, at the owner's instruction. The code is therefore merged but operationally unverified. The latest documentation-only commit on `main` is `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3` before the UI/test review documents were added.
 
-PR #7 (`feat/v1-product-completion`) remains Draft and open. It contains in-memory PDF preview and aggregate-only finance CSV export with source-only test additions, but has not been rebased onto the PR #9-updated `main` and is not ready to merge. Relative to current main at the time of review, its branch is 53 commits ahead and 129 commits behind.
+PR #7 (`feat/v1-product-completion`) remains Draft and open. It contains in-memory PDF preview and aggregate-only finance CSV export with source-only test additions, but has not been rebased onto the PR #9-updated `main` and is not ready to merge. Relative to current main at the time of review, its branch is 53 commits ahead and 135 commits behind.
 
 No tests, builds, or CI were run during this review. Do not start verification until the project owner explicitly authorizes it.
 
