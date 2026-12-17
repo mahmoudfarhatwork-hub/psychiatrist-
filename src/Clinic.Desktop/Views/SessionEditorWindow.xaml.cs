@@ -27,7 +27,7 @@ public partial class SessionEditorWindow : Window
         SessionTime.Text = existingDraft.StartedAt.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
         DurationInput.Text = existingDraft.DurationMinutes.ToString(CultureInfo.InvariantCulture);
         for (var i = 0; i < SessionType.Items.Count; i++)
-            if ((SessionType.Items[i] as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() == existingDraft.SessionType)
+            if ((SessionType.Items[i] as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() == existingDraft.SessionType)
                 SessionType.SelectedIndex = i;
         SubjectiveInput.Text = existingDraft.SubjectiveNotes;
         AssessmentInput.Text = existingDraft.ClinicalAssessment;
@@ -50,7 +50,7 @@ public partial class SessionEditorWindow : Window
         var local = SessionDate.SelectedDate.Value.Date + time.ToTimeSpan();
         var localOffset = new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Local));
         Draft = new SessionDraft(_patient.PatientId, localOffset, duration,
-            (SessionType.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? LocalizationManager.Translate("جلسة متابعة"),
+            (SessionType.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "جلسة متابعة",
             SubjectiveInput.Text, AssessmentInput.Text, ProgressInput.Text, GoalsInput.Text, PlanInput.Text, FollowUpInput.Text);
         DialogResult = true;
     }
