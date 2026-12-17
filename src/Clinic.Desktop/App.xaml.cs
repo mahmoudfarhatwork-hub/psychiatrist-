@@ -69,7 +69,7 @@ public partial class App : System.Windows.Application
         {
             // Never show or log connection strings, keys, patient data, or clinical notes.
             MessageBox.Show(LocalizationManager.Format($"تعذر تشغيل النظام بأمان.\n\n{ex.GetType().Name}: {ex.Message}\n\nلم يتم الرجوع إلى قاعدة بيانات غير مشفرة."),
-                "خطأ في بدء التشغيل", MessageBoxButton.OK, MessageBoxImage.Error);
+                LocalizationManager.Translate("خطأ في بدء التشغيل"), MessageBoxButton.OK, MessageBoxImage.Error);
             _database?.Dispose();
             Shutdown(-1);
         }
@@ -119,7 +119,7 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             MessageBox.Show(LocalizationManager.Format($"تعذر إعادة فتح العيادة بأمان.\n{ex.GetType().Name}: {ex.Message}"),
-                "قفل التطبيق", MessageBoxButton.OK, MessageBoxImage.Error);
+                LocalizationManager.Translate("قفل التطبيق"), MessageBoxButton.OK, MessageBoxImage.Error);
             oldWindow.Close();
             Shutdown(-1);
         }
