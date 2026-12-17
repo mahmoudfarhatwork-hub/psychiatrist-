@@ -1,4 +1,4 @@
-<Window x:Class="Clinic.Desktop.Views.PrescriptionWindow"
+<Window Icon="{StaticResource ClinicWindowIcon}" x:Class="Clinic.Desktop.Views.PrescriptionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='الوصفات الطبية'}" Height="820" Width="1160" MinHeight="680" MinWidth="920"
