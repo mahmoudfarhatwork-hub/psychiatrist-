@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using Clinic.Infrastructure.Security;
 using Clinic.Infrastructure.Backup;
@@ -26,7 +27,7 @@ public partial class SetupWindow : Window
         try
         {
             if (PasswordInput.Password != ConfirmInput.Password)
-                throw new ArgumentException("كلمتا المرور غير متطابقتين.");
+                throw new ArgumentException(LocalizationManager.Translate("كلمتا المرور غير متطابقتين."));
             _pending?.Dispose();
             _pending = _security.PrepareFirstRun(PasswordInput.Password);
             _recoveryCode = _pending.Result.RecoveryCode;
@@ -45,8 +46,8 @@ public partial class SetupWindow : Window
         if (_restoreService is null)
         {
             MessageBox.Show(
-                "استعادة النسخة على جهاز جديد تحتاج إلى ترخيص ومكتبات SQLCipher الرسمية أولًا.",
-                "متطلبات الاستعادة",
+                LocalizationManager.Translate("استعادة النسخة على جهاز جديد تحتاج إلى ترخيص ومكتبات SQLCipher الرسمية أولًا."),
+                LocalizationManager.Translate("متطلبات الاستعادة"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -64,7 +65,7 @@ public partial class SetupWindow : Window
     {
         if (_recoveryCode is null || RecoveryConfirmation.Text.Trim().ToUpperInvariant() != _recoveryCode[^8..])
         {
-            MessageBox.Show("رمز التأكيد غير صحيح. تأكد من حفظ مفتاح الاستعادة.", "تأكيد المفتاح", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("رمز التأكيد غير صحيح. تأكد من حفظ مفتاح الاستعادة."), LocalizationManager.Translate("تأكيد المفتاح"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
