@@ -38,7 +38,7 @@ public partial class App : System.Windows.Application
             catch (AbandonedMutexException) { _ownsInstanceMutex = true; }
             if (!_ownsInstanceMutex)
             {
-                MessageBox.Show("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية.",
+                MessageBox.Show(LocalizationManager.Translate("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية."),
                     "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown();
                 return;
