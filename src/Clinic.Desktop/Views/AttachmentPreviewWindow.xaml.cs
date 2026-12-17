@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using System.Windows.Media;
 
