@@ -188,7 +188,8 @@ public partial class FinanceWindow : Window
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"اسم المريض: {payment.PatientName}"))));
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"المبلغ المستلم: {FormatMoney(payment.AmountMinor)}"))) { FontSize = 18, FontWeight = FontWeights.Bold });
             document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"تاريخ التحصيل: {payment.PaidAt.ToLocalTime():dd/MM/yyyy HH:mm}"))));
-            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"طريقة الدفع: {payment.Method ?? "غير محدد"}"))));
+            var paymentMethod = payment.Method ?? LocalizationManager.Translate("غير محدد");
+            document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"طريقة الدفع: {paymentMethod}"))));
             if (payment.SessionId is Guid sessionId)
                 document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"مرجع الجلسة: {sessionId:D}"))) { FontSize = 10 });
             if (!string.IsNullOrWhiteSpace(payment.Notes))
