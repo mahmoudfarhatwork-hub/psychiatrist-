@@ -22,8 +22,16 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     public FlowDirection FlowDirection => _languageCode == "ar-EG" ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
     public XmlLanguage XmlLanguage => XmlLanguage.GetLanguage(_culture.IetfLanguageTag);
     public string this[string key] => GetPhrase(key, key);
+    public static System.Windows.Data.IValueConverter TokenConverter { get; } = new LocalizationTokenConverter();
 
     private LocalizationManager() { }
+
+    public static string TranslateToken(string? value)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        if (!StatusTokens.TryGetValue(value, out var labels)) return value;
+        return Current.LanguageCode == "en-US" ? labels.English : labels.Arabic;
+    }
 
     public void Initialize()
     {
@@ -131,6 +139,38 @@ public sealed class LocalizationManager : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
 
     private sealed record UiPreferences(string Language);
+
+    private static readonly IReadOnlyDictionary<string, (string Arabic, string English)> StatusTokens =
+        new Dictionary<string, (string Arabic, string English)>
+        {
+            ["Active"] = ("نشط", "Active"),
+            ["Paused"] = ("متوقف مؤقتًا", "Paused"),
+            ["Archived"] = ("مؤرشف", "Archived"),
+            ["Booked"] = ("محجوز", "Booked"),
+            ["Attended"] = ("حضر", "Attended"),
+            ["NoShow"] = ("لم يحضر", "Did Not Attend"),
+            ["Cancelled"] = ("ملغي", "Cancelled"),
+            ["Rescheduled"] = ("أعيدت جدولته", "Rescheduled"),
+            ["Draft"] = ("مسودة", "Draft"),
+            ["Completed"] = ("مكتمل", "Completed"),
+            ["Discontinued"] = ("متوقف", "Discontinued"),
+            ["Historical"] = ("تاريخي", "Historical"),
+            ["RuledOut"] = ("مستبعد", "Ruled Out"),
+            ["NotStarted"] = ("لم يبدأ", "Not Started"),
+            ["InProgress"] = ("جارٍ العمل", "In Progress"),
+            ["Achieved"] = ("تحقق", "Achieved"),
+            ["PaperSignature"] = ("توقيع ورقي", "Paper Signature"),
+            ["LocalElectronic"] = ("موافقة إلكترونية محلية", "Local Electronic Consent"),
+            ["DocumentedVerbal"] = ("موافقة شفهية موثقة", "Documented Verbal Consent"),
+            ["Cash"] = ("نقدي", "Cash"),
+            ["BankTransfer"] = ("تحويل بنكي", "Bank Transfer"),
+            ["Card"] = ("بطاقة", "Card"),
+            ["Other"] = ("أخرى", "Other"),
+            ["جلسة متابعة"] = ("جلسة متابعة", "Follow-up Session"),
+            ["جلسة أولى"] = ("جلسة أولى", "Initial Session"),
+            ["جلسة تقييم"] = ("جلسة تقييم", "Assessment Session"),
+            ["أخرى"] = ("أخرى", "Other")
+        };
 
     private static readonly IReadOnlyDictionary<string, (string Arabic, string English)> Phrases =
         new Dictionary<string, (string Arabic, string English)>
@@ -720,4 +760,14 @@ public sealed class TrExtension : MarkupExtension
             FallbackValue = Text,
             TargetNullValue = Text
         };
+}
+
+
+public sealed class LocalizationTokenConverter : System.Windows.Data.IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
+        LocalizationManager.TranslateToken(value?.ToString());
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) =>
+        System.Windows.Data.Binding.DoNothing;
 }
