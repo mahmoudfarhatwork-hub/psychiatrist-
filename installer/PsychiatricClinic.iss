@@ -5,11 +5,11 @@
 
 [Setup]
 AppId={{71D9D9C4-0D90-4A86-9EA0-ED1C1A36C5B2}
-AppName={#MyAppName}
+AppName={cm:AppName}
 AppVersion={#AppVersion}
-AppPublisher=Psychiatric Clinic
+AppPublisher={cm:AppPublisher}
 DefaultDirName={localappdata}\Programs\PsychiatricClinic
-DefaultGroupName=Psychiatric Clinic
+DefaultGroupName={cm:AppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -28,9 +28,28 @@ VersionInfoVersion={#AppVersion}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "arabic"; MessagesFile: "compiler:Languages\\Arabic.isl"
+
+[Messages]
+english.BeveledLabel=Psychiatric Clinic
+arabic.BeveledLabel=عيادة الطب النفسي
+
+[CustomMessages]
+english.AppName=Psychiatric Clinic
+arabic.AppName=عيادة الطب النفسي
+english.AppPublisher=Psychiatric Clinic
+arabic.AppPublisher=عيادة الطب النفسي
+english.DesktopIconTask=Create a desktop shortcut
+arabic.DesktopIconTask=إنشاء اختصار على سطح المكتب
+english.AdditionalShortcuts=Additional shortcuts:
+arabic.AdditionalShortcuts=اختصارات إضافية:
+english.LaunchProgram=Launch Psychiatric Clinic
+arabic.LaunchProgram=تشغيل تطبيق العيادة
+english.StartMenuName=Psychiatric Clinic
+arabic.StartMenuName=عيادة الطب النفسي
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Additional shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopIconTask}"; GroupDescription: "{cm:AdditionalShortcuts}"; Flags: unchecked
 
 [Files]
 Source: "..\publish\windows-x64\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -40,4 +59,4 @@ Name: "{autoprograms}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.ex
 Name: "{autodesktop}\Psychiatric Clinic"; Filename: "{app}\PsychiatricClinic.exe"; WorkingDir: "{app}"; Tasks: desktopicon; IconFilename: "{app}\PsychiatricClinic.exe"; IconIndex: 0
 
 [Run]
-Filename: "{app}\PsychiatricClinic.exe"; Description: "Launch Psychiatric Clinic"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\PsychiatricClinic.exe"; Description: "{cm:LaunchProgram}"; Flags: postinstall nowait skipifsilent
