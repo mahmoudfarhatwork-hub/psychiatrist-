@@ -1,0 +1,50 @@
+<Window x:Class="Clinic.Desktop.Views.PdfAttachmentPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:Clinic.Desktop.Localization"
+        Title="{loc:Tr Text='معاينة مستند PDF'}" Height="820" Width="1060" MinHeight="620" MinWidth="760"
+        WindowStartupLocation="CenterOwner"
+        FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}"
+        Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}"
+        Background="{DynamicResource ThemeWindowBackgroundBrush}"
+        Loaded="Window_Loaded" Closing="Window_Closing" Closed="Window_Closed">
+  <Grid Margin="14">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+    </Grid.RowDefinitions>
+    <Border Background="{DynamicResource ThemePrimaryBrush}" CornerRadius="9" Padding="12" Margin="0,0,0,10">
+      <DockPanel LastChildFill="True">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="PreviousPageButton" Content="{loc:Tr Text='السابق'}" Click="PreviousPage_Click"
+                  Background="{DynamicResource ThemePrimaryHoverBrush}" IsEnabled="False"/>
+          <TextBlock x:Name="PageText" Text="{loc:Tr Text='صفحة 0 من 0'}"
+                     Foreground="{DynamicResource ThemeOnPrimaryBrush}" VerticalAlignment="Center"
+                     Margin="10,0" MinWidth="100" TextAlignment="Center"/>
+          <Button x:Name="NextPageButton" Content="{loc:Tr Text='التالي'}" Click="NextPage_Click"
+                  Background="{DynamicResource ThemePrimaryHoverBrush}" IsEnabled="False"/>
+        </StackPanel>
+        <TextBlock x:Name="DocumentTitleText" Foreground="{DynamicResource ThemeOnPrimaryBrush}"
+                   FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"/>
+      </DockPanel>
+    </Border>
+    <Border Grid.Row="1" Background="{DynamicResource ThemeSubtleSurfaceBrush}" CornerRadius="8" Padding="10">
+      <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Image x:Name="PdfPageImage" AutomationProperties.Name="{loc:Tr Text='معاينة صفحة PDF'}"
+                 Stretch="Uniform" MaxWidth="1600" MaxHeight="2000"
+                 RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Grid>
+      </ScrollViewer>
+    </Border>
+    <DockPanel Grid.Row="2" Margin="4,10,4,0">
+      <TextBlock x:Name="StatusText" Foreground="{DynamicResource ThemeMutedTextBrush}"
+                 VerticalAlignment="Center" Text="{loc:Tr Text='المستند يُعرض من الذاكرة دون إنشاء ملف PDF مؤقت غير مشفر.'}"
+                 TextWrapping="Wrap"/>
+      <Button Content="{loc:Tr Text='إغلاق'}" Click="Close_Click" DockPanel.Dock="Left"
+              Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
+    </DockPanel>
+  </Grid>
+</Window>
