@@ -94,7 +94,7 @@ public partial class CleanInstallRestoreWindow : Window
     {
         if (_pending is null)
         {
-            StatusText.Text = "مرحلة تجهيز النسخة غير موجودة. أعد فحص النسخة.";
+            StatusText.Text = LocalizationManager.Translate("مرحلة تجهيز النسخة غير موجودة. أعد فحص النسخة.");
             return;
         }
 
@@ -102,7 +102,7 @@ public partial class CleanInstallRestoreWindow : Window
         ConfirmButton.IsEnabled = false;
         try
         {
-            StatusText.Text = "جارٍ تثبيت قاعدة البيانات والمرفقات والتحقق النهائي...";
+            StatusText.Text = LocalizationManager.Translate("جارٍ تثبيت قاعدة البيانات والمرفقات والتحقق النهائي...");
             DatabaseKey = await _restoreService.CommitAsync(
                 _pending,
                 RecoveryConfirmationInput.Text);
