@@ -163,7 +163,7 @@ public partial class PrescriptionWindow : Window
     {
         var document = new FlowDocument
         {
-            FlowDirection = FlowDirection.RightToLeft,
+            FlowDirection = LocalizationManager.Current.FlowDirection,
             FontFamily = new System.Windows.Media.FontFamily("Arial"),
             FontSize = 14,
             PagePadding = new Thickness(45)
