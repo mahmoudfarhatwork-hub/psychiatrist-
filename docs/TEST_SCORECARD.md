@@ -1,7 +1,7 @@
 # Test and pull-request scorecard
 
 **Review date:** 2026-12-17  
-**Application-code baseline reviewed:** `e0e4e74c6f0f7b1eac9b3ca00f246a6aa732adf3` (subsequent commits through `6ef19618693273c98fb2f88832084e4f2febdb6f` only updated documentation).  
+**Application-code baseline reviewed:** `0bb42baf2c533a6e174abf4138644b7a42210376` (subsequent commits through `6ef19618693273c98fb2f88832084e4f2febdb6f` only updated documentation).  
 **Method:** GitHub metadata and static source inspection. No tests, builds, or CI workflows were executed for this review.
 
 ## Current test inventory — main
@@ -25,15 +25,15 @@ The 56 declarations indicate that test code exists; they do **not** measure line
 
 Branch: `feat/v1-completion-no-actions`
 
-- Source test files: **21** (19 existing plus two new PDF/CSV source-test files).
-- `[Fact]` / `[Theory]` declarations: **60** (56 existing plus four new declarations).
+- Source test files: **22** (19 existing plus PDF, CSV, and localization-catalog source-test files).
+- `[Fact]` / `[Theory]` declarations: **63** (56 existing plus seven new declarations).
 - Tests executed on this branch: **0**.
 - Windows build, PDF rendering, installer build, and runtime verification: **not run**.
 - GitHub Actions: **not started**; no PR has been opened for this branch.
 - Manual acceptance checklist: **0/38** recorded as passed on this branch.
 - External release gates: **0/6** recorded as closed.
 
-The additional four test declarations are source code only. Counts do not establish pass rate, code coverage, or test effectiveness. The branch adds bilingual language switching, system/light/dark/high-contrast themes, accessibility-name behavior, in-memory PDF preview, aggregate-only CSV export, localized printed documents, and Arabic/English installer metadata. All require Windows validation before merge.
+The additional seven test declarations are source code only. Counts do not establish pass rate, code coverage, or test effectiveness. The branch adds bilingual language switching, system/light/dark/high-contrast themes, accessibility-name behavior, in-memory PDF preview, aggregate-only CSV export, localized printed documents, Arabic/English installer metadata, and source-only localization-catalog integrity checks. All require Windows validation before merge.
 
 ## Historical verification — do not apply to current main
 
