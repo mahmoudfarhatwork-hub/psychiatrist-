@@ -1,4 +1,4 @@
-<Window x:Class="Clinic.Desktop.Views.AppointmentCalendarWindow"
+<Window Icon="{StaticResource ClinicWindowIcon}" x:Class="Clinic.Desktop.Views.AppointmentCalendarWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='تقويم المواعيد'}" Height="760" Width="1080" MinHeight="620" MinWidth="860"
