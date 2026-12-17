@@ -78,7 +78,7 @@ No tests, builds, or CI were run during this review. Do not start verification u
 
 - PR #7 contains a safe in-memory PDF preview and aggregate-only finance CSV export, but both remain unmerged and unverified.
 - Advanced finance reconciliation and expanded reporting.
-- Complete English localization and language switching, semantic light/dark/system/High Contrast themes, app-wide accessibility, DPI/resolution acceptance, and polished app icon. The static audit and acceptance requirements are in [UI_UX_QUALITY_REVIEW.md](UI_UX_QUALITY_REVIEW.md).
+- Arabic/English localization source implementation is prepared on branch `feat/bilingual-localization`; it is not merged or runtime-verified. Theme settings, app-wide accessibility, DPI/resolution acceptance, and polished app icon remain pending. Localization acceptance steps are in [LOCALIZATION_IMPLEMENTATION.md](LOCALIZATION_IMPLEMENTATION.md), and the broader UI requirements are in [UI_UX_QUALITY_REVIEW.md](UI_UX_QUALITY_REVIEW.md).
 - A limited installed-app WPF UI journey passed 14 automated scenarios on the merged PR #5 source head. Full manual acceptance across all clinical/administrative screens and a human acceptance run on clinic hardware are still pending.
 - Manual installer upgrade/reinstall acceptance on supported Windows environments; digital code signing and full generated dependency-license inventory. CI has passed clean install/uninstall and user-data-preservation smoke tests, but has not tested in-place upgrade on clinic devices.
 - Crash/failure-injection tests for writes, backups, and restores; verification of DB/WAL/SHM/journal/temp/backup encryption at rest on a dedicated Windows device.
