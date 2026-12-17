@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Globalization;
 using System.Windows;
 using Clinic.Domain.Models;
@@ -13,7 +14,7 @@ public partial class SessionEditorWindow : Window
     {
         InitializeComponent();
         _patient = patient;
-        PatientNameText.Text = $"المريض: {patient.FullName} | رقم الملف: {patient.FileNumber}";
+        PatientNameText.Text = LocalizationManager.Format($"المريض: {patient.FullName} | رقم الملف: {patient.FileNumber}");
         SessionDate.SelectedDate = DateTime.Today;
         SessionType.SelectedIndex = 0;
         if (existingDraft is null) return;
