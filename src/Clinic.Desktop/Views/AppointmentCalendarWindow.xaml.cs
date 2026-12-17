@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Windows;
 using System.Windows.Controls;
 using Clinic.Domain.Models;
@@ -57,7 +58,7 @@ public partial class AppointmentCalendarWindow : Window
 
         AppointmentsGrid.ItemsSource = rows;
         RangeText.Text = $"{range.Start:dd/MM/yyyy} — {range.EndExclusive.AddDays(-1):dd/MM/yyyy}";
-        EmptyStateText.Text = rows.Length == 0 ? "لا توجد مواعيد في الفترة المحددة." : $"عدد المواعيد: {rows.Length}";
+        EmptyStateText.Text = rows.Length == 0 ? "لا توجد مواعيد في الفترة المحددة." : LocalizationManager.Format($"عدد المواعيد: {rows.Length}");
     }
 
     private static string StatusLabel(AppointmentStatus status) => status switch
