@@ -15,8 +15,12 @@ public static class FinanceSummaryCsv
         long expensesMinor,
         long netMinor,
         int paymentCount,
-        int expenseCount)
+        int expenseCount,
+        string languageCode)
     {
+        if (languageCode is not ("ar-EG" or "en-US"))
+            throw new ArgumentOutOfRangeException(nameof(languageCode), "The report language is not supported.");
+
         fromDate = fromDate.Date;
         toDate = toDate.Date;
         if (fromDate > toDate || toDate == DateTime.MaxValue.Date)
@@ -24,11 +28,15 @@ public static class FinanceSummaryCsv
         if (paymentsMinor < 0 || expensesMinor < 0 || paymentCount < 0 || expenseCount < 0)
             throw new ArgumentOutOfRangeException(nameof(paymentsMinor), "Finance summary totals and counts cannot be negative.");
 
+        var headers = languageCode == "ar-EG"
+            ? new[] { "التقرير", "تاريخ البداية", "تاريخ النهاية", "العملة", "إجمالي التحصيل", "إجمالي المصروفات", "الصافي", "عدد التحصيلات", "عدد المصروفات" }
+            : new[] { "Report", "PeriodStart", "PeriodEnd", "Currency", "CollectedTotal", "ExpenseTotal", "NetTotal", "PaymentCount", "ExpenseCount" };
+
         var rows = new[]
         {
-            "Report,PeriodStart,PeriodEnd,Currency,CollectedTotal,ExpenseTotal,NetTotal,PaymentCount,ExpenseCount",
+            string.Join(",", headers.Select(Csv)),
             string.Join(",",
-                Csv("Finance summary"),
+                Csv(languageCode == "ar-EG" ? "ملخص مالي" : "Finance summary"),
                 Csv(fromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 Csv(toDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)),
                 "EGP",
