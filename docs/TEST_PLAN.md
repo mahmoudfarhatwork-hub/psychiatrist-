@@ -1,5 +1,17 @@
 # Test plan and traceability — development preview 0.5.4
 
+## Current completion branch — source only, not verified
+
+Branch: `feat/v1-completion-no-actions`. It contains the bilingual language system, four theme modes, accessibility-name and focus foundations, in-memory PDF preview, aggregate-only Arabic/English CSV export, language-aware printing, the multi-resolution app icon, and an Arabic/English installer definition.
+
+- Test source inventory on this branch: 21 files and 60 `[Fact]`/`[Theory]` declarations.
+- Tests/builds/installer compilation/PDF runtime checks executed on this branch: **0**.
+- GitHub Actions started for this branch: **none**.
+- Manual acceptance on this branch: **0/38** recorded complete.
+- External release gates: **0/6** closed.
+
+The 54/54 PR #5 result and 14/14 historical WPF sandbox result below are evidence for the earlier PR #5 commit only. They do not verify PR #9 or this completion branch. Use [MANUAL_ACCEPTANCE_CHECKLIST_AR.md](MANUAL_ACCEPTANCE_CHECKLIST_AR.md) for the current 38 scenarios.
+
 ## Earlier PR #4 automated verification
 
 Windows Actions [run 47067699657](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47067699657), PR #4 head commit `b7af165e303dbe816a4aa953a7b82030584591e1`:
@@ -41,7 +53,7 @@ Windows Actions [run 47368053114](https://github.com/mahmoudfarhatwork-hub/psych
 | Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
 | Preview ZIP, installer, and test-results artifact upload | Passed |
 
-These are automated CI results for the exact PR #5 source head that was subsequently merged into `main`. The matching installed-app WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed **14/14 scenarios** on an ephemeral GitHub-hosted Windows 11 VM. An earlier 9/9 run on commit `2da457a` used an older, smaller scenario set and was superseded before merge. The 14 scenarios cover install, first-run setup, patient create/search/edit, clinical-history save/reload, session, appointment, finance, authentication, backup, encrypted storage, and uninstall with data preservation. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
+These are automated CI results for the exact PR #5 source head that was subsequently merged into `main`. The matching installed-app WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed **14/14 scenarios** on an ephemeral GitHub-hosted Windows 11 VM. An earlier 9/9 run on commit `2da457a` used an older, smaller scenario set and was superseded before merge. The 14 scenarios cover install, first-run setup, patient create/search/edit, clinical-history save/reload, session, appointment, finance, authentication, backup, encrypted storage, and uninstall with data preservation. This does not complete the 38 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
@@ -58,8 +70,10 @@ These are automated CI results for the exact PR #5 source head that was subseque
 | Backup and restore | SQLCipher-backed verification paths and clean-install restore tests | Full end-to-end failure injection and real Windows profile acceptance |
 | Automatic daily backups | PR #5 CI passed: encrypted daily archive creation/verification and retention tests | Multi-day/timezone/failure acceptance; timer runs only while app is open |
 | Installer | PR #5 CI passed: x64 build, install/uninstall smoke test, and program-file checks | Upgrade/reinstall on supported Windows environments; code signing |
-| Language/theme/accessibility | Partial Arabic RTL source | Complete EN/AR review, theme and accessibility |
-| PDF preview | Implemented in PR #7 source; not built or runtime-verified | Windows PDF fixtures, page navigation, malformed/password-protected files, memory behavior, and WPF acceptance |
+| Language/theme/accessibility | Source implementation on `feat/v1-completion-no-actions`; not executed | Windows visual acceptance, Narrator, keyboard-only, contrast and DPI checks |
+| PDF preview | Selectively ported to `feat/v1-completion-no-actions`; not built or runtime-verified | Windows PDF fixtures, page navigation, malformed/password-protected files, limits, memory behavior, and WPF acceptance |
+| Finance CSV export | Aggregate-only bilingual source implementation on the completion branch; not executed | Validate totals, privacy boundary, UTF-8 BOM, localized headings, failure paths, and spreadsheet compatibility |
+| Installer language and branding | Arabic/English Inno Setup metadata and multi-resolution icon connected in source | Compile on the pinned Inno Setup environment, install/upgrade/uninstall, verify icons and language selection |
 
 ## Required manual Windows acceptance (synthetic data only)
 
