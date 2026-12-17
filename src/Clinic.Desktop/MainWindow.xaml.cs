@@ -84,7 +84,12 @@ public partial class MainWindow : Window
     private void Localization_PropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(LocalizationManager.LanguageCode))
+        {
             UpdateTodayText();
+            PatientsGrid.Items.Refresh();
+            SessionsGrid.Items.Refresh();
+            AppointmentsGrid.Items.Refresh();
+        }
     }
 
     private void UpdateTodayText() =>
