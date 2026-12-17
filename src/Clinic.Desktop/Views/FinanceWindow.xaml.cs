@@ -1,11 +1,14 @@
 using Clinic.Desktop.Localization;
 using System.Globalization;
+using System.IO;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
+using Microsoft.Win32;
 
 namespace Clinic.Desktop.Views;
 
@@ -162,6 +165,71 @@ public partial class FinanceWindow : Window
             StatusText.Text = LocalizationManager.Format($"الفترة: {fromDate:dd/MM/yyyy} إلى {toDate:dd/MM/yyyy} — {summary.PaymentCount} تحصيل و{summary.ExpenseCount} مصروف");
         }
         catch (Exception ex) { ShowError(ex); }
+    }
+
+    private void ExportSummaryCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var fromDate = (FromDateInput.SelectedDate ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+        var toDate = (ToDateInput.SelectedDate ?? DateTime.Today).Date;
+        if (fromDate > toDate || toDate == DateTime.MaxValue.Date)
+        {
+            ShowMessage(LocalizationManager.Translate("نطاق التاريخ غير صالح. راجع تاريخ البداية والنهاية."));
+            return;
+        }
+
+        var start = new DateTimeOffset(fromDate, TimeZoneInfo.Local.GetUtcOffset(fromDate));
+        var endExclusiveDate = toDate.AddDays(1);
+        var end = new DateTimeOffset(endExclusiveDate, TimeZoneInfo.Local.GetUtcOffset(endExclusiveDate));
+
+        try
+        {
+            var summary = _finance.GetSummary(start, end);
+            var confirmed = MessageBox.Show(
+                LocalizationManager.Translate("سيحتوي ملف التصدير على إجماليات مالية مجمعة فقط، دون أسماء المرضى أو تفاصيل سريرية. احفظ الملف في مجلد محمي. هل تريد المتابعة؟"),
+                LocalizationManager.Translate("تأكيد تصدير الملخص المالي"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (confirmed != MessageBoxResult.Yes)
+                return;
+
+            var dialog = new SaveFileDialog
+            {
+                Title = LocalizationManager.Translate("حفظ الملخص المالي"),
+                Filter = "CSV (*.csv)|*.csv",
+                DefaultExt = ".csv",
+                AddExtension = true,
+                FileName = $"Clinic-Finance-Summary-{fromDate:yyyyMMdd}-{toDate:yyyyMMdd}.csv",
+                OverwritePrompt = true
+            };
+            if (dialog.ShowDialog(this) != true)
+                return;
+
+            var csv = FinanceSummaryCsv.Create(
+                fromDate, toDate,
+                summary.PaymentsMinor, summary.ExpensesMinor, summary.NetMinor,
+                summary.PaymentCount, summary.ExpenseCount);
+            var directory = Path.GetDirectoryName(dialog.FileName)
+                ?? throw new InvalidOperationException(LocalizationManager.Translate("المجلد المحدد غير صالح."));
+            var temporaryPath = Path.Combine(directory, $".{Path.GetFileName(dialog.FileName)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(temporaryPath, csv, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+                File.Move(temporaryPath, dialog.FileName, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath))
+                    File.Delete(temporaryPath);
+            }
+
+            var fromLabel = fromDate.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture);
+            var toLabel = toDate.ToString("dd/MM/yyyy", CultureInfo.CurrentCulture);
+            StatusText.Text = LocalizationManager.Format($"تم تصدير ملخص مجمع للفترة {fromLabel} إلى {toLabel}.");
+        }
+        catch (Exception ex)
+        {
+            ShowError(ex);
+        }
     }
 
     private void PrintReceipt_Click(object sender, RoutedEventArgs e)
