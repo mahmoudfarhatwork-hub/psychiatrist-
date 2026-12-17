@@ -63,7 +63,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     private static string NormalizeFormat(string format)
     {
         var index = 0;
-        return System.Text.RegularExpressions.Regex.Replace(format, @"\\{([^{}]+)\\}", match =>
+        return System.Text.RegularExpressions.Regex.Replace(format, @"\{([^{}]+)\}", match =>
         {
             var expression = match.Groups[1].Value;
             var colon = expression.IndexOf(':');
