@@ -54,7 +54,7 @@
             <DataGrid.Columns>
               <DataGridTextColumn Header="{loc:Tr Text='التشخيص'}" Binding="{Binding Description}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='الكود'}" Binding="{Binding Code}" Width="120"/>
-              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="120"/>
               <DataGridTextColumn Header="{loc:Tr Text='التاريخ'}" Binding="{Binding DiagnosedAt, StringFormat=dd/MM/yyyy}" Width="150"/>
             </DataGrid.Columns>
           </DataGrid>
@@ -94,7 +94,7 @@
             </Grid>
           </Border>
           <DataGrid x:Name="PlansGrid" Grid.Row="1" Margin="0,8" IsReadOnly="True" AutoGenerateColumns="False" SelectionChanged="PlansGrid_SelectionChanged">
-            <DataGrid.Columns><DataGridTextColumn Header="{loc:Tr Text='وصف الخطة'}" Binding="{Binding Description}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status}" Width="130"/><DataGridTextColumn Header="{loc:Tr Text='البداية'}" Binding="{Binding StartedAt}" Width="130"/><DataGridTextColumn Header="{loc:Tr Text='المراجعة'}" Binding="{Binding ReviewAt}" Width="130"/></DataGrid.Columns>
+            <DataGrid.Columns><DataGridTextColumn Header="{loc:Tr Text='وصف الخطة'}" Binding="{Binding Description}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="130"/><DataGridTextColumn Header="{loc:Tr Text='البداية'}" Binding="{Binding StartedAt}" Width="130"/><DataGridTextColumn Header="{loc:Tr Text='المراجعة'}" Binding="{Binding ReviewAt}" Width="130"/></DataGrid.Columns>
           </DataGrid>
           <Border Grid.Row="2" Background="White" CornerRadius="8" Padding="10">
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -104,7 +104,7 @@
             </Grid>
           </Border>
           <DataGrid x:Name="GoalsGrid" Grid.Row="3" Margin="0,8" IsReadOnly="True" AutoGenerateColumns="False">
-            <DataGrid.Columns><DataGridTextColumn Header="{loc:Tr Text='الهدف'}" Binding="{Binding GoalText}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='التقدم'}" Binding="{Binding ProgressStatus}" Width="140"/><DataGridTextColumn Header="{loc:Tr Text='ملاحظات'}" Binding="{Binding ReviewNotes}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='آخر تحديث'}" Binding="{Binding UpdatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/></DataGrid.Columns>
+            <DataGrid.Columns><DataGridTextColumn Header="{loc:Tr Text='الهدف'}" Binding="{Binding GoalText}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='التقدم'}" Binding="{Binding ProgressStatus, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="140"/><DataGridTextColumn Header="{loc:Tr Text='ملاحظات'}" Binding="{Binding ReviewNotes}" Width="2*"/><DataGridTextColumn Header="{loc:Tr Text='آخر تحديث'}" Binding="{Binding UpdatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/></DataGrid.Columns>
           </DataGrid>
           <TextBlock Grid.Row="4" x:Name="PlanStatusText" Foreground="#60716D" Margin="4,4"/>
         </Grid>
@@ -131,7 +131,7 @@
             <DataGrid.Columns>
               <DataGridTextColumn Header="{loc:Tr Text='نوع الموافقة'}" Binding="{Binding ConsentType}" Width="2*"/>
               <DataGridTextColumn Header="{loc:Tr Text='إصدار النموذج'}" Binding="{Binding FormVersion}" Width="130"/>
-              <DataGridTextColumn Header="{loc:Tr Text='طريقة التسجيل'}" Binding="{Binding Method}" Width="170"/>
+              <DataGridTextColumn Header="{loc:Tr Text='طريقة التسجيل'}" Binding="{Binding Method, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="170"/>
               <DataGridTextColumn Header="{loc:Tr Text='تاريخ التسجيل'}" Binding="{Binding RecordedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
               <DataGridCheckBoxColumn Header="{loc:Tr Text='مسحوبة'}" Binding="{Binding IsWithdrawn}" Width="90"/>
               <DataGridTextColumn Header="{loc:Tr Text='مستند التوقيع'}" Binding="{Binding EvidenceDisplayName}" Width="2*"/>
