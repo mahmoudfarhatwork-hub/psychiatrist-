@@ -742,7 +742,7 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             ["8f20a16e"] = ("وصفة طبية", "Medical Prescription"),
             ["780d5e99"] = ("هذه الوصفة سجل لما أدخله الطبيب، ولا يتضمن البرنامج توصية دوائية أو مراجعة تلقائية للجرعات.", "This prescription records information entered by the clinician. The application does not provide medication recommendations or automatic dose review."),
             ["9bd65f8e"] = ("مراجعة ملاحظات الجلسة — إصدار جديد", "Revise Session Notes — New Version"),
-            ["26c5f06b"] = ("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة.", "Session duration must be between 5 and 600 minutes.")
+            ["26c5f06b"] = ("مدة الجلسة يجب أن تكون من 5 إلى 600 دقيقة.", "Session duration must be between 5 and 600 minutes."),
             ["1b9ae0bb"] = ("English", "English"),
             ["d3049dcc"] = ("تعذر إكمال النسخ التلقائي. سيُعاد المحاولة لاحقًا؛ استخدم النسخ اليدوي عند الحاجة. ", "The automatic backup could not be completed. It will be retried later; use a manual backup when needed. "),
         };
