@@ -187,7 +187,7 @@ public partial class PrescriptionWindow : Window
                 Margin = new Thickness(0, 12, 0, 2)
             });
             document.Blocks.Add(new Paragraph(new Run(
-                LocalizationManager.Format($"الجرعة المدخلة: {item.Dose}    الطريق: {item.Route ?? "—LocalizationManager.Translate("}    التكرار: {item.Frequency ?? ")—LocalizationManager.Translate("}    المدة: {item.Duration ?? ")—"}"))));
+                LocalizationManager.Format($"الجرعة المدخلة: {item.Dose}    الطريق: {item.Route ?? "—"}    التكرار: {item.Frequency ?? "—"}    المدة: {item.Duration ?? "—"}"))));
             if (!string.IsNullOrWhiteSpace(item.Instructions))
                 document.Blocks.Add(new Paragraph(new Run(LocalizationManager.Format($"تعليمات الطبيب: {item.Instructions}"))));
         }
