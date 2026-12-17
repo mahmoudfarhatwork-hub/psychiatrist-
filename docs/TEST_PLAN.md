@@ -4,7 +4,7 @@
 
 Branch: `feat/v1-completion-no-actions`. It contains the bilingual language system, four theme modes, accessibility-name and focus foundations, in-memory PDF preview, aggregate-only Arabic/English CSV export, language-aware printing, the multi-resolution app icon, and an Arabic/English installer definition.
 
-- Test source inventory on this branch: 21 files and 60 `[Fact]`/`[Theory]` declarations.
+- Test source inventory on this branch: 22 files and 63 `[Fact]`/`[Theory]` declarations.
 - Tests/builds/installer compilation/PDF runtime checks executed on this branch: **0**.
 - GitHub Actions started for this branch: **none**.
 - Manual acceptance on this branch: **0/38** recorded complete.
