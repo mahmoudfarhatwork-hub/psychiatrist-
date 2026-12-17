@@ -1,4 +1,4 @@
-<Window x:Class="Clinic.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window Icon="{StaticResource ClinicWindowIcon}" x:Class="Clinic.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="{loc:Tr Text='Psychiatric Clinic | إدارة العيادة'}" Height="850" Width="1380" MinHeight="700" MinWidth="1100"
         WindowStartupLocation="CenterScreen" Background="{DynamicResource ThemeWindowBackgroundBrush}" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
