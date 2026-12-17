@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
@@ -157,5 +158,5 @@ public partial class CustomFieldsWindow : Window
     }
 
     private static void ShowError(Exception ex) => MessageBox.Show(
-        $"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+        LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
 }
