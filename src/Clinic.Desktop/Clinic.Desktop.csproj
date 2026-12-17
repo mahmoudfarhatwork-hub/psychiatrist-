@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\PsychiatricClinic.ico" />
+    <Resource Include="Assets\PsychiatricClinic.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Clinic.Domain\Clinic.Domain.csproj" />
