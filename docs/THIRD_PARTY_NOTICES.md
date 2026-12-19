@@ -1,26 +1,79 @@
-# Third-party dependencies and notices
+# إشعارات المكونات الخارجية والتراخيص — Psychiatric Clinic
 
-This is a source-level inventory and notice guide. It is not yet a complete generated dependency-license report for a production release.
+**الإصدار المستهدف:** 0.5.4 Development Preview  
+**حالة الوثيقة:** جرد آلي وملاحظات مراجعة؛ ليست موافقة قانونية ولا إثبات امتثال.
 
-## Managed packages
+## كيف يتكون الجرد
 
-- `Microsoft.Data.Sqlite.Core` 10.0.15.
-- `SQLitePCLRaw.provider.dynamic_cdecl` 2.1.11.
-- `System.Security.Cryptography.ProtectedData` 10.0.15.
-- Other direct/transitive packages are resolved by the .NET restore graph. Generate a full SPDX or equivalent package and license report for the exact Release lock/restore output before a production release.
+خط Windows CI ينشئ مع كل build ناجح:
+- CycloneDX JSON 1.6 لاعتماديات .NET المباشرة والمتعدية للمشاريع التشغيلية، مع مكونات ملفات التوزيعة وSHA-256 للملفات المنشورة والمثبت.
+- SPDX JSON 2.3 مشتق من CycloneDX.
+- ملفان منفصلان لـNuGet: جرد كامل لكل الحزم المباشرة والمتعدية في الحل، وتقرير آخر لحزم الثغرات فقط. لا يُستخدم مرشح الثغرات على الجرد الكامل حتى لا تختفي الحزم السليمة من قائمة الاعتماديات.
+- تقرير LICENSE-REVIEW.csv وLICENSE-REVIEW.md يربط كل مكتبة/إطار تشغيل ببيانات الترخيص وملف الترخيص النصي الموجود داخل الحزمة. أي مكون بلا بيانات ترخيص أو بلا نص ترخيص مطابق يمنع نجاح خطوة الجرد.
+- NATIVE-DEPENDENCIES.tsv المنشأ وقت بناء SQLCipher، لربط كل DLL أصلي بحزمة MSYS2 وإصدارها وبيانات الترخيص ومصدرها.
+- مجلد THIRD_PARTY_LICENSES الذي يحتوي على ملفات الترخيص الأصلية/المطابقة المعروفة: MIT وApache-2.0 لحزم NuGet وإطار .NET، Apache-2.0 لـOpenSSL، وملف SQLCipher الذي جاء من شجرة المصدر نفسها، إضافة إلى ملفات التراخيص التي تم جمعها من حزم MSYS2.
 
-## Native dependencies
+تُثبّت أدوات إنشاء SBOM بإصدارات محددة داخل المستودع/الـworkflow، ويُتحقق من SHA-256 لملف CycloneDX CLI قبل تشغيله. ملفات SBOM والتقارير تُرفق مع artifact البناء وتُنسخ إلى مجلد compliance داخل تطبيق Windows. يمكن فتحها من زر «التراخيص / Licenses» في الواجهة.
 
-- SQLCipher Community Edition v4.21.0, from official upstream source commit `367f8d64f4252a7c1dd478a56ebe4b31c66b1867`, built on Windows x64/MSYS2 UCRT64. Preserve the bundled SQLCipher copyright, license and disclaimer file.
-- OpenSSL native dependency built from the MSYS2 UCRT64 package. The current CI build metadata records OpenSSL package/version and the output includes the applicable Apache 2.0 notice file.
-- Other native DLLs discovered from the SQLCipher import table are copied into the distribution bundle; they must remain alongside the executable.
+## اعتماديات NuGet التشغيلية المعروفة
 
-## Distribution notes
+| المكون | الإصدار | الاستخدام |
+|---|---:|---|
+| Microsoft.Data.Sqlite.Core | 10.0.15 | طبقة SQLite الأساسية |
+| SQLitePCLRaw.provider.dynamic_cdecl | 2.1.11 | الربط الديناميكي بمزود SQLCipher |
+| System.Security.Cryptography.ProtectedData | 10.0.15 | حماية بيانات/مفاتيح Windows عبر DPAPI |
 
-- The self-contained ZIP includes the EXE, .NET runtime files, SQLCipher/OpenSSL DLLs, build metadata, and license notices.
-- The release-hardening branch builds a per-user Inno Setup installer. The installer is not code-signed at this stage; Windows SmartScreen may show an unknown-publisher warning.
-- Do not remove or rename native dependencies or license notices.
-- No commercial SQLCipher license code is embedded in the repository.
-- The CI build toolchain itself (MSYS2/Inno Setup) is not the same as the runtime payload. Review exact redistributed binary contents before release.
+الجرد الكامل الذي ينتجه CI هو المرجع للنسخ المباشرة والمتعدية والإصدارات الفعلية. الجدول التالي يوضح الحزم الأساسية المعروفة من المشروع، وليس بديلًا عن ملف الجرد الكامل.
 
-Before distributing a production application, generate a full managed and native dependency inventory from the exact Release artifact, review every notice and license, and make notices accessible to users. Do not commit private license codes, unverified native binaries, or patient data.
+## اعتماديات الاختبارات
+
+| المكون | الإصدار | ملاحظة |
+|---|---:|---|
+| Microsoft.NET.Test.Sdk | 17.14.1 | أداة تشغيل الاختبارات |
+| xunit | 2.9.3 | إطار الاختبار |
+| xunit.runner.visualstudio | 3.1.5 | تكامل xUnit مع test runner |
+
+اعتماديات الاختبار لا تُضمَّن في حزمة التشغيل المنشورة، ويستبعدها SBOM التشغيل النهائي من مشاريع الاختبار.
+
+## إطار التشغيل والحزم الأصلية Native
+
+- لأن التطبيق منشور self-contained، يسجل SBOM أيضًا إطاري التشغيل اللذين يحددهما `PsychiatricClinic.runtimeconfig.json` وهما `Microsoft.NETCore.App` و`Microsoft.WindowsDesktop.App` بالإصدار الفعلي داخل ملف runtimeconfig. تُرفق نسخة MIT معهما في `THIRD_PARTY_LICENSES/DotNet/MIT.txt`. لا يُثبت هذا وحده أن جميع مكونات إطار التشغيل وملاحظات الطرف الثالث قد راجعت قانونيًا؛ يجب أن تستمر مراجعة النصوص الأصلية.
+
+
+
+- SQLCipher Community Edition: المصدر المثبت هو الإصدار 4.21.0 عند commit المصدر 367f8d64f4252a7c1dd478a56ebe4b31c66b1867. ملف SQLCIPHER-LICENSE.txt يُنسخ من شجرة المصدر المستخدمة في البناء. يجب أن يراجع المختص النص الفعلي ويحدد تصنيفه القانوني النهائي قبل التوزيع.
+- OpenSSL: مكتبات وقت التشغيل التي يحددها فحص DLL dependencies تُسجل تحت حزم MSYS2 المالكة لها. ملف OPENSSL-APACHE-2.0.txt متوفر كإشعار Apache 2.0، لكن تقرير الاعتماديات يظل المرجع لتحديد الحزم والملفات التي أُدرجت فعلًا.
+- أي DLL أصلي إضافي لا يمكن ربطه بحزمة MSYS2 يظهر بسجل UNKNOWN؛ لا يجوز اعتباره معتمدًا أو تجاهله. يجب حسمه يدويًا.
+
+## أدوات البناء والمثبت
+
+- .NET SDK مضبوط في global.json على 10.0.404.
+- CycloneDX .NET tool مثبت محليًا بإصدار 6.3.2.
+- CycloneDX CLI المستخدم للتحقق والتحويل وإضافة بصمات الملفات مثبت بإصدار 0.33.1 وتُفحص بصمته قبل التشغيل.
+- SQLCipher يُبنى على Windows UCRT64 بواسطة MSYS2/GCC. ملف BUILD-TOOLCHAIN.txt يوثق إصدارات الحزم التي استُخدمت في هذا البناء؛ لا يعني ذلك أن كل أدوات البناء تُوزع مع التطبيق.
+- Inno Setup المستخدم لبناء المثبت مثبت على الإصدار **6.7.4** من الإصدار الرسمي المنشور في 28 أكتوبر 2026. لا يعتمد CI على Chocolatey أو أحدث إصدار متغير؛ ينزّل المثبت الرسمي مباشرة، ويتحقق من SHA-256 الثابت `a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c` ومن توقيع Authenticode الصالح باسم الناشر `Pyrsys B.V.` قبل تثبيته. يسجل الإصدار والبصمة والناشر في `INNO-SETUP-TOOLCHAIN.txt` داخل ملفات امتثال الإصدار. أداة البناء نفسها غير مضمّنة في التطبيق أو المثبت النهائي.
+- سياسة Inno Setup المنشورة تطلب من المستخدمين التجاريين شراء ترخيص، وتعرّف الأسئلة الشائعة المستخدم التجاري بأنه جهة هادفة للربح يتجاوز دخلها السنوي 5,000 دولار، أو مستقل يستخدمه في عمل ربحي ويتجاوز دخله السنوي 5,000 دولار. الأسئلة الشائعة تذكر أن شراء الترخيص ليس مطلوبًا بشكل صارم، لكنها تطلب دعم المشروع، وتذكر أن كل جهاز CI يشغّل المترجم في سياق استخدام تجاري يُحتسب مستخدمًا. كما تذكر أنه لا يُتوقع شراء الترخيص قبل أن تصبح المثبتات جاهزة للاستخدام الإنتاجي. هذه سياسة ناشر الأداة وليست استشارة قانونية؛ يجب على المالك حسم انطباقها على طريقة الاستخدام الحالية والمستقبلية بالرجوع إلى ملف LICENSE.TXT والشروط الرسمية:
+  - https://jrsoftware.org/inno-setup/downloads
+  - https://jrsoftware.org/inno-setup/purchase
+  - https://jrsoftware.org/inno-setup/faq
+
+ملفات الترخيص النصية المضمنة مأخوذة من بيانات SPDX الرسمية لـMIT وApache-2.0؛ وهي نصوص الترخيص القياسية، وليست إشعار حقوق نشر خاصًا بكل حزمة. يجب المحافظة كذلك على أي NOTICE أو attribution إضافي تصدره الحزمة نفسها.
+
+## ملاحظات التوقيع الرقمي
+
+يدعم خط الإصدار توقيع PsychiatricClinic.exe وsqlcipher.dll الذي يبنيه المشروع وPsychiatricClinic-Setup.exe باستخدام شهادة Windows Code Signing موثوقة، مع SHA-256 وختم زمني والتحقق من Authenticode. أسرار الشهادة لا تُمرر إلى Pull Requests.
+
+عند عدم إعداد شهادة موثوقة ينتج التقرير signature-status.json بالحالة not_configured، وتظل الملفات غير موقعة. هذا هو الوضع الافتراضي حاليًا حتى يضيف المالك أسرار الشهادة بنفسه. لا ترفع PFX أو كلمة مروره إلى المستودع أو المحادثة.
+
+تفاصيل إعداد الأسرار موجودة في CODE_SIGNING_SETUP_AR.md.
+
+## ما يلزم قبل إغلاق GATE-004
+
+1. تشغيل خط الإصدار بنجاح وتوليد CycloneDX وSPDX من نفس artifact المراد توزيعه، ومراجعة البصمات والمكونات.
+2. حل جميع سجلات الترخيص UNKNOWN أو NOASSERTION أو أي مكون Native غير معروف، وحفظ الإشعارات الأصلية المطلوبة في التوزيعة.
+3. مراجعة كل الترخيصات وشروط إعادة التوزيع يدويًا بواسطة مختص، وليس الاكتفاء ببيانات NuGet أو MSYS2.
+4. مراجعة سياسة Inno Setup وملف LICENSE.TXT، وتوثيق قرار المالك بشأن الترخيص عند الانتقال للإصدار الإنتاجي أو عند انطباق تعريف الاستخدام التجاري.
+5. تكوين شهادة موثوقة وتنفيذ توقيع ناجح والتحقق من السلسلة والختم الزمني، أو توثيق أن الإصدار غير موقع وعدم إغلاق البوابة.
+6. مطابقة SHA-256 للملفات بعد التوقيع مع manifest النهائي.
+
+**تنبيه:** توليد SBOM لا يثبت أن التطبيق آمن، ولا يثبت خلو المكونات من الثغرات، ولا يمنح إذنًا قانونيًا بالتوزيع. تقرير الثغرات في NuGet محدود بما يتيحه مصدر البيانات وقت تشغيل CI. مراجعة الترخيص النهائية ومسؤوليتها تقع على مالك التوزيعة والمراجع القانوني المختص.
