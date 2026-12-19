@@ -24,7 +24,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         if (!string.Equals(Path.GetExtension(destination), ".pcbackup", StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Backup extension must be .pcbackup.", nameof(destinationPath));
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
-        var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicBackup", Guid.NewGuid().ToString("N"));
+        var working = CreatePrivateWorkingDirectory("Backup");
         var tempArchive = destination + ".partial";
         Directory.CreateDirectory(working);
         try
@@ -85,7 +85,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
 
     public async Task<BackupManifest> VerifyBackupAsync(string backupPath, string? recoveryCode, CancellationToken cancellationToken = default)
     {
-        var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicVerify", Guid.NewGuid().ToString("N"));
+        var working = CreatePrivateWorkingDirectory("Verify");
         Directory.CreateDirectory(working);
         try
         {
@@ -181,7 +181,7 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
         var safetyBackup = Path.Combine(backupsDirectory, $"PreRestore-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.pcbackup");
         await CreateBackupAsync(safetyBackup, cancellationToken);
 
-        var working = Path.Combine(Path.GetTempPath(), "PsychiatricClinicRestore", Guid.NewGuid().ToString("N"));
+        var working = CreatePrivateWorkingDirectory("Restore");
         Directory.CreateDirectory(working);
         var stagedDatabase = database.DatabasePath + ".restore-staging";
         var stagedAttachments = attachmentsDirectory + ".restore-staging";
@@ -331,6 +331,21 @@ public sealed class BackupService(SqlCipherDatabase database, string attachments
             if (entry.Length > 1024L * 1024 * 1024)
                 throw new InvalidDataException("A backup entry exceeds the 1 GB safety limit.");
         }
+    }
+
+    private string CreatePrivateWorkingDirectory(string operation)
+    {
+        var backupRoot = Path.GetFullPath(backupsDirectory);
+        var dataRoot = Directory.GetParent(backupRoot)?.FullName
+            ?? throw new InvalidOperationException("Backup directory must be inside a clinic data root.");
+
+        WindowsDataDirectorySecurity.EnsurePrivateDirectory(dataRoot);
+        var stagingRoot = Path.Combine(dataRoot, ".staging");
+        WindowsDataDirectorySecurity.EnsurePrivateDirectory(stagingRoot);
+
+        var working = Path.Combine(stagingRoot, operation + "-" + Guid.NewGuid().ToString("N"));
+        WindowsDataDirectorySecurity.EnsurePrivateDirectory(working);
+        return working;
     }
 
     private void RecordBackup(string destination, long size, string hash)
