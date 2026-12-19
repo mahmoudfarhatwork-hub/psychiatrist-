@@ -103,6 +103,7 @@ public sealed class AutomaticBackupServiceTests
             Assert.True(File.Exists(first.BackupPath));
             Assert.Contains(first.Manifest.Files, x => x.RelativePath == "clinic.db");
             Assert.Contains(first.Manifest.Files, x => x.RelativePath == "recovery-envelope.json");
+            Assert.Empty(Directory.GetFileSystemEntries(paths.StagingPath));
         }
         finally
         {
