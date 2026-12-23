@@ -45,7 +45,7 @@ This tracker records the PR #9 repair changes now merged into `main` and the sep
 - [ ] If future policy permits attachment deletion, design a retention-aware audited purge workflow; current evidence attachments are intentionally retained.
 - [ ] After authorized verification, update this tracker with the actual build/test/CI results and current PR head SHAs.
 - [ ] Resolve CI runner provisioning issue before authorized verification.
-- [ ] Complete release signing, dependency-license inventory/SBOM, upgrade acceptance, independent security review, and clinician acceptance.
+- [ ] Complete release signing, dependency-license inventory/SBOM, upgrade acceptance and independent security/privacy software review. Clinician acceptance and clinic field testing are not software completion gates.
 
 ## Explicitly not done
 
