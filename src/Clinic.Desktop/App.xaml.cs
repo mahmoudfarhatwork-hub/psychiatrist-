@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Windows;
@@ -20,10 +21,11 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        LocalizationManager.Current.Initialize();
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         if (!OperatingSystem.IsWindows())
         {
-            MessageBox.Show("هذا البرنامج مخصص لنظام Windows.", "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(LocalizationManager.Translate("هذا البرنامج مخصص لنظام Windows."), "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
         }
@@ -36,7 +38,7 @@ public partial class App : System.Windows.Application
             catch (AbandonedMutexException) { _ownsInstanceMutex = true; }
             if (!_ownsInstanceMutex)
             {
-                MessageBox.Show("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية.",
+                MessageBox.Show(LocalizationManager.Translate("البرنامج مفتوح بالفعل على هذا الجهاز. استخدم النافذة الحالية بدل فتح نسخة ثانية."),
                     "Psychiatric Clinic", MessageBoxButton.OK, MessageBoxImage.Information);
                 Shutdown();
                 return;
@@ -66,8 +68,8 @@ public partial class App : System.Windows.Application
         catch (Exception ex)
         {
             // Never show or log connection strings, keys, patient data, or clinical notes.
-            MessageBox.Show($"تعذر تشغيل النظام بأمان.\n\n{ex.GetType().Name}: {ex.Message}\n\nلم يتم الرجوع إلى قاعدة بيانات غير مشفرة.",
-                "خطأ في بدء التشغيل", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(LocalizationManager.Format($"تعذر تشغيل النظام بأمان.\n\n{ex.GetType().Name}: {ex.Message}\n\nلم يتم الرجوع إلى قاعدة بيانات غير مشفرة."),
+                LocalizationManager.Translate("خطأ في بدء التشغيل"), MessageBoxButton.OK, MessageBoxImage.Error);
             _database?.Dispose();
             Shutdown(-1);
         }
@@ -116,8 +118,8 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show($"تعذر إعادة فتح العيادة بأمان.\n{ex.GetType().Name}: {ex.Message}",
-                "قفل التطبيق", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(LocalizationManager.Format($"تعذر إعادة فتح العيادة بأمان.\n{ex.GetType().Name}: {ex.Message}"),
+                LocalizationManager.Translate("قفل التطبيق"), MessageBoxButton.OK, MessageBoxImage.Error);
             oldWindow.Close();
             Shutdown(-1);
         }
@@ -125,6 +127,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        LocalizationManager.Current.Shutdown();
         _database?.Dispose();
         if (_ownsInstanceMutex)
         {
