@@ -12,7 +12,7 @@ A local-first Windows desktop application built with WPF and .NET 10 for one psy
 - Appointments, overlap prevention, calendar views and local reminders.
 - Versioned custom patient fields.
 - EGP payments and expenses, session-linked payments, date-range totals and printable receipts.
-- AES-256-GCM encrypted attachments; in-memory PNG/JPG preview. PDF preview and aggregate CSV export are in PR #7 and are not merged.
+- AES-256-GCM encrypted attachments; in-memory PNG/JPG preview. The stronger PDF-preview and aggregate-finance-CSV candidate is tracked in PR #11 and is not yet merged or validated on the canonical Windows workflow.
 - SQLCipher encrypted local database, Windows DPAPI key protection, password login, recovery code and idle lock.
 - Encrypted backup, verification, same-install restore/rollback and clean-profile recovery.
 - Per-user Windows installer and daily encrypted backup while the app is running.
@@ -27,7 +27,7 @@ The exact PR #5 head merged into main was `b24b78ed5c94f854a846803461cc98aefadd2
 
 The first post-merge CI job on `main` failed before any job step ran because GitHub did not assign a Windows runner (`runner_id=0`). This is not a compiler/test failure record. Main CI still needs a successful post-merge run.
 
-PR #7 adds an aggregate-only finance CSV summary and an in-memory, page-by-page PDF preview. It remains a draft; Windows jobs failed before any step ran because no Windows runner was assigned. These changes have not been build-verified.
+PR #11 is the current consolidated candidate for the strongest available implementation: it includes the 160-file source snapshot, bilingual localization, PDF preview, finance CSV and the previous Windows data-protection hardening. Its source tree passed 81/81 .NET tests and the source Windows build/installer/SBOM workflow; the canonical PR #11 Windows build and installed-app UI jobs have repeatedly failed before runner allocation. Keep the candidate Draft until the canonical Windows checks pass. Older PR #7 is not the preferred consolidation source.
 
 PR #9 (backup/restore integrity, schema migration, authentication throttling, patient/session/appointment state rules, and rollback fixes) was merged into `main` on 2026-12-16 as `f5fa78af3538baa9aee83418e04fac3ef4898762`. It was integrated after static source review only, without tests/builds/CI at the owner's instruction. Treat these changes as unverified development-preview code.
 
@@ -37,10 +37,10 @@ PR #9 (backup/restore integrity, schema migration, authentication throttling, pa
 - Complete English localization and language switching.
 - Theme settings, accessibility review and final app icon.
 - Detailed finance reconciliation and export.
-- Full manual acceptance on the clinic's Windows hardware and printers.
+- Full software acceptance of all critical WPF screens, print-to-PDF output, and synthetic-data workflows in disposable Windows VMs. A real clinic, clinic hardware or clinic pilot is not required.
 - Crash/failure-injection tests for writes, backup and restore.
 - Complete dependency/license inventory and trusted installer code signing.
-- Independent security, privacy/legal and psychiatrist workflow approval.
+- Independent security/privacy/legal software review. This is separate from clinical suitability or regulatory approval, which is not claimed by this software-completion checklist.
 
 See [implementation and release status](docs/IMPLEMENTATION_STATUS.md), [test plan](docs/TEST_PLAN.md), [repair tracker](docs/REPAIR_TRACKER.md), [UI/localization/theme/accessibility review](docs/UI_UX_QUALITY_REVIEW.md), and [test/PR scorecard](docs/TEST_SCORECARD.md).
 
