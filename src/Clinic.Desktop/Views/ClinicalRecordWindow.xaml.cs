@@ -1,3 +1,4 @@
+using Clinic.Desktop.Localization;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
@@ -39,7 +40,7 @@ public partial class ClinicalRecordWindow : Window
         var history = _repository.GetCurrentHistory(_patient.PatientId);
         if (history is null)
         {
-            HistoryVersionText.Text = "لا يوجد تاريخ سريري مسجل بعد. أول حفظ سيُنشئ الإصدار 1.";
+            HistoryVersionText.Text = LocalizationManager.Translate("لا يوجد تاريخ سريري مسجل بعد. أول حفظ سيُنشئ الإصدار 1.");
         }
         else
         {
@@ -53,7 +54,7 @@ public partial class ClinicalRecordWindow : Window
             AllergiesInput.Text = history.Allergies;
             CurrentMedicationsInput.Text = history.CurrentMedications;
             PreviousMedicationsInput.Text = history.PreviousMedications;
-            HistoryVersionText.Text = $"الإصدار الحالي: {history.VersionNo} — {history.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. أي حفظ سينشئ إصدارًا جديدًا.";
+            HistoryVersionText.Text = LocalizationManager.Format($"الإصدار الحالي: {history.VersionNo} — {history.CreatedAt.ToLocalTime():dd/MM/yyyy HH:mm}. أي حفظ سينشئ إصدارًا جديدًا.");
         }
         DiagnosesGrid.ItemsSource = _repository.ListDiagnoses(_patient.PatientId);
         MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
@@ -69,7 +70,7 @@ public partial class ClinicalRecordWindow : Window
             var versions = _repository.ListHistoryVersions(_patient.PatientId);
             if (versions.Count == 0)
             {
-                MessageBox.Show("لا توجد إصدارات سابقة للتاريخ الطبي والنفسي.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(LocalizationManager.Translate("لا توجد إصدارات سابقة للتاريخ الطبي والنفسي."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             var viewer = new ClinicalHistoryVersionsWindow(_patient.FullName, _patient.FileNumber, versions) { Owner = this };
@@ -87,8 +88,8 @@ public partial class ClinicalRecordWindow : Window
                 Clean(FamilySocialInput.Text), Clean(MedicalSummaryInput.Text), Clean(SurgeriesInput.Text),
                 Clean(ChronicConditionsInput.Text), Clean(AllergiesInput.Text), Clean(CurrentMedicationsInput.Text),
                 Clean(PreviousMedicationsInput.Text)));
-            HistoryVersionText.Text = $"تم حفظ الإصدار {version}. السجل السابق ما زال محفوظًا.";
-            MessageBox.Show("تم حفظ إصدار جديد من التاريخ الطبي والنفسي.", "تم الحفظ", MessageBoxButton.OK, MessageBoxImage.Information);
+            HistoryVersionText.Text = LocalizationManager.Format($"تم حفظ الإصدار {version}. السجل السابق ما زال محفوظًا.");
+            MessageBox.Show(LocalizationManager.Translate("تم حفظ إصدار جديد من التاريخ الطبي والنفسي."), LocalizationManager.Translate("تم الحفظ"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -107,7 +108,7 @@ public partial class ClinicalRecordWindow : Window
     {
         if (string.IsNullOrWhiteSpace(PlanDescriptionInput.Text))
         {
-            MessageBox.Show("أدخل وصف الخطة العلاجية.", "بيانات ناقصة", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(LocalizationManager.Translate("أدخل وصف الخطة العلاجية."), LocalizationManager.Translate("بيانات ناقصة"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
         try
@@ -120,7 +121,7 @@ public partial class ClinicalRecordWindow : Window
             PlanStartedInput.SelectedDate = DateTime.Today;
             PlanReviewInput.SelectedDate = null;
             PlansGrid.ItemsSource = _plans.ListPlans(_patient.PatientId);
-            PlanStatusText.Text = "تم إنشاء الخطة العلاجية.";
+            PlanStatusText.Text = LocalizationManager.Translate("تم إنشاء الخطة العلاجية.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -129,7 +130,7 @@ public partial class ClinicalRecordWindow : Window
     {
         if (PlansGrid.SelectedItem is not TreatmentPlan plan)
         {
-            MessageBox.Show("اختر خطة علاجية أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر خطة علاجية أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         try
@@ -137,7 +138,7 @@ public partial class ClinicalRecordWindow : Window
             _plans.AddGoal(plan.PlanId, GoalTextInput.Text);
             GoalTextInput.Clear();
             GoalsGrid.ItemsSource = _plans.ListGoals(plan.PlanId);
-            PlanStatusText.Text = "تمت إضافة الهدف للخطة.";
+            PlanStatusText.Text = LocalizationManager.Translate("تمت إضافة الهدف للخطة.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -146,7 +147,7 @@ public partial class ClinicalRecordWindow : Window
     {
         if (GoalsGrid.SelectedItem is not TreatmentGoal goal)
         {
-            MessageBox.Show("اختر هدفًا من الجدول أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر هدفًا من الجدول أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         try
@@ -154,7 +155,7 @@ public partial class ClinicalRecordWindow : Window
             var status = (GoalStatusInput.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "InProgress";
             _plans.UpdateGoal(goal.GoalId, status, Clean(GoalReviewNotesInput.Text));
             if (PlansGrid.SelectedItem is TreatmentPlan plan) GoalsGrid.ItemsSource = _plans.ListGoals(plan.PlanId);
-            PlanStatusText.Text = "تم تحديث متابعة الهدف.";
+            PlanStatusText.Text = LocalizationManager.Translate("تم تحديث متابعة الهدف.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -173,7 +174,7 @@ public partial class ClinicalRecordWindow : Window
             ConsentNotesInput.Clear();
             ConsentEvidenceAttachmentInput.SelectedIndex = -1;
             ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
-            ConsentStatusText.Text = "تم تسجيل الموافقة مع الاحتفاظ بنوع النموذج وإصداره وتاريخ التسجيل.";
+            ConsentStatusText.Text = LocalizationManager.Translate("تم تسجيل الموافقة مع الاحتفاظ بنوع النموذج وإصداره وتاريخ التسجيل.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -182,20 +183,20 @@ public partial class ClinicalRecordWindow : Window
     {
         if (ConsentsGrid.SelectedItem is not PatientConsent selected)
         {
-            MessageBox.Show("اختر موافقة من السجل أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر موافقة من السجل أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
         if (selected.IsWithdrawn)
         {
-            MessageBox.Show("تم سحب هذه الموافقة بالفعل.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("تم سحب هذه الموافقة بالفعل."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (MessageBox.Show("سيتم تسجيل سحب الموافقة مع الاحتفاظ بسجلها. هل تريد المتابعة؟", "تأكيد", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(LocalizationManager.Translate("سيتم تسجيل سحب الموافقة مع الاحتفاظ بسجلها. هل تريد المتابعة؟"), LocalizationManager.Translate("تأكيد"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         try
         {
             _consents.Withdraw(selected.ConsentId, Clean(ConsentNotesInput.Text));
             ConsentsGrid.ItemsSource = _consents.List(_patient.PatientId);
-            ConsentStatusText.Text = "تم تسجيل سحب الموافقة. لم يتم حذف السجل الأصلي.";
+            ConsentStatusText.Text = LocalizationManager.Translate("تم تسجيل سحب الموافقة. لم يتم حذف السجل الأصلي.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -209,7 +210,7 @@ public partial class ClinicalRecordWindow : Window
                 DiagnosisDescriptionInput.Text, Clean(DiagnosisCodeInput.Text), status, Clean(DiagnosisNotesInput.Text)));
             DiagnosisDescriptionInput.Clear(); DiagnosisCodeInput.Clear(); DiagnosisNotesInput.Clear();
             DiagnosesGrid.ItemsSource = _repository.ListDiagnoses(_patient.PatientId);
-            DiagnosisStatusText.Text = "تم تسجيل التشخيص.";
+            DiagnosisStatusText.Text = LocalizationManager.Translate("تم تسجيل التشخيص.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -223,7 +224,7 @@ public partial class ClinicalRecordWindow : Window
                 MedicationStartInput.SelectedDate is { } date ? DateOnly.FromDateTime(date) : null));
             MedicationNameInput.Clear(); MedicationDoseInput.Clear(); MedicationInstructionsInput.Clear(); MedicationStartInput.SelectedDate = null;
             MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
-            MedicationStatusText.Text = "تمت إضافة سجل الدواء. أدخل البيانات كما قررها الطبيب.";
+            MedicationStatusText.Text = LocalizationManager.Translate("تمت إضافة سجل الدواء. أدخل البيانات كما قررها الطبيب.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -232,15 +233,15 @@ public partial class ClinicalRecordWindow : Window
     {
         if (MedicationsGrid.SelectedItem is not PatientMedication selected)
         {
-            MessageBox.Show("حدد سجل دواء أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("حدد سجل دواء أولًا."), LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
-        if (MessageBox.Show("سيتم تسجيل الدواء كموقوف مع الاحتفاظ بسجله. هل تريد المتابعة؟", "تأكيد", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        if (MessageBox.Show(LocalizationManager.Translate("سيتم تسجيل الدواء كموقوف مع الاحتفاظ بسجله. هل تريد المتابعة؟"), LocalizationManager.Translate("تأكيد"), MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
         try
         {
             _repository.DiscontinueMedication(selected.MedicationId);
             MedicationsGrid.ItemsSource = _repository.ListMedications(_patient.PatientId);
-            MedicationStatusText.Text = "تم تسجيل إيقاف الدواء.";
+            MedicationStatusText.Text = LocalizationManager.Translate("تم تسجيل إيقاف الدواء.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -256,8 +257,8 @@ public partial class ClinicalRecordWindow : Window
             var document = BuildClinicalSummary();
             dialog.PrintDocument(((IDocumentPaginatorSource)document).DocumentPaginator,
                 $"Clinical-Summary-{_patient.FileNumber}");
-            MessageBox.Show("تم إرسال الملخص إلى الطابعة المختارة. يمكن اختيار Microsoft Print to PDF لحفظ نسخة PDF محلية.",
-                "تم الإرسال", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("تم إرسال الملخص إلى الطابعة المختارة. يمكن اختيار Microsoft Print to PDF لحفظ نسخة PDF محلية."),
+                LocalizationManager.Translate("تم الإرسال"), MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex) { ShowError(ex); }
         finally { NativeFileDialogActivityChanged?.Invoke(false); }
@@ -267,128 +268,128 @@ public partial class ClinicalRecordWindow : Window
     {
         var document = new FlowDocument
         {
-            FlowDirection = FlowDirection.RightToLeft,
+            FlowDirection = LocalizationManager.Current.FlowDirection,
             FontFamily = new System.Windows.Media.FontFamily("Arial"),
             FontSize = 12,
             PagePadding = new Thickness(42)
         };
-        AddReportHeading(document, "الملخص الطبي والنفسي");
-        AddReportLine(document, "اسم المريض", _patient.FullName);
-        AddReportLine(document, "رقم الملف", _patient.FileNumber);
-        AddReportLine(document, "تاريخ استخراج التقرير", DateTime.Now.ToString("dd/MM/yyyy HH:mm"));
+        AddReportHeading(document, LocalizationManager.Translate("الملخص الطبي والنفسي"));
+        AddReportLine(document, LocalizationManager.Translate("اسم المريض"), _patient.FullName);
+        AddReportLine(document, LocalizationManager.Translate("رقم الملف"), _patient.FileNumber);
+        AddReportLine(document, LocalizationManager.Translate("تاريخ استخراج التقرير"), DateTime.Now.ToString("dd/MM/yyyy HH:mm", LocalizationManager.Current.Culture));
 
-        AddReportHeading(document, "التاريخ الطبي والنفسي");
+        AddReportHeading(document, LocalizationManager.Translate("التاريخ الطبي والنفسي"));
         var history = _repository.GetCurrentHistory(_patient.PatientId);
         if (history is null)
-            AddReportLine(document, "الحالة", "لا يوجد تاريخ طبي أو نفسي مسجل.");
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا يوجد تاريخ طبي أو نفسي مسجل."));
         else
         {
-            AddReportLine(document, "الشكوى الأساسية", history.ChiefComplaint);
-            AddReportLine(document, "التاريخ النفسي السابق", history.PsychiatricHistory);
-            AddReportLine(document, "مسار الأعراض", history.SymptomCourse);
-            AddReportLine(document, "التاريخ العائلي والاجتماعي", history.FamilySocialHistory);
-            AddReportLine(document, "ملخص التاريخ الطبي", history.MedicalSummary);
-            AddReportLine(document, "العمليات السابقة", history.Surgeries);
-            AddReportLine(document, "الأمراض المزمنة", history.ChronicConditions);
-            AddReportLine(document, "الحساسية", history.Allergies);
-            AddReportLine(document, "الأدوية الحالية", history.CurrentMedications);
-            AddReportLine(document, "الأدوية السابقة", history.PreviousMedications);
-            AddReportLine(document, "رقم إصدار التاريخ", history.VersionNo.ToString());
+            AddReportLine(document, LocalizationManager.Translate("الشكوى الأساسية"), history.ChiefComplaint);
+            AddReportLine(document, LocalizationManager.Translate("التاريخ النفسي السابق"), history.PsychiatricHistory);
+            AddReportLine(document, LocalizationManager.Translate("مسار الأعراض"), history.SymptomCourse);
+            AddReportLine(document, LocalizationManager.Translate("التاريخ العائلي والاجتماعي"), history.FamilySocialHistory);
+            AddReportLine(document, LocalizationManager.Translate("ملخص التاريخ الطبي"), history.MedicalSummary);
+            AddReportLine(document, LocalizationManager.Translate("العمليات السابقة"), history.Surgeries);
+            AddReportLine(document, LocalizationManager.Translate("الأمراض المزمنة"), history.ChronicConditions);
+            AddReportLine(document, LocalizationManager.Translate("الحساسية"), history.Allergies);
+            AddReportLine(document, LocalizationManager.Translate("الأدوية الحالية"), history.CurrentMedications);
+            AddReportLine(document, LocalizationManager.Translate("الأدوية السابقة"), history.PreviousMedications);
+            AddReportLine(document, LocalizationManager.Translate("رقم إصدار التاريخ"), history.VersionNo.ToString());
         }
 
-        AddReportHeading(document, "التشخيصات المسجلة");
+        AddReportHeading(document, LocalizationManager.Translate("التشخيصات المسجلة"));
         var diagnoses = _repository.ListDiagnoses(_patient.PatientId);
-        if (diagnoses.Count == 0) AddReportLine(document, "الحالة", "لا توجد تشخيصات مسجلة.");
+        if (diagnoses.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد تشخيصات مسجلة."));
         foreach (var diagnosis in diagnoses)
         {
-            AddReportLine(document, "التشخيص", diagnosis.Description);
-            AddReportLine(document, "الكود", diagnosis.Code);
-            AddReportLine(document, "الحالة", diagnosis.Status);
-            AddReportLine(document, "التاريخ", diagnosis.DiagnosedAt.ToLocalTime().ToString("dd/MM/yyyy"));
-            AddReportLine(document, "ملاحظات", diagnosis.Notes);
+            AddReportLine(document, LocalizationManager.Translate("التشخيص"), diagnosis.Description);
+            AddReportLine(document, LocalizationManager.Translate("الكود"), diagnosis.Code);
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.TranslateToken(diagnosis.Status));
+            AddReportLine(document, LocalizationManager.Translate("التاريخ"), diagnosis.DiagnosedAt.ToLocalTime().ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("ملاحظات"), diagnosis.Notes);
         }
 
-        AddReportHeading(document, "سجل الأدوية");
+        AddReportHeading(document, LocalizationManager.Translate("سجل الأدوية"));
         var medications = _repository.ListMedications(_patient.PatientId);
-        if (medications.Count == 0) AddReportLine(document, "الحالة", "لا توجد سجلات أدوية.");
+        if (medications.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد سجلات أدوية."));
         foreach (var medication in medications)
         {
-            AddReportLine(document, "الدواء", medication.Name);
-            AddReportLine(document, "الجرعة المسجلة", medication.Dose);
-            AddReportLine(document, "الحالة", medication.Status);
-            AddReportLine(document, "التعليمات", medication.Instructions);
-            AddReportLine(document, "تاريخ البداية", medication.StartedAt?.ToString("dd/MM/yyyy"));
-            AddReportLine(document, "تاريخ النهاية", medication.EndedAt?.ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("الدواء"), medication.Name);
+            AddReportLine(document, LocalizationManager.Translate("الجرعة المسجلة"), medication.Dose);
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.TranslateToken(medication.Status));
+            AddReportLine(document, LocalizationManager.Translate("التعليمات"), medication.Instructions);
+            AddReportLine(document, LocalizationManager.Translate("تاريخ البداية"), medication.StartedAt?.ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("تاريخ النهاية"), medication.EndedAt?.ToString("dd/MM/yyyy"));
         }
 
-        AddReportHeading(document, "الخطط العلاجية والأهداف");
+        AddReportHeading(document, LocalizationManager.Translate("الخطط العلاجية والأهداف"));
         var plans = _plans.ListPlans(_patient.PatientId);
-        if (plans.Count == 0) AddReportLine(document, "الحالة", "لا توجد خطط علاجية مسجلة.");
+        if (plans.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد خطط علاجية مسجلة."));
         foreach (var plan in plans)
         {
-            AddReportLine(document, "الخطة", plan.Description);
-            AddReportLine(document, "حالة الخطة", plan.Status);
-            AddReportLine(document, "تاريخ البدء", plan.StartedAt.ToString("dd/MM/yyyy"));
-            AddReportLine(document, "موعد المراجعة", plan.ReviewAt?.ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("الخطة"), plan.Description);
+            AddReportLine(document, LocalizationManager.Translate("حالة الخطة"), LocalizationManager.TranslateToken(plan.Status));
+            AddReportLine(document, LocalizationManager.Translate("تاريخ البدء"), plan.StartedAt.ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("موعد المراجعة"), plan.ReviewAt?.ToString("dd/MM/yyyy"));
             foreach (var goal in _plans.ListGoals(plan.PlanId))
             {
-                AddReportLine(document, "الهدف", goal.GoalText);
-                AddReportLine(document, "حالة التقدم", goal.ProgressStatus);
-                AddReportLine(document, "ملاحظات المراجعة", goal.ReviewNotes);
+                AddReportLine(document, LocalizationManager.Translate("الهدف"), goal.GoalText);
+                AddReportLine(document, LocalizationManager.Translate("حالة التقدم"), LocalizationManager.TranslateToken(goal.ProgressStatus));
+                AddReportLine(document, LocalizationManager.Translate("ملاحظات المراجعة"), goal.ReviewNotes);
             }
         }
 
-        AddReportHeading(document, "التقييمات المسجلة");
+        AddReportHeading(document, LocalizationManager.Translate("التقييمات المسجلة"));
         var assessmentRepository = new SqliteAssessmentRepository(_repositoryDatabase);
         var assessments = assessmentRepository.ListForPatient(_patient.PatientId);
-        if (assessments.Count == 0) AddReportLine(document, "الحالة", "لا توجد تقييمات مسجلة.");
+        if (assessments.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد تقييمات مسجلة."));
         foreach (var assessment in assessments)
         {
-            AddReportLine(document, "اسم التقييم", $"{assessment.TemplateName} — الإصدار {assessment.TemplateVersion}");
-            AddReportLine(document, "التاريخ", assessment.TakenAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
-            AddReportLine(document, "الدرجة التي أدخلها الطبيب", assessment.TotalScore?.ToString() ?? "غير مسجلة");
-            AddReportLine(document, "ملاحظات", assessment.Notes);
+            AddReportLine(document, LocalizationManager.Translate("اسم التقييم"), LocalizationManager.Format($"{assessment.TemplateName} — الإصدار {assessment.TemplateVersion}"));
+            AddReportLine(document, LocalizationManager.Translate("التاريخ"), assessment.TakenAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm"));
+            AddReportLine(document, LocalizationManager.Translate("الدرجة التي أدخلها الطبيب"), assessment.TotalScore?.ToString() ?? LocalizationManager.Translate("غير مسجلة"));
+            AddReportLine(document, LocalizationManager.Translate("ملاحظات"), assessment.Notes);
         }
 
-        AddReportHeading(document, "الوصفات الطبية");
+        AddReportHeading(document, LocalizationManager.Translate("الوصفات الطبية"));
         var prescriptionRepository = new SqlitePrescriptionRepository(_repositoryDatabase);
         var prescriptions = prescriptionRepository.ListLatestForPatient(_patient.PatientId);
-        if (prescriptions.Count == 0) AddReportLine(document, "الحالة", "لا توجد وصفات مسجلة.");
+        if (prescriptions.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد وصفات مسجلة."));
         foreach (var prescription in prescriptions)
         {
-            AddReportLine(document, "الوصفة", $"الإصدار {prescription.VersionNo} — {prescription.IssuedAt.ToLocalTime():dd/MM/yyyy}");
-            AddReportLine(document, "ملاحظات الطبيب", prescription.Notes);
+            AddReportLine(document, LocalizationManager.Translate("الوصفة"), LocalizationManager.Format($"الإصدار {prescription.VersionNo} — {prescription.IssuedAt.ToLocalTime():dd/MM/yyyy}"));
+            AddReportLine(document, LocalizationManager.Translate("ملاحظات الطبيب"), prescription.Notes);
             foreach (var item in prescriptionRepository.ListItems(prescription.VersionId))
             {
-                AddReportLine(document, "الدواء", item.MedicationName);
-                AddReportLine(document, "الجرعة المدخلة", item.Dose);
-                AddReportLine(document, "الطريق", item.Route);
-                AddReportLine(document, "التكرار", item.Frequency);
-                AddReportLine(document, "المدة", item.Duration);
-                AddReportLine(document, "التعليمات", item.Instructions);
+                AddReportLine(document, LocalizationManager.Translate("الدواء"), item.MedicationName);
+                AddReportLine(document, LocalizationManager.Translate("الجرعة المدخلة"), item.Dose);
+                AddReportLine(document, LocalizationManager.Translate("الطريق"), item.Route);
+                AddReportLine(document, LocalizationManager.Translate("التكرار"), item.Frequency);
+                AddReportLine(document, LocalizationManager.Translate("المدة"), item.Duration);
+                AddReportLine(document, LocalizationManager.Translate("التعليمات"), item.Instructions);
             }
         }
 
-        AddReportHeading(document, "الموافقات والإقرارات");
+        AddReportHeading(document, LocalizationManager.Translate("الموافقات والإقرارات"));
         var consents = _consents.List(_patient.PatientId);
-        if (consents.Count == 0) AddReportLine(document, "الحالة", "لا توجد موافقات مسجلة.");
+        if (consents.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد موافقات مسجلة."));
         foreach (var consent in consents)
         {
-            AddReportLine(document, "نوع الموافقة", consent.ConsentType);
-            AddReportLine(document, "إصدار النموذج", consent.FormVersion);
-            AddReportLine(document, "تاريخ التسجيل", consent.RecordedAt.ToLocalTime().ToString("dd/MM/yyyy"));
-            AddReportLine(document, "الحالة", consent.IsWithdrawn ? "تم سحب الموافقة" : "سارية حسب السجل");
-            AddReportLine(document, "ملاحظات", consent.Notes);
+            AddReportLine(document, LocalizationManager.Translate("نوع الموافقة"), consent.ConsentType);
+            AddReportLine(document, LocalizationManager.Translate("إصدار النموذج"), consent.FormVersion);
+            AddReportLine(document, LocalizationManager.Translate("تاريخ التسجيل"), consent.RecordedAt.ToLocalTime().ToString("dd/MM/yyyy"));
+            AddReportLine(document, LocalizationManager.Translate("الحالة"), consent.IsWithdrawn ? LocalizationManager.Translate("تم سحب الموافقة") : LocalizationManager.Translate("سارية حسب السجل"));
+            AddReportLine(document, LocalizationManager.Translate("ملاحظات"), consent.Notes);
         }
 
-        AddReportHeading(document, "المرفقات");
+        AddReportHeading(document, LocalizationManager.Translate("المرفقات"));
         var attachments = _attachments.ListForPatient(_patient.PatientId);
-        if (attachments.Count == 0) AddReportLine(document, "الحالة", "لا توجد مرفقات.");
+        if (attachments.Count == 0) AddReportLine(document, LocalizationManager.Translate("الحالة"), LocalizationManager.Translate("لا توجد مرفقات."));
         foreach (var attachment in attachments)
-            AddReportLine(document, "ملف", $"{attachment.DisplayName} — {attachment.MediaType} — {attachment.CreatedAt.ToLocalTime():dd/MM/yyyy}");
+            AddReportLine(document, LocalizationManager.Translate("ملف"), $"{attachment.DisplayName} — {attachment.MediaType} — {attachment.CreatedAt.ToLocalTime():dd/MM/yyyy}");
 
         document.Blocks.Add(new Paragraph(new Run(
-            "هذا الملخص يعرض البيانات المسجلة في النظام وقت الطباعة، ولا يضيف تشخيصًا أو توصية طبية تلقائية."))
+            LocalizationManager.Translate("هذا الملخص يعرض البيانات المسجلة في النظام وقت الطباعة، ولا يضيف تشخيصًا أو توصية طبية تلقائية.")))
         {
             Margin = new Thickness(0, 22, 0, 0),
             FontSize = 10
@@ -421,7 +422,7 @@ public partial class ClinicalRecordWindow : Window
         {
             CheckFileExists = true,
             Multiselect = false,
-            Filter = "ملفات PDF وصور|*.pdf;*.png;*.jpg;*.jpeg;*.webp|كل الملفات|*.*"
+            Filter = LocalizationManager.Translate("ملفات PDF وصور|*.pdf;*.png;*.jpg;*.jpeg;*.webp|كل الملفات|*.*")
         };
         bool? selected;
         NativeFileDialogActivityChanged?.Invoke(true);
@@ -436,21 +437,21 @@ public partial class ClinicalRecordWindow : Window
         try
         {
             var file = new FileInfo(dialog.FileName);
-            if (!file.Exists) throw new FileNotFoundException("الملف المحدد غير موجود.");
+            if (!file.Exists) throw new FileNotFoundException(LocalizationManager.Translate("الملف المحدد غير موجود."));
             if (file.Length <= 0 || file.Length > 50L * 1024 * 1024)
-                throw new InvalidDataException("حجم المرفق يجب أن يكون أكبر من صفر ولا يتجاوز 50 ميجابايت.");
+                throw new InvalidDataException(LocalizationManager.Translate("حجم المرفق يجب أن يكون أكبر من صفر ولا يتجاوز 50 ميجابايت."));
 
-            AttachmentStatusText.Text = "جارٍ تشفير المرفق وحفظه...";
+            AttachmentStatusText.Text = LocalizationManager.Translate("جارٍ تشفير المرفق وحفظه...");
             LongOperationActivityChanged?.Invoke(true);
             await using var source = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.Read,
                 81920, FileOptions.Asynchronous | FileOptions.SequentialScan);
             var saved = await _attachments.AddForPatientAsync(_patient.PatientId, file.Name, source);
             RefreshAttachmentLists();
-            AttachmentStatusText.Text = $"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).";
+            AttachmentStatusText.Text = LocalizationManager.Format($"تم حفظ المرفق مشفّرًا: {saved.DisplayName} ({saved.PlainSize:N0} بايت).");
         }
         catch (Exception ex)
         {
-            AttachmentStatusText.Text = "تعذر حفظ المرفق.";
+            AttachmentStatusText.Text = LocalizationManager.Translate("تعذر حفظ المرفق.");
             ShowError(ex);
         }
         finally
@@ -465,7 +466,7 @@ public partial class ClinicalRecordWindow : Window
         try
         {
             RefreshAttachmentLists();
-            AttachmentStatusText.Text = "تم تحديث قائمة المرفقات.";
+            AttachmentStatusText.Text = LocalizationManager.Translate("تم تحديث قائمة المرفقات.");
         }
         catch (Exception ex) { ShowError(ex); }
     }
@@ -484,15 +485,16 @@ public partial class ClinicalRecordWindow : Window
     {
         if (AttachmentsGrid.SelectedItem is not PatientAttachment selected)
         {
-            MessageBox.Show("اختر مرفقًا من القائمة أولًا.", "معلومة", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(LocalizationManager.Translate("اختر مرفقًا من القائمة أولًا."),
+                LocalizationManager.Translate("معلومة"), MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        if (selected.MediaType is not ("image/png" or "image/jpeg"))
+        if (selected.MediaType is not ("image/png" or "image/jpeg" or "application/pdf"))
         {
             MessageBox.Show(
-                "المعاينة الداخلية متاحة حاليًا لصور PNG وJPG فقط. ملف PDF أو WEBP سيظل مشفرًا داخل النظام ولن يتم فتحه في برنامج خارجي.",
-                "نوع الملف غير مدعوم للمعاينة",
+                LocalizationManager.Translate("المعاينة الداخلية متاحة لصور PNG وJPG وملفات PDF فقط. ملف WEBP يظل مشفرًا داخل النظام ولا يُفتح في برنامج خارجي."),
+                LocalizationManager.Translate("نوع الملف غير مدعوم للمعاينة"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             return;
@@ -502,17 +504,31 @@ public partial class ClinicalRecordWindow : Window
         LongOperationActivityChanged?.Invoke(true);
         try
         {
-            AttachmentStatusText.Text = "جارٍ فك تشفير الصورة في الذاكرة والتحقق من بصمتها...";
+            AttachmentStatusText.Text = LocalizationManager.Translate("جارٍ فك تشفير المرفق والتحقق منه في الذاكرة...");
             var result = await _attachments.ReadForPatientAsync(_patient.PatientId, selected.AttachmentId);
             plaintext = result.Content;
-            var image = DecodeAttachmentPreview(plaintext, result.Attachment.MediaType);
-            var preview = new AttachmentPreviewWindow(result.Attachment.DisplayName, image) { Owner = this };
-            preview.ShowDialog();
-            AttachmentStatusText.Text = "انتهت المعاينة. لم يتم إنشاء ملف مؤقت غير مشفر.";
+
+            if (result.Attachment.MediaType == "application/pdf")
+            {
+                var pdfPreview = await PdfAttachmentPreviewWindow.CreateAsync(
+                    result.Attachment.DisplayName, plaintext);
+                System.Security.Cryptography.CryptographicOperations.ZeroMemory(plaintext);
+                plaintext = null;
+                pdfPreview.Owner = this;
+                pdfPreview.ShowDialog();
+            }
+            else
+            {
+                var image = DecodeAttachmentPreview(plaintext, result.Attachment.MediaType);
+                var preview = new AttachmentPreviewWindow(result.Attachment.DisplayName, image) { Owner = this };
+                preview.ShowDialog();
+            }
+
+            AttachmentStatusText.Text = LocalizationManager.Translate("انتهت المعاينة. لم يُنشأ ملف مؤقت غير مشفر.");
         }
         catch (Exception ex)
         {
-            AttachmentStatusText.Text = "تعذر معاينة المرفق أو فشل التحقق منه.";
+            AttachmentStatusText.Text = LocalizationManager.Translate("تعذرت معاينة المرفق أو فشل التحقق منه.");
             ShowError(ex);
         }
         finally
@@ -526,7 +542,7 @@ public partial class ClinicalRecordWindow : Window
     private static System.Windows.Media.Imaging.BitmapSource DecodeAttachmentPreview(byte[] content, string mediaType)
     {
         if (mediaType is not ("image/png" or "image/jpeg"))
-            throw new InvalidDataException("نوع الصورة غير مدعوم للمعاينة الداخلية.");
+            throw new InvalidDataException(LocalizationManager.Translate("نوع الصورة غير مدعوم للمعاينة الداخلية."));
 
         using var stream = new MemoryStream(content, writable: false);
         var decoder = System.Windows.Media.Imaging.BitmapDecoder.Create(
@@ -534,14 +550,14 @@ public partial class ClinicalRecordWindow : Window
             System.Windows.Media.Imaging.BitmapCreateOptions.PreservePixelFormat,
             System.Windows.Media.Imaging.BitmapCacheOption.OnDemand);
         if (decoder.Frames.Count == 0)
-            throw new InvalidDataException("ملف الصورة لا يحتوي على إطار صالح.");
+            throw new InvalidDataException(LocalizationManager.Translate("ملف الصورة لا يحتوي على إطار صالح."));
 
         var frame = decoder.Frames[0];
         var width = frame.PixelWidth;
         var height = frame.PixelHeight;
         if (width <= 0 || height <= 0 || width > 16000 || height > 16000 ||
             checked((long)width * height) > 40_000_000)
-            throw new InvalidDataException("أبعاد الصورة أكبر من حد المعاينة الآمن.");
+            throw new InvalidDataException(LocalizationManager.Translate("أبعاد الصورة أكبر من حد المعاينة الآمن."));
 
         stream.Position = 0;
         var image = new System.Windows.Media.Imaging.BitmapImage();
@@ -559,5 +575,5 @@ public partial class ClinicalRecordWindow : Window
     }
 
     private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    private static void ShowError(Exception ex) => MessageBox.Show($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}", "خطأ", MessageBoxButton.OK, MessageBoxImage.Error);
+    private static void ShowError(Exception ex) => MessageBox.Show(LocalizationManager.Format($"تعذر إتمام العملية.\n{ex.GetType().Name}: {ex.Message}"), LocalizationManager.Translate("خطأ"), MessageBoxButton.OK, MessageBoxImage.Error);
 }
