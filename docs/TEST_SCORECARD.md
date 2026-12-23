@@ -14,7 +14,7 @@ Static inspection of the current `main` source found:
 | `[Fact]` / `[Theory]` declarations | 56 |
 | Post-PR #9 automated result on current main | No successful run found |
 | Current-main verification completion | **0% evidenced** |
-| Manual acceptance scenarios | 0/31 recorded as passed |
+| Manual software acceptance scenarios (synthetic data / Windows VM) | 0/31 recorded as passed |
 | External release gates | 0/6 recorded as closed |
 
 The 56 declarations indicate that test code exists; they do **not** measure line coverage, branch coverage, or test effectiveness. No current code-coverage report was found. A percentage for code coverage cannot be calculated honestly from the available evidence.
@@ -40,9 +40,9 @@ Percentages below intentionally distinguish source presence from executed verifi
 
 - **Historical PR #5 verification: 100% of its recorded 54 .NET tests and 14 UI sandbox scenarios passed.** This is not a current-main score.
 - **Current-main automated verification after PR #9: 0% evidenced.** No successful test/build result is attached to the current main head.
-- **Manual acceptance: 0/31 = 0% recorded complete.**
+- **Manual software acceptance: 0/31 = 0% recorded complete.** These are software tests on disposable Windows VMs with synthetic records, not clinic field trials.
 - **Independent release gates: 0/6 = 0% recorded closed.**
-- **Test-suite design breadth: approximately 65/100 (static estimate only).** Coverage exists for repository workflows, database/schema behavior, backup and restore, SQLCipher runtime behavior, appointment/assessment/prescription rules, finance, consent, custom fields, and login throttling. Gaps remain in full UI behavior, post-PR #9 regression execution, localization, themes, accessibility, PDF/CSV integration (still in PR #7), real printer/device acceptance, upgrades, and failure injection on clinic hardware.
+- **Test-suite design breadth: approximately 65/100 (static estimate only).** Coverage exists for repository workflows, database/schema behavior, backup and restore, SQLCipher runtime behavior, appointment/assessment/prescription rules, finance, consent, custom fields, and login throttling. Gaps remain in full UI behavior, post-PR #9 regression execution, localization, themes, accessibility, PDF/CSV integration (still in PR #7), print-to-PDF verification, upgrades, and failure injection in disposable Windows environments.
 
 The 65/100 figure is a qualitative review estimate, not a measured coverage percentage or a claim that 65% of code is tested.
 

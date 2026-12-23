@@ -41,7 +41,7 @@ Windows Actions [run 47368053114](https://github.com/mahmoudfarhatwork-hub/psych
 | Schema-version compatibility | Passed; older/newer schema markers and an existing unmarked database are rejected without rewriting or initializing over them |
 | Preview ZIP, installer, and test-results artifact upload | Passed |
 
-These are automated CI results for the exact PR #5 source head that was subsequently merged into `main`. The matching installed-app WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed **14/14 scenarios** on an ephemeral GitHub-hosted Windows 11 VM. An earlier 9/9 run on commit `2da457a` used an older, smaller scenario set and was superseded before merge. The 14 scenarios cover install, first-run setup, patient create/search/edit, clinical-history save/reload, session, appointment, finance, authentication, backup, encrypted storage, and uninstall with data preservation. This does not complete the 31 manual clinic acceptance scenarios, nor upgrade/reinstall, clinic-device, printer, security, legal, or clinical review. The daily-backup scheduler operates only while the WPF application is running.
+These are automated CI results for the exact PR #5 source head that was subsequently merged into `main`. The matching installed-app WPF UI sandbox [run 47368053110](https://github.com/mahmoudfarhatwork-hub/psychiatrist-/actions/runs/47368053110) passed **14/14 scenarios** on an ephemeral GitHub-hosted Windows 11 VM. An earlier 9/9 run on commit `2da457a` used an older, smaller scenario set and was superseded before merge. The 14 scenarios cover install, first-run setup, patient create/search/edit, clinical-history save/reload, session, appointment, finance, authentication, backup, encrypted storage, and uninstall with data preservation. This does not complete the 31 manual software acceptance scenarios, nor upgrade/reinstall, print-to-PDF, accessibility, security or privacy review. Those checks use disposable Windows VMs and synthetic data; a clinic device, real printer or clinician workflow approval is not required. The daily-backup scheduler operates only while the WPF application is running.
 
 ## Module verification status
 
@@ -53,7 +53,7 @@ These are automated CI results for the exact PR #5 source head that was subseque
 | Consent and evidence | SQLCipher integration test and DB constraints | Manual PDF/image evidence and withdrawal workflow |
 | Assessment/prescription | Rule tests and schema checks | UI workflow, printing, history review |
 | Appointments | Range/rule tests and schema checks | Manual calendar, overlap and reminders |
-| Finance | SQLCipher-backed integration and rules | Manual receipt printing, actual printer, finance totals |
+| Finance | SQLCipher-backed integration and rules | Manual receipt rendering/print-to-PDF and finance-total reconciliation with synthetic data |
 | Attachments | AES-GCM integrity and preview tests | Manual preview, memory cleanup, crash behavior |
 | Backup and restore | SQLCipher-backed verification paths and clean-install restore tests | Full end-to-end failure injection and real Windows profile acceptance |
 | Automatic daily backups | PR #5 CI passed: encrypted daily archive creation/verification and retention tests | Multi-day/timezone/failure acceptance; timer runs only while app is open |
@@ -80,7 +80,7 @@ These are automated CI results for the exact PR #5 source head that was subseque
 15. Install over a previous version, upgrade, uninstall, and reinstall; verify patient data under `%LOCALAPPDATA%\PsychiatricClinic` is not silently deleted.
 16. Disconnect the network and repeat core workflows.
 17. Review local file ACLs, BitLocker/device protection, crash dumps, clipboard, screen lock, and backup storage.
-18. Complete independent security/privacy/legal review and clinic workflow acceptance.
+18. Complete independent security/privacy/legal software review; clinic workflow approval is outside the software completion scope.
 
 No real patient information should be used before every release gate is completed and approved.
 
@@ -88,7 +88,7 @@ No real patient information should be used before every release gate is complete
 ## Installed WPF UI sandbox on a separate GitHub-hosted Windows VM — passed
 
 Workflow: .github/workflows/windows-ui-sandbox.yml  
-Runner: windows-2025. GitHub provisions a fresh virtual machine for each job; the runner profile and synthetic clinic data are removed during cleanup. This is a disposable CI VM, not a dedicated clinic computer or a physical-device compatibility test.
+Runner: windows-2025. GitHub provisions a fresh virtual machine for each job; the runner profile and synthetic application data are removed during cleanup. This is a disposable CI VM, not a clinic computer; no physical-device compatibility claim is made.
 
 The workflow builds the pinned SQLCipher native runtime, publishes the self-contained x64 application, compiles the Inno Setup installer, installs it in the runner, and drives the real WPF windows with Windows UI Automation. It covers:
 
@@ -104,7 +104,7 @@ The workflow builds the pinned SQLCipher native runtime, publishes the self-cont
 
 The workflow writes a JSON report to the artifact named psychiatric-clinic-windows-ui-sandbox. Verified on source commit `b24b78ed5c94f854a846803461cc98aefadd2b70`: run 47368053110 completed successfully, and its report records 14 passed scenarios with `status: passed` and no failure. The older run 47356758787 on commit `2da457a` recorded 9 scenarios from the earlier script revision. A failed UI Automation interaction remains a failure to investigate, not a reason to mark the test as passed or skip the workflow.
 
-This automated UI journey does not cover all clinical and administrative paths, actual printers, multi-day scheduling, failure injection at every restore phase, accessibility with assistive technologies, or the clinic's target hardware. Those remain manual acceptance tests.
+This automated UI journey does not cover all administrative paths, print-to-PDF output, multi-day scheduling, failure injection at every restore phase or accessibility with assistive technologies. Those remain software acceptance checks in disposable Windows VMs; real clinic hardware and actual printers are excluded.
 
 ## Current repair branches — tests intentionally not started
 
@@ -114,6 +114,6 @@ PR #7 (feat/v1-product-completion) adds in-memory PDF preview and aggregate-only
 
 PR #9 is merged but runtime-unverified. PR #7 remains Draft, unmerged, and diverged from the updated `main` baseline; its changes require conflict/integration resolution before a merge decision. No tests/builds/CI are to be started during this review, per the owner's instruction.
 
-## Full manual acceptance checklist
+## Full manual software acceptance checklist
 
 See docs/MANUAL_ACCEPTANCE_CHECKLIST_AR.md for 31 manual scenarios and six release gates, with expected results and sign-off requirements. Every case must record Pass, Fail, or Blocked and attach evidence that contains no personal health information.
