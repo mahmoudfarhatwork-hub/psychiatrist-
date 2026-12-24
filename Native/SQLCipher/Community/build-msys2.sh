@@ -10,6 +10,42 @@ OUTPUT_DIR="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE is required}/Native/SQLCipher/C
 
 rm -rf "$WORK_ROOT" "$OUTPUT_DIR"
 mkdir -p "$WORK_ROOT" "$OUTPUT_DIR"
+mkdir -p "$OUTPUT_DIR/THIRD_PARTY_LICENSES/NuGet" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/OpenSSL" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/DotNet"
+cp "$GITHUB_WORKSPACE/docs/licenses/MIT.txt" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/NuGet/MIT.txt"
+cp "$GITHUB_WORKSPACE/docs/licenses/Apache-2.0.txt" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/NuGet/Apache-2.0.txt"
+cp "$GITHUB_WORKSPACE/docs/licenses/MIT.txt" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/DotNet/MIT.txt"
+DEPENDENCIES_FILE="$OUTPUT_DIR/NATIVE-DEPENDENCIES.tsv"
+printf 'File\tPackage\tVersion\tLicenses\tURL\n' > "$DEPENDENCIES_FILE"
+
+record_runtime_dependency() {
+  local filename="$1"
+  local package="$2"
+  local package_info version licenses url license_path license_name
+  package_info="$(pacman -Qi "$package" 2>/dev/null || true)"
+  version="$(printf '%s\n' "$package_info" | awk -F ': ' '/^Version[[:space:]]*:/ { print $2; exit }')"
+  licenses="$(printf '%s\n' "$package_info" | awk -F ': ' '/^Licenses[[:space:]]*:/ { print $2; exit }')"
+  url="$(printf '%s\n' "$package_info" | awk -F ': ' '/^URL[[:space:]]*:/ { print $2; exit }')"
+  [[ -n "$version" ]] || version="UNKNOWN"
+  [[ -n "$licenses" ]] || licenses="UNKNOWN"
+  [[ -n "$url" ]] || url="UNKNOWN"
+
+  if [[ -n "${LICENSE_COPIED[$package]:-}" ]]; then
+    :
+  else
+    mkdir -p "$OUTPUT_DIR/THIRD_PARTY_LICENSES/$package"
+    while IFS= read -r license_path; do
+      [[ -f "$license_path" ]] || continue
+      license_name="$(basename "$license_path")"
+      cp "$license_path" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/$package/$license_name"
+    done < <(pacman -Qlq "$package" 2>/dev/null | grep '/share/licenses/' || true)
+    LICENSE_COPIED["$package"]=1
+  fi
+
+  printf '%s\t%s\t%s\t%s\t%s\n' "$filename" "$package" "$version" "$licenses" "$url" >> "$DEPENDENCIES_FILE"
+}
+
+declare -A LICENSE_COPIED=()
+
 
 git clone --depth 1 --branch "$SQLCIPHER_TAG" https://github.com/sqlcipher/sqlcipher.git "$SOURCE_DIR"
 actual_commit="$(git -C "$SOURCE_DIR" rev-parse HEAD)"
@@ -58,6 +94,12 @@ copy_dependencies() {
       exit 1
     fi
     cp "/ucrt64/bin/$dependency" "$OUTPUT_DIR/$dependency"
+    package_owner="$(pacman -Qoq "/ucrt64/bin/$dependency" 2>/dev/null | head -n 1 || true)"
+    if [[ -z "$package_owner" ]]; then
+      printf '%s\tUNKNOWN\tUNKNOWN\tUNKNOWN\tUNKNOWN\n' "$dependency" >> "$DEPENDENCIES_FILE"
+    else
+      record_runtime_dependency "$dependency" "$package_owner"
+    fi
     copy_dependencies "$OUTPUT_DIR/$dependency"
   done < <(objdump -p "$image" | awk '/DLL Name:/ { print $3 }')
 }
@@ -70,7 +112,9 @@ if ! objdump -p "$OUTPUT_DIR/sqlcipher.dll" | grep -q 'sqlite3_open_v2'; then
 fi
 
 cp "$SOURCE_DIR/LICENSE.txt" "$OUTPUT_DIR/SQLCIPHER-LICENSE.txt"
+printf '%s\t%s\t%s\t%s\t%s\n' "sqlcipher.dll" "SQLCipher Community Edition" "$SQLCIPHER_TAG" "BSD-style; see SQLCIPHER-LICENSE.txt" "https://github.com/sqlcipher/sqlcipher" >> "$DEPENDENCIES_FILE"
 curl --fail --location --silent --show-error https://www.apache.org/licenses/LICENSE-2.0.txt -o "$OUTPUT_DIR/OPENSSL-APACHE-2.0.txt"
+cp "$OUTPUT_DIR/OPENSSL-APACHE-2.0.txt" "$OUTPUT_DIR/THIRD_PARTY_LICENSES/OpenSSL/Apache-2.0.txt"
 
 {
   echo "SQLCipher: $SQLCIPHER_TAG"
@@ -81,7 +125,19 @@ curl --fail --location --silent --show-error https://www.apache.org/licenses/LIC
   echo "Target: Windows x64 / UCRT64"
   echo "Configuration: Community Edition source, SQLITE_HAS_CODEC, TEMP_STORE=2, OpenSSL crypto provider"
   echo "The SQLCipher and OpenSSL license/notice files are included in this directory."
+  echo ""
+  echo "Build toolchain package versions:"
+  for package in base-devel git curl tcl perl mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-autotools; do
+    pacman -Q "$package" 2>/dev/null || echo "$package UNKNOWN"
+  done
 } > "$OUTPUT_DIR/BUILD-METADATA.txt"
+
+{
+  echo "Build-time packages used by this CI native build (not all are redistributed):"
+  for package in base-devel git curl tcl perl mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-binutils mingw-w64-ucrt-x86_64-openssl mingw-w64-ucrt-x86_64-autotools; do
+    pacman -Q "$package" 2>/dev/null || echo "$package UNKNOWN"
+  done
+} > "$OUTPUT_DIR/BUILD-TOOLCHAIN.txt"
 
 echo "SQLCipher Community Edition built and staged at $OUTPUT_DIR"
 ls -lh "$OUTPUT_DIR"

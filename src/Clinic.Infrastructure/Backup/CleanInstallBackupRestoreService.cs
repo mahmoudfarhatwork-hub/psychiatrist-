@@ -48,6 +48,7 @@ public sealed class CleanInstallBackupRestoreService
         {
             BackupService.ValidateArchiveLimits(archivePath);
             Directory.CreateDirectory(stagingRoot);
+            WindowsDataDirectorySecurity.EnsurePrivateDirectory(stagingRoot);
             ZipFile.ExtractToDirectory(archivePath, stagingRoot, overwriteFiles: false);
 
             var stagedDatabase = Path.Combine(stagingRoot, "clinic.db");

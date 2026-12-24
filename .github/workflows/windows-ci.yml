@@ -17,10 +17,12 @@ concurrency:
 jobs:
   build-and-test:
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
 
       - uses: msys2/setup-msys2@v2
         with:
@@ -60,6 +62,11 @@ jobs:
       - name: Restore
         run: dotnet restore PsychiatricClinic.sln
 
+      - name: Export resolved NuGet dependency and vulnerability inventory
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -File scripts/Export-NuGetDependencyInventory.ps1 -SolutionPath PsychiatricClinic.sln -OutputPath artifacts/compliance/nuget-dependency-inventory.json -VulnerabilityOutputPath artifacts/compliance/nuget-vulnerability-audit.json
+
       - name: Build Release
         run: dotnet build PsychiatricClinic.sln --configuration Release --no-restore
 
@@ -69,12 +76,58 @@ jobs:
       - name: Publish self-contained Windows x64 preview
         run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false --output publish/windows-x64
 
+      - name: Remove standalone .NET dump helper from release package
+        shell: pwsh
+        run: |
+          $dumpHelper = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64/createdump.exe"
+          if (Test-Path -LiteralPath $dumpHelper) {
+            Remove-Item -LiteralPath $dumpHelper -Force
+          }
+          if (Test-Path -LiteralPath $dumpHelper) {
+            throw "The standalone .NET dump helper must not be shipped with the clinic app."
+          }
+      - name: Sign and verify application binaries before building the installer
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_PFX_BASE64: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_PFX_BASE64 || '' }}
+          WINDOWS_CODESIGN_PFX_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_PFX_PASSWORD || '' }}
+          WINDOWS_CODESIGN_EXPECTED_SUBJECT: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_EXPECTED_SUBJECT || '' }}
+        run: pwsh -NoProfile -File scripts/Sign-Release.ps1 -Phase Binaries
+
+
+      - name: Install verified, pinned Inno Setup compiler
+        shell: pwsh
+        run: |
+          $innoVersion = "6.7.4"
+          $innoInstaller = Join-Path $env:RUNNER_TEMP "innosetup-$innoVersion.exe"
+          $innoUri = "https://github.com/jrsoftware/issrc/releases/download/is-6_7_4/innosetup-6.7.4.exe"
+          $expectedSha256 = "a549929319f9120716677c685535ca4671e4b937b5fdc87e2585f32d8eb30e8c"
+          Invoke-WebRequest -Uri $innoUri -OutFile $innoInstaller
+          $actualSha256 = (Get-FileHash -LiteralPath $innoInstaller -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actualSha256 -ne $expectedSha256) { throw "Inno Setup installer SHA-256 mismatch." }
+          $signature = Get-AuthenticodeSignature -FilePath $innoInstaller
+          if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notlike "*Pyrsys B.V.*") {
+            throw "Inno Setup publisher signature is invalid or does not match Pyrsys B.V."
+          }
+          $install = Start-Process -FilePath $innoInstaller -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Inno Setup installation failed with exit code $($install.ExitCode)." }
+          $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
+          if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw "Pinned Inno Setup compiler was not installed." }
+          $metadataDir = Join-Path $env:GITHUB_WORKSPACE "artifacts/compliance"
+          New-Item -ItemType Directory -Path $metadataDir -Force | Out-Null
+          @(
+            "Inno Setup version: $innoVersion"
+            "Official release: $innoUri"
+            "Installer SHA-256: $actualSha256"
+            "Authenticode status: $($signature.Status)"
+            "Publisher: $($signature.SignerCertificate.Subject)"
+          ) | Set-Content -LiteralPath (Join-Path $metadataDir "INNO-SETUP-TOOLCHAIN.txt") -Encoding utf8
+
       - name: Build per-user Windows installer
         shell: pwsh
         run: |
-          choco install innosetup --no-progress -y
           $compiler = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6/ISCC.exe"
-          if (-not (Test-Path $compiler)) { throw "Inno Setup compiler was not installed." }
+          if (-not (Test-Path -LiteralPath $compiler -PathType Leaf)) { throw "Pinned Inno Setup compiler was not installed." }
           $appVersion = (dotnet msbuild src/Clinic.Desktop/Clinic.Desktop.csproj -getProperty:Version -nologo).Trim()
           if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($appVersion)) { throw "Unable to read the application version from Directory.Build.props." }
           & $compiler "/DAppVersion=$appVersion" "installer/PsychiatricClinic.iss"
@@ -93,8 +146,13 @@ jobs:
           try {
             $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$installDir") -Wait -PassThru
             if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
-            foreach ($name in @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt")) {
-              if (-not (Test-Path (Join-Path $installDir $name))) { throw "Installed file is missing: $name" }
+            foreach ($name in @("PsychiatricClinic.exe", "sqlcipher.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt",
+              "THIRD_PARTY_LICENSES/NuGet/MIT.txt",
+              "THIRD_PARTY_LICENSES/NuGet/Apache-2.0.txt",
+              "THIRD_PARTY_LICENSES/DotNet/MIT.txt",
+              "THIRD_PARTY_LICENSES/OpenSSL/Apache-2.0.txt")) {
+              $installedFile = Join-Path $installDir ($name -replace '/', [IO.Path]::DirectorySeparatorChar)
+              if (-not (Test-Path -LiteralPath $installedFile -PathType Leaf)) { throw "Installed license/dependency file is missing: $name" }
             }
             $uninstaller = Join-Path $installDir "unins000.exe"
             if (-not (Test-Path $uninstaller)) { throw "Inno Setup uninstaller was not created." }
@@ -108,32 +166,58 @@ jobs:
             if (Test-Path $installDir) { Remove-Item $installDir -Recurse -Force }
           }
 
-      - name: Verify distributable files and create ZIP
+      - name: Sign and verify the final installer after packaging signed binaries
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_PFX_BASE64: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_PFX_BASE64 || '' }}
+          WINDOWS_CODESIGN_PFX_PASSWORD: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_PFX_PASSWORD || '' }}
+          WINDOWS_CODESIGN_EXPECTED_SUBJECT: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && secrets.WINDOWS_CODESIGN_EXPECTED_SUBJECT || '' }}
+        run: pwsh -NoProfile -File scripts/Sign-Release.ps1 -Phase Installer
+
+      - name: Generate and validate CycloneDX and SPDX release SBOMs
+        shell: pwsh
+        run: pwsh -NoProfile -File scripts/Generate-ReleaseSbom.ps1
+
+      - name: Add compliance artifacts to the distributable and verify release files
         shell: pwsh
         run: |
           $publish = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64"
-          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "libcrypto-4-x64.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt")
+          $required = @("PsychiatricClinic.exe", "sqlcipher.dll", "libcrypto-4-x64.dll", "SQLCIPHER-LICENSE.txt", "OPENSSL-APACHE-2.0.txt", "BUILD-METADATA.txt", "BUILD-TOOLCHAIN.txt", "NATIVE-DEPENDENCIES.tsv")
           foreach ($file in $required) {
             $fullPath = Join-Path $publish $file
-            if (-not (Test-Path $fullPath)) { throw "Required distributable file is missing: $file" }
+            if (-not (Test-Path -LiteralPath $fullPath -PathType Leaf)) { throw "Required distributable file is missing: $file" }
           }
-          if ((Get-Item (Join-Path $publish "PsychiatricClinic.exe")).Length -lt 100000) {
-            throw "Published application executable is unexpectedly small."
+          $nativeLicenseFiles = @(Get-ChildItem -Path (Join-Path $publish "THIRD_PARTY_LICENSES") -File -Recurse -ErrorAction SilentlyContinue)
+          if ($nativeLicenseFiles.Count -eq 0) { throw "No native third-party license files were packaged." }
+          $compliance = Join-Path $publish "compliance"
+          foreach ($file in @("THIRD_PARTY_NOTICES.md", "LICENSE-REVIEW.md", "LICENSE-REVIEW.csv", "psychiatric-clinic.cdx.json", "psychiatric-clinic.spdx.json")) {
+            if (-not (Test-Path -LiteralPath (Join-Path $compliance $file) -PathType Leaf)) { throw "Compliance artifact is missing from the release: $file" }
           }
+          $signatureStatus = Join-Path $env:GITHUB_WORKSPACE "artifacts/compliance/signature-status.json"
+          if (-not (Test-Path -LiteralPath $signatureStatus -PathType Leaf)) { throw "Signature status report was not produced." }
+          Copy-Item -LiteralPath $signatureStatus -Destination (Join-Path $compliance "signature-status.json") -Force
+          foreach ($inventoryName in @("nuget-dependency-inventory.json", "nuget-vulnerability-audit.json")) {
+            $inventory = Join-Path $env:GITHUB_WORKSPACE "artifacts/compliance/$inventoryName"
+            if (-not (Test-Path -LiteralPath $inventory -PathType Leaf)) { throw "NuGet inventory evidence was not produced: $inventoryName" }
+            Copy-Item -LiteralPath $inventory -Destination (Join-Path $compliance $inventoryName) -Force
+          }
+          $innoMetadata = Join-Path $env:GITHUB_WORKSPACE "artifacts/compliance/INNO-SETUP-TOOLCHAIN.txt"
+          if (-not (Test-Path -LiteralPath $innoMetadata -PathType Leaf)) { throw "Pinned Inno Setup toolchain evidence is missing." }
+          Copy-Item -LiteralPath $innoMetadata -Destination (Join-Path $compliance "INNO-SETUP-TOOLCHAIN.txt") -Force
+          if ((Get-Item (Join-Path $publish "PsychiatricClinic.exe")).Length -lt 100000) { throw "Published application executable is unexpectedly small." }
           $setup = Join-Path $env:GITHUB_WORKSPACE "installer/out/PsychiatricClinic-Setup.exe"
-          if (-not (Test-Path $setup)) { throw "Windows installer is missing: $setup" }
+          if (-not (Test-Path -LiteralPath $setup -PathType Leaf)) { throw "Windows installer is missing: $setup" }
           if ((Get-Item $setup).Length -lt 10000000) { throw "Windows installer is unexpectedly small." }
+          if (Test-Path (Join-Path $publish "createdump.exe")) { throw "Release package contains the standalone .NET dump helper." }
           $symbols = @(Get-ChildItem -Path $publish -Filter "*.pdb" -File -Recurse)
           if ($symbols.Count -gt 0) { throw "Release package contains debug symbol files: $($symbols.FullName -join ', ')" }
-          $hashFiles = @(
-            (Join-Path $publish "PsychiatricClinic.exe"),
-            (Join-Path $publish "sqlcipher.dll"),
-            (Join-Path $publish "libcrypto-4-x64.dll"),
-            $setup
-          )
+          $hashFiles = @()
+          $hashFiles += @(Get-ChildItem -Path $publish -File -Recurse | Select-Object -ExpandProperty FullName)
+          $hashFiles += $setup
           $manifest = foreach ($file in $hashFiles) {
             $hash = Get-FileHash -LiteralPath $file -Algorithm SHA256
-            "{0}  {1}" -f $hash.Hash.ToLowerInvariant(), [IO.Path]::GetFileName($file)
+            $relativePath = [IO.Path]::GetRelativePath($env:GITHUB_WORKSPACE, $file).Replace([string][char]92, '/')
+            "{0}  {1}" -f $hash.Hash.ToLowerInvariant(), $relativePath
           }
           $manifest | Set-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE "SHA256SUMS.txt") -Encoding ASCII
           Compress-Archive -Path (Join-Path $publish "*") -DestinationPath (Join-Path $env:GITHUB_WORKSPACE "PsychiatricClinic-Windows-x64-preview.zip") -CompressionLevel Optimal
@@ -147,6 +231,8 @@ jobs:
             PsychiatricClinic-Windows-x64-preview.zip
             SHA256SUMS.txt
             installer/out/PsychiatricClinic-Setup.exe
+            artifacts/sbom/**
+            artifacts/compliance/**
           if-no-files-found: error
 
       - name: Upload test results

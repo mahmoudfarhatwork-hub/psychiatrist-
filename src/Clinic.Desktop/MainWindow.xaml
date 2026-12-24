@@ -1,167 +1,180 @@
-<Window x:Class="Clinic.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Psychiatric Clinic | إدارة العيادة" Height="850" Width="1380" MinHeight="700" MinWidth="1100"
-        WindowStartupLocation="CenterScreen" FlowDirection="RightToLeft" Background="#F3F7F5">
+<Window Icon="{StaticResource ClinicWindowIcon}" x:Class="Clinic.Desktop.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{loc:Tr Text='Psychiatric Clinic | إدارة العيادة'}" Height="850" Width="1380" MinHeight="700" MinWidth="1100"
+        WindowStartupLocation="CenterScreen" Background="{DynamicResource ThemeWindowBackgroundBrush}" xmlns:loc="clr-namespace:Clinic.Desktop.Localization" FlowDirection="{Binding FlowDirection, Source={x:Static loc:LocalizationManager.Current}}" Language="{Binding XmlLanguage, Source={x:Static loc:LocalizationManager.Current}}">
   <Grid Margin="18">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Border Background="#173F3A" CornerRadius="12" Padding="18" Margin="0,0,0,14">
+    <Border Background="{DynamicResource ThemePrimaryBrush}" CornerRadius="12" Padding="18" Margin="0,0,0,14">
       <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel>
-          <TextBlock Text="Psychiatric Clinic" FontSize="25" FontWeight="Bold" Foreground="White"/>
-          <TextBlock Text="نظام إدارة العيادة الطبية والنفسية" Foreground="#DCEAE6" Margin="0,4,0,0"/>
+          <TextBlock Text="Psychiatric Clinic" FontSize="25" FontWeight="Bold" Foreground="{DynamicResource ThemeOnPrimaryBrush}"/>
+          <TextBlock Text="{loc:Tr Text='نظام إدارة العيادة الطبية والنفسية'}" Foreground="{DynamicResource ThemeOnPrimaryBrush}" Margin="0,4,0,0"/>
         </StackPanel>
         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Left" Margin="0,0,14,0">
-          <TextBlock x:Name="TodayText" Foreground="White" FontSize="15" FontWeight="SemiBold"/>
-          <TextBlock Text="تشغيل محلي على هذا الجهاز" Foreground="#DCEAE6" FontSize="12" HorizontalAlignment="Left"/>
+          <TextBlock x:Name="TodayText" Foreground="{DynamicResource ThemeOnPrimaryBrush}" FontSize="15" FontWeight="SemiBold"/>
+          <TextBlock Text="{loc:Tr Text='تشغيل محلي على هذا الجهاز'}" Foreground="{DynamicResource ThemeOnPrimaryBrush}" FontSize="12" HorizontalAlignment="Left"/>
         </StackPanel>
-        <Button Grid.Column="2" Content="قفل الآن" Click="LockNow_Click" VerticalAlignment="Center" Background="#315D55"/>
+        <ComboBox Grid.Column="2" Width="125" Margin="6,0,10,0" VerticalAlignment="Center" AutomationProperties.Name="{loc:Tr Text='اختيار اللغة'}" SelectedValuePath="Tag" SelectedValue="{Binding LanguageCode, Source={x:Static loc:LocalizationManager.Current}, Mode=TwoWay}">
+          <ComboBoxItem Tag="ar-EG" Content="{loc:Tr Text='العربية'}"/>
+          <ComboBoxItem Tag="en-US" Content="{loc:Tr Text='English'}"/>
+        </ComboBox>
+        <ComboBox Grid.Column="3" Width="145" Margin="4,0,8,0" VerticalAlignment="Center" AutomationProperties.Name="{loc:Tr Text='اختيار المظهر'}" SelectedValuePath="Tag" SelectedValue="{Binding ThemeCode, Source={x:Static loc:LocalizationManager.Current}, Mode=TwoWay}">
+          <ComboBoxItem Tag="system" Content="{loc:Tr Text='مطابق للنظام'}"/>
+          <ComboBoxItem Tag="light" Content="{loc:Tr Text='فاتح'}"/>
+          <ComboBoxItem Tag="dark" Content="{loc:Tr Text='داكن'}"/>
+          <ComboBoxItem Tag="high-contrast" Content="{loc:Tr Text='تباين مرتفع'}"/>
+        </ComboBox>
+        <Button Grid.Column="4" Content="{loc:Tr Text='قفل الآن'}" Click="LockNow_Click" VerticalAlignment="Center" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
       </Grid>
     </Border>
 
     <TabControl Grid.Row="1" x:Name="MainTabs" Background="Transparent" BorderThickness="0" FontSize="15">
-      <TabItem Header="لوحة التحكم">
+      <TabItem Header="{loc:Tr Text='لوحة التحكم'}">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Margin="8">
-            <TextBlock Text="ملخص العيادة" FontSize="24" FontWeight="Bold" Foreground="#20312E" Margin="4,10,4,14"/>
+            <TextBlock Text="{loc:Tr Text='ملخص العيادة'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource ThemeTextBrush}" Margin="4,10,4,14"/>
             <UniformGrid Columns="3" Margin="0,0,0,12">
-              <Border Background="White" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="ملفات المرضى النشطة" Foreground="#60716D"/><TextBlock x:Name="ActivePatientsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="#173F3A"/></StackPanel></Border>
-              <Border Background="White" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="جلسات مسجلة" Foreground="#60716D"/><TextBlock x:Name="SessionsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="#173F3A"/></StackPanel></Border>
-              <Border Background="White" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="مواعيد اليوم" Foreground="#60716D"/><TextBlock x:Name="TodayAppointmentsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="#173F3A"/></StackPanel></Border>
+              <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="{loc:Tr Text='ملفات المرضى النشطة'}" Foreground="{DynamicResource ThemeMutedTextBrush}"/><TextBlock x:Name="ActivePatientsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"/></StackPanel></Border>
+              <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="{loc:Tr Text='جلسات مسجلة'}" Foreground="{DynamicResource ThemeMutedTextBrush}"/><TextBlock x:Name="SessionsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"/></StackPanel></Border>
+              <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="20" Margin="5"><StackPanel><TextBlock Text="{loc:Tr Text='مواعيد اليوم'}" Foreground="{DynamicResource ThemeMutedTextBrush}"/><TextBlock x:Name="TodayAppointmentsCount" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}"/></StackPanel></Border>
             </UniformGrid>
-            <Border Background="White" CornerRadius="10" Padding="18" Margin="5">
+            <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="18" Margin="5">
               <StackPanel>
-                <TextBlock Text="تنبيه الخصوصية" FontWeight="Bold" FontSize="18" Foreground="#173F3A"/>
-                <TextBlock Text="لا تستخدم بيانات مرضى حقيقية قبل استكمال اختبار التشفير ومفتاح الاستعادة والنسخ الاحتياطي، ومراجعة متطلبات الخصوصية القانونية. لا تُعد هذه النسخة معتمدة للاستخدام السريري بعد." TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#66501F"/>
+                <TextBlock Text="{loc:Tr Text='تنبيه الخصوصية'}" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource ThemeAccentTextBrush}"/>
+                <TextBlock Text="{loc:Tr Text='لا تستخدم بيانات مرضى حقيقية قبل استكمال اختبار التشفير ومفتاح الاستعادة والنسخ الاحتياطي، ومراجعة متطلبات الخصوصية القانونية. لا تُعد هذه النسخة معتمدة للاستخدام السريري بعد.'}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource ThemeWarningTextBrush}"/>
               </StackPanel>
             </Border>
-            <Border Background="White" CornerRadius="10" Padding="18" Margin="5">
+            <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="18" Margin="5">
               <StackPanel>
-                <TextBlock Text="الوحدات الحالية" FontWeight="Bold" FontSize="18" Foreground="#173F3A"/>
-                <TextBlock Text="إدارة المرضى · التاريخ الطبي والنفسي بإصداراته · توثيق الجلسات ومراجعة الإصدارات · المواعيد ومنع التعارض · النسخ المشفر والاستعادة." TextWrapping="Wrap" Margin="0,8,0,0" Foreground="#60716D"/>
+                <TextBlock Text="{loc:Tr Text='الوحدات الحالية'}" FontWeight="Bold" FontSize="18" Foreground="{DynamicResource ThemeAccentTextBrush}"/>
+                <TextBlock Text="{loc:Tr Text='إدارة المرضى · التاريخ الطبي والنفسي بإصداراته · توثيق الجلسات ومراجعة الإصدارات · المواعيد ومنع التعارض · النسخ المشفر والاستعادة.'}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource ThemeMutedTextBrush}"/>
               </StackPanel>
             </Border>
           </StackPanel>
         </ScrollViewer>
       </TabItem>
 
-      <TabItem Header="المرضى">
+      <TabItem Header="{loc:Tr Text='المرضى'}">
         <Grid Margin="8">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <DockPanel Margin="0,6,0,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-              <Button Content="+ مريض جديد" Click="AddPatient_Click"/>
-              <Button Content="تعديل الملف" Click="EditPatient_Click" Background="#47635E"/>
-              <Button x:Name="OpenClinicalRecordButton" AutomationProperties.AutomationId="OpenClinicalRecordButton" Content="السجل الطبي والنفسي" Click="OpenClinicalRecord_Click" Background="#315D55"/>
-              <Button Content="التقييمات" Click="OpenAssessments_Click" Background="#315D55"/>
-              <Button Content="الوصفات" Click="OpenPrescriptions_Click" Background="#315D55"/>
-              <Button Content="حقول مخصصة" Click="OpenCustomFields_Click" Background="#315D55"/>
-              <Button Content="أرشفة" Click="ArchivePatient_Click" Background="#8D5B44"/>
+              <Button Content="{loc:Tr Text='+ مريض جديد'}" Click="AddPatient_Click"/>
+              <Button Content="{loc:Tr Text='تعديل الملف'}" Click="EditPatient_Click" Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
+              <Button x:Name="OpenClinicalRecordButton" AutomationProperties.AutomationId="OpenClinicalRecordButton" Content="{loc:Tr Text='السجل الطبي والنفسي'}" Click="OpenClinicalRecord_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='التقييمات'}" Click="OpenAssessments_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='الوصفات'}" Click="OpenPrescriptions_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='حقول مخصصة'}" Click="OpenCustomFields_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='أرشفة'}" Click="ArchivePatient_Click" Background="{DynamicResource ThemeDangerSurfaceBrush}"/>
             </StackPanel>
-            <TextBox x:Name="PatientSearchBox" Width="300" HorizontalAlignment="Right" ToolTip="بحث بالاسم أو رقم الملف أو الهاتف" TextChanged="PatientSearch_Changed"/>
+            <TextBox x:Name="PatientSearchBox" Width="300" HorizontalAlignment="Right" ToolTip="{loc:Tr Text='بحث بالاسم أو رقم الملف أو الهاتف'}" TextChanged="PatientSearch_Changed"/>
           </DockPanel>
-          <DataGrid x:Name="PatientsGrid" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow" IsReadOnly="True" AutoGenerateColumns="False">
+          <DataGrid x:Name="PatientsGrid" AutomationProperties.Name="{loc:Tr Text='قائمة المرضى'}" Grid.Row="1" SelectionMode="Single" SelectionUnit="FullRow" IsReadOnly="True" AutoGenerateColumns="False">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="رقم الملف" Binding="{Binding FileNumber}" Width="170"/>
-              <DataGridTextColumn Header="اسم المريض" Binding="{Binding FullName}" Width="2*"/>
-              <DataGridTextColumn Header="الهاتف" Binding="{Binding Phone}" Width="150"/>
-              <DataGridTextColumn Header="تاريخ الميلاد" Binding="{Binding DateOfBirth}" Width="130"/>
-              <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="120"/>
-              <DataGridTextColumn Header="آخر تحديث" Binding="{Binding UpdatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="160"/>
+              <DataGridTextColumn Header="{loc:Tr Text='رقم الملف'}" Binding="{Binding FileNumber}" Width="170"/>
+              <DataGridTextColumn Header="{loc:Tr Text='اسم المريض'}" Binding="{Binding FullName}" Width="2*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الهاتف'}" Binding="{Binding Phone}" Width="150"/>
+              <DataGridTextColumn Header="{loc:Tr Text='تاريخ الميلاد'}" Binding="{Binding DateOfBirth}" Width="130"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="120"/>
+              <DataGridTextColumn Header="{loc:Tr Text='آخر تحديث'}" Binding="{Binding UpdatedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="160"/>
             </DataGrid.Columns>
           </DataGrid>
-          <TextBlock Grid.Row="2" Text="افتح السجل الطبي والنفسي لإضافة التاريخ السريري بإصدارات محفوظة، وتسجيل التشخيصات والأدوية الموثقة بواسطة الطبيب." Foreground="#60716D" Margin="5,8"/>
+          <TextBlock Grid.Row="2" Text="{loc:Tr Text='افتح السجل الطبي والنفسي لإضافة التاريخ السريري بإصدارات محفوظة، وتسجيل التشخيصات والأدوية الموثقة بواسطة الطبيب.'}" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="5,8"/>
         </Grid>
       </TabItem>
 
-      <TabItem Header="الجلسات">
+      <TabItem Header="{loc:Tr Text='الجلسات'}">
         <Grid Margin="8">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <DockPanel Margin="0,6,0,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-              <Button Content="+ جلسة جديدة للمريض المحدد" Click="AddSession_Click"/>
-              <Button Content="مراجعة الجلسة المحددة" Click="ReviseSession_Click" Background="#315D55"/>
-              <Button Content="إكمال الجلسة" Click="CompleteSession_Click" Background="#315D55"/>
-              <Button Content="إلغاء الجلسة" Click="CancelSession_Click" Background="#8A3D3D"/>
-              <Button Content="عرض إصدارات الملاحظات" Click="ViewSessionHistory_Click" Background="#315D55"/>
-              <Button Content="تحديث القائمة" Click="Refresh_Click" Background="#47635E"/>
+              <Button Content="{loc:Tr Text='+ جلسة جديدة للمريض المحدد'}" Click="AddSession_Click"/>
+              <Button Content="{loc:Tr Text='مراجعة الجلسة المحددة'}" Click="ReviseSession_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='إكمال الجلسة'}" Click="CompleteSession_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='إلغاء الجلسة'}" Click="CancelSession_Click" Background="{DynamicResource ThemeDangerSurfaceBrush}"/>
+              <Button Content="{loc:Tr Text='عرض إصدارات الملاحظات'}" Click="ViewSessionHistory_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='تحديث القائمة'}" Click="Refresh_Click" Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
             </StackPanel>
-            <TextBlock Text="اختر المريض من تبويب المرضى أولًا." VerticalAlignment="Center" Foreground="#60716D" Margin="8"/>
+            <TextBlock Text="{loc:Tr Text='اختر المريض من تبويب المرضى أولًا.'}" VerticalAlignment="Center" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="8"/>
           </DockPanel>
-          <DataGrid x:Name="SessionsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow">
+          <DataGrid x:Name="SessionsGrid" AutomationProperties.Name="{loc:Tr Text='قائمة الجلسات'}" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="التاريخ" Binding="{Binding StartedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
-              <DataGridTextColumn Header="المريض" Binding="{Binding PatientName}" Width="2*"/>
-              <DataGridTextColumn Header="النوع" Binding="{Binding SessionType}" Width="160"/>
-              <DataGridTextColumn Header="المدة" Binding="{Binding DurationMinutes}" Width="90"/>
-              <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="110"/>
-              <DataGridTextColumn Header="إصدار الملاحظات" Binding="{Binding NoteVersion}" Width="130"/>
+              <DataGridTextColumn Header="{loc:Tr Text='التاريخ'}" Binding="{Binding StartedAt, StringFormat=dd/MM/yyyy HH:mm}" Width="170"/>
+              <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='النوع'}" Binding="{Binding SessionType, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="160"/>
+              <DataGridTextColumn Header="{loc:Tr Text='المدة'}" Binding="{Binding DurationMinutes}" Width="90"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="110"/>
+              <DataGridTextColumn Header="{loc:Tr Text='إصدار الملاحظات'}" Binding="{Binding NoteVersion}" Width="130"/>
             </DataGrid.Columns>
           </DataGrid>
-          <TextBlock Grid.Row="2" Text="كل تعديل على ملاحظات جلسة محفوظة يُنشئ إصدارًا جديدًا؛ لا يتم استبدال النص السابق بصمت." Foreground="#60716D" Margin="5,8"/>
+          <TextBlock Grid.Row="2" Text="{loc:Tr Text='كل تعديل على ملاحظات جلسة محفوظة يُنشئ إصدارًا جديدًا؛ لا يتم استبدال النص السابق بصمت.'}" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="5,8"/>
         </Grid>
       </TabItem>
 
-      <TabItem Header="المواعيد">
+      <TabItem Header="{loc:Tr Text='المواعيد'}">
         <Grid Margin="8">
           <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
           <DockPanel Margin="0,6,0,8">
             <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
-              <Button Content="+ حجز موعد" Click="AddAppointment_Click"/>
-              <Button Content="تقويم اليوم/الأسبوع/الشهر" Click="OpenCalendar_Click" Background="#315D55"/>
-              <Button Content="حضر" Click="MarkAttended_Click" Background="#47635E"/>
-              <Button Content="لم يحضر" Click="MarkNoShow_Click" Background="#8D5B44"/>
-              <Button Content="إلغاء" Click="CancelAppointment_Click" Background="#8D5B44"/>
+              <Button Content="{loc:Tr Text='+ حجز موعد'}" Click="AddAppointment_Click"/>
+              <Button Content="{loc:Tr Text='تقويم اليوم/الأسبوع/الشهر'}" Click="OpenCalendar_Click" Background="{DynamicResource ThemePrimaryHoverBrush}"/>
+              <Button Content="{loc:Tr Text='حضر'}" Click="MarkAttended_Click" Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
+              <Button Content="{loc:Tr Text='لم يحضر'}" Click="MarkNoShow_Click" Background="{DynamicResource ThemeDangerSurfaceBrush}"/>
+              <Button Content="{loc:Tr Text='إلغاء'}" Click="CancelAppointment_Click" Background="{DynamicResource ThemeDangerSurfaceBrush}"/>
             </StackPanel>
-            <Button Content="تحديث" Click="Refresh_Click" HorizontalAlignment="Right"/>
+            <Button Content="{loc:Tr Text='تحديث'}" Click="Refresh_Click" HorizontalAlignment="Right"/>
           </DockPanel>
-          <DataGrid x:Name="AppointmentsGrid" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow">
+          <DataGrid x:Name="AppointmentsGrid" AutomationProperties.Name="{loc:Tr Text='قائمة المواعيد'}" Grid.Row="1" AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" SelectionUnit="FullRow">
             <DataGrid.Columns>
-              <DataGridTextColumn Header="المريض" Binding="{Binding PatientName}" Width="2*"/>
-              <DataGridTextColumn Header="بداية الموعد" Binding="{Binding StartsAt, StringFormat=dd/MM/yyyy HH:mm}" Width="180"/>
-              <DataGridTextColumn Header="نهاية الموعد" Binding="{Binding EndsAt, StringFormat=HH:mm}" Width="110"/>
-              <DataGridTextColumn Header="الحالة" Binding="{Binding Status}" Width="140"/>
-              <DataGridTextColumn Header="ملاحظات إدارية" Binding="{Binding AdminNotes}" Width="2*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='المريض'}" Binding="{Binding PatientName}" Width="2*"/>
+              <DataGridTextColumn Header="{loc:Tr Text='بداية الموعد'}" Binding="{Binding StartsAt, StringFormat=dd/MM/yyyy HH:mm}" Width="180"/>
+              <DataGridTextColumn Header="{loc:Tr Text='نهاية الموعد'}" Binding="{Binding EndsAt, StringFormat=HH:mm}" Width="110"/>
+              <DataGridTextColumn Header="{loc:Tr Text='الحالة'}" Binding="{Binding Status, Converter={x:Static loc:LocalizationManager.TokenConverter}}" Width="140"/>
+              <DataGridTextColumn Header="{loc:Tr Text='ملاحظات إدارية'}" Binding="{Binding AdminNotes}" Width="2*"/>
             </DataGrid.Columns>
           </DataGrid>
-          <TextBlock Grid.Row="2" Text="يمنع النظام حجز فترتين متداخلتين للطبيب، ويخزن الأوقات بالتوقيت العالمي ويعرضها محليًا." Foreground="#60716D" Margin="5,8"/>
+          <TextBlock Grid.Row="2" Text="{loc:Tr Text='يمنع النظام حجز فترتين متداخلتين للطبيب، ويخزن الأوقات بالتوقيت العالمي ويعرضها محليًا.'}" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="5,8"/>
         </Grid>
       </TabItem>
 
-      <TabItem Header="الحسابات">
+      <TabItem Header="{loc:Tr Text='الحسابات'}">
         <StackPanel Margin="16" MaxWidth="820" HorizontalAlignment="Right" VerticalAlignment="Top">
-          <TextBlock Text="الإدارة المالية للعيادة" FontSize="24" FontWeight="Bold" Foreground="#173F3A" Margin="4,8"/>
-          <TextBlock Text="تسجيل التحصيلات والمصروفات، أرقام إيصالات محلية، وملخص شهري بالجنيه المصري. لا توجد بوابة دفع أو اتصال خارجي." TextWrapping="Wrap" Foreground="#60716D" Margin="4,8"/>
-          <Button Content="فتح إدارة الحسابات" Click="OpenFinance_Click" HorizontalAlignment="Right" Padding="22,12"/>
-          <TextBlock Text="هذه الوحدة تسجل الحركات المالية فقط؛ تصدير الإيصالات والتقارير PDF ما زال ضمن الأعمال القادمة." Foreground="#7A5B23" TextWrapping="Wrap" Margin="4,12"/>
+          <TextBlock Text="{loc:Tr Text='الإدارة المالية للعيادة'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}" Margin="4,8"/>
+          <TextBlock Text="{loc:Tr Text='تسجيل التحصيلات والمصروفات، أرقام إيصالات محلية، وملخص شهري بالجنيه المصري. لا توجد بوابة دفع أو اتصال خارجي.'}" TextWrapping="Wrap" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="4,8"/>
+          <Button Content="{loc:Tr Text='فتح إدارة الحسابات'}" Click="OpenFinance_Click" HorizontalAlignment="Right" Padding="22,12"/>
+          <TextBlock Text="{loc:Tr Text='هذه الوحدة تسجل الحركات المالية فقط؛ تصدير الإيصالات والتقارير PDF ما زال ضمن الأعمال القادمة.'}" Foreground="{DynamicResource ThemeWarningTextBrush}" TextWrapping="Wrap" Margin="4,12"/>
         </StackPanel>
       </TabItem>
 
-      <TabItem Header="النسخ والاستعادة">
+      <TabItem Header="{loc:Tr Text='النسخ والاستعادة'}">
         <StackPanel Margin="16" MaxWidth="900" HorizontalAlignment="Right">
-          <TextBlock Text="مركز النسخ الاحتياطي" FontSize="24" FontWeight="Bold" Foreground="#173F3A" Margin="4,8,4,12"/>
-          <Border Background="White" CornerRadius="10" Padding="18" Margin="4">
+          <TextBlock Text="{loc:Tr Text='مركز النسخ الاحتياطي'}" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource ThemeAccentTextBrush}" Margin="4,8,4,12"/>
+          <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="18" Margin="4">
             <StackPanel>
-              <TextBlock Text="إنشاء نسخة احتياطية" FontSize="18" FontWeight="Bold"/>
-              <TextBlock Text="تتضمن النسخة قاعدة SQLCipher المشفرة، المرفقات المشفرة، وملف استعادة مفتاح قاعدة البيانات المغلف بمفتاح الاستعادة. احفظ نسخة على وسيط خارجي منفصل." TextWrapping="Wrap" Foreground="#60716D" Margin="0,8"/>
-              <TextBlock Text="نسخة تلقائية مشفرة يوميًا أثناء تشغيل التطبيق، مع الاحتفاظ بآخر 30 يومًا. النسخ التلقائي لا يعمل إذا كان التطبيق مغلقًا؛ احتفظ أيضًا بنسخة خارج الجهاز." TextWrapping="Wrap" Foreground="#47635E" Margin="0,4,0,10"/>
-              <Button Content="إنشاء نسخة احتياطية الآن" Click="CreateBackup_Click" HorizontalAlignment="Right"/>
+              <TextBlock Text="{loc:Tr Text='إنشاء نسخة احتياطية'}" FontSize="18" FontWeight="Bold"/>
+              <TextBlock Text="{loc:Tr Text='تتضمن النسخة قاعدة SQLCipher المشفرة، المرفقات المشفرة، وملف استعادة مفتاح قاعدة البيانات المغلف بمفتاح الاستعادة. احفظ نسخة على وسيط خارجي منفصل.'}" TextWrapping="Wrap" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="0,8"/>
+              <TextBlock Text="{loc:Tr Text='نسخة تلقائية مشفرة يوميًا أثناء تشغيل التطبيق، مع الاحتفاظ بآخر 30 يومًا. النسخ التلقائي لا يعمل إذا كان التطبيق مغلقًا؛ احتفظ أيضًا بنسخة خارج الجهاز.'}" TextWrapping="Wrap" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="0,4,0,10"/>
+              <Button Content="{loc:Tr Text='إنشاء نسخة احتياطية الآن'}" Click="CreateBackup_Click" HorizontalAlignment="Right"/>
             </StackPanel>
           </Border>
-          <Border Background="White" CornerRadius="10" Padding="18" Margin="4">
+          <Border Background="{DynamicResource ThemeSurfaceBrush}" CornerRadius="10" Padding="18" Margin="4">
             <StackPanel>
-              <TextBlock Text="التحقق من نسخة" FontSize="18" FontWeight="Bold"/>
-              <TextBlock Text="يمكن التحقق من النسخة أو استعادتها. الاستعادة تتطلب أن تكون النسخة من نفس مفتاح قاعدة البيانات الحالي؛ ينشأ ملف أمان قبل الاستبدال وتُفحص قاعدة البيانات والمرفقات بعد الاستعادة." TextWrapping="Wrap" Foreground="#60716D" Margin="0,8"/>
+              <TextBlock Text="{loc:Tr Text='التحقق من نسخة'}" FontSize="18" FontWeight="Bold"/>
+              <TextBlock Text="{loc:Tr Text='يمكن التحقق من النسخة أو استعادتها. الاستعادة تتطلب أن تكون النسخة من نفس مفتاح قاعدة البيانات الحالي؛ ينشأ ملف أمان قبل الاستبدال وتُفحص قاعدة البيانات والمرفقات بعد الاستعادة.'}" TextWrapping="Wrap" Foreground="{DynamicResource ThemeMutedTextBrush}" Margin="0,8"/>
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="اختيار نسخة والتحقق منها" Click="VerifyBackup_Click" Background="#47635E"/>
-                <Button Content="استعادة هذه النسخة" Click="RestoreBackup_Click" Background="#8D5B44"/>
+                <Button Content="{loc:Tr Text='اختيار نسخة والتحقق منها'}" Click="VerifyBackup_Click" Background="{DynamicResource ThemeSecondaryButtonBrush}"/>
+                <Button Content="{loc:Tr Text='استعادة هذه النسخة'}" Click="RestoreBackup_Click" Background="{DynamicResource ThemeDangerSurfaceBrush}"/>
               </StackPanel>
             </StackPanel>
           </Border>
-          <TextBlock x:Name="BackupStatusText" Margin="8" TextWrapping="Wrap" Foreground="#173F3A"/>
-          <TextBlock Text="تحذير: لا تضع النسخ الاحتياطية على نفس القرص فقط. احتفظ بمفتاح الاستعادة منفصلًا عن الجهاز والنسخ." Foreground="#8A5A17" TextWrapping="Wrap" Margin="8"/>
+          <TextBlock x:Name="BackupStatusText" Margin="8" TextWrapping="Wrap" Foreground="{DynamicResource ThemeAccentTextBrush}"/>
+          <TextBlock Text="{loc:Tr Text='تحذير: لا تضع النسخ الاحتياطية على نفس القرص فقط. احتفظ بمفتاح الاستعادة منفصلًا عن الجهاز والنسخ.'}" Foreground="{DynamicResource ThemeWarningTextBrush}" TextWrapping="Wrap" Margin="8"/>
         </StackPanel>
       </TabItem>
     </TabControl>
-    <TextBlock Grid.Row="2" Text="نسخة تطوير أولية 0.5.4 — لا تستخدم مع بيانات مرضى حقيقية حتى إكمال بوابات الأمان والاختبار." Foreground="#7A5B23" Margin="4,12,4,0" HorizontalAlignment="Center"/>
+    <DockPanel Grid.Row="2" Margin="4,12,4,0" LastChildFill="True">
+      <Button DockPanel.Dock="Right" Content="التراخيص / Licenses" Click="OpenThirdPartyLicenses_Click" Padding="12,5" Margin="8,0,0,0"/>
+      <TextBlock Text="{loc:Tr Text='نسخة تطوير أولية 0.5.4 — لا تستخدم مع بيانات مرضى حقيقية حتى إكمال بوابات الأمان والاختبار.'}" Foreground="{DynamicResource ThemeWarningTextBrush}" VerticalAlignment="Center"/>
+    </DockPanel>
   </Grid>
 </Window>

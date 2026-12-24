@@ -1,3 +1,4 @@
+using System.Reflection;
 using Clinic.Domain.Models;
 using Clinic.Infrastructure.Data;
 using Xunit;

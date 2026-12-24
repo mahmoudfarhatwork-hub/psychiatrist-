@@ -9,6 +9,7 @@ on:
       - "Native/**"
       - "installer/**"
       - "scripts/Run-Windows-UiSandbox.ps1"
+      - "scripts/Test-Windows-DataProtection.ps1"
       - ".github/workflows/windows-ui-sandbox.yml"
   workflow_dispatch:
 
@@ -27,6 +28,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
 
       - name: Validate PowerShell UI sandbox script syntax
         shell: powershell
@@ -70,6 +73,17 @@ jobs:
 
       - name: Publish self-contained Windows x64 application
         run: dotnet publish src/Clinic.Desktop/Clinic.Desktop.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=false -p:DebugType=None -p:DebugSymbols=false --output publish/windows-x64
+
+      - name: Remove standalone .NET dump helper from release package
+        shell: pwsh
+        run: |
+          $dumpHelper = Join-Path $env:GITHUB_WORKSPACE "publish/windows-x64/createdump.exe"
+          if (Test-Path -LiteralPath $dumpHelper) {
+            Remove-Item -LiteralPath $dumpHelper -Force
+          }
+          if (Test-Path -LiteralPath $dumpHelper) {
+            throw "The standalone .NET dump helper must not be shipped with the clinic app."
+          }
 
       - name: Install Inno Setup compiler
         shell: powershell

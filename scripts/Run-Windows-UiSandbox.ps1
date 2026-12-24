@@ -82,6 +82,70 @@ function Wait-Window {
     throw ("Timed out waiting for WPF window '{0}'. Windows found: {1}" -f $Title, ($visibleWindows -join " | "))
 }
 
+function Wait-WindowEnabled {
+    param($Root, [int]$TimeoutSeconds = 90, [int]$StableSeconds = 2)
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $enabledSince = $null
+    do {
+        if ($script:AppProcess -and $script:AppProcess.HasExited) {
+            throw "Application exited while waiting for the main window to become interactive. Exit code: $($script:AppProcess.ExitCode)."
+        }
+        $isEnabled = $false
+        try { $isEnabled = [bool]$Root.Current.IsEnabled } catch { }
+        if ($isEnabled) {
+            if ($null -eq $enabledSince) { $enabledSince = [DateTime]::UtcNow }
+            if (([DateTime]::UtcNow - $enabledSince).TotalSeconds -ge $StableSeconds) { return }
+        }
+        else {
+            $enabledSince = $null
+        }
+        Start-Sleep -Milliseconds 250
+    } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+
+    $enabledState = "unavailable"
+    try { $enabledState = [string]$Root.Current.IsEnabled } catch { }
+    throw "Main WPF window was not continuously enabled for $StableSeconds seconds within $TimeoutSeconds seconds. Current IsEnabled=$enabledState. A modal dialog or startup task may still be active."
+}
+
+function Select-Tab {
+    param($Root, [string]$Name, [int]$TimeoutSeconds = 30)
+    $nameCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::NameProperty, $Name)
+    $typeCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::TabItem)
+    $condition = [System.Windows.Automation.AndCondition]::new($nameCondition, $typeCondition)
+    $clock = [System.Diagnostics.Stopwatch]::StartNew()
+    $lastError = "The tab item was not found or was not enabled."
+    do {
+        try {
+            if ($Root.Current.IsEnabled) {
+                $tab = $Root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+                if ($null -ne $tab -and $tab.Current.IsEnabled) {
+                    $selection = $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
+                    $selection.Select()
+                    if ($selection.Current.IsSelected) { return }
+                    $lastError = "SelectionItemPattern.Select returned without selecting the tab."
+                }
+                elseif ($null -eq $tab) {
+                    $lastError = "No TabItem named '$Name' was present in the main window."
+                }
+                else {
+                    $lastError = "TabItem '$Name' is still disabled while the main window is enabled."
+                }
+            }
+            else {
+                $lastError = "The main window is temporarily disabled by an active modal dialog or startup operation."
+            }
+        }
+        catch {
+            $lastError = $_.Exception.Message
+        }
+        Start-Sleep -Milliseconds 300
+    } while ($clock.Elapsed.TotalSeconds -lt $TimeoutSeconds)
+    throw "Unable to select WPF tab '$Name' within $TimeoutSeconds seconds. $lastError"
+}
+
 function Find-ByAutomationId {
     param($Root, [string]$AutomationId, [int]$TimeoutSeconds = 15)
     $condition = [System.Windows.Automation.PropertyCondition]::new(
@@ -251,21 +315,45 @@ try {
     Add-StepResult "First-run password and recovery confirmation" "passed" "Synthetic password accepted; recovery code was confirmed without logging its value."
 
     $main = Wait-Window -Title "Psychiatric Clinic | إدارة العيادة"
-    $patientsTab = Find-ByName -Root $main -Name "المرضى"
-    $selection = $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern)
-    $selection.Select()
+    # MainWindow.Loaded starts the daily encrypted backup on first launch and intentionally
+    # disables the WPF window until that operation completes. Wait before using UI Automation.
+    Wait-WindowEnabled -Root $main -TimeoutSeconds 90
+    Add-StepResult "Wait for startup backup and interactive dashboard" "passed" "The startup operation completed and the main window became enabled."
+
+    Invoke-UiElement -Element (Find-ByName -Root $main -Name "التراخيص / Licenses")
+    $licenseWindow = Wait-Window -Title "Third-party notices | إشعارات المكونات الخارجية"
+    $noticeList = Find-ByAutomationId -Root $licenseWindow -AutomationId "NoticeFilesList"
+    $listItemCondition = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::ListItem)
+    $noticeItems = $noticeList.FindAll([System.Windows.Automation.TreeScope]::Descendants, $listItemCondition)
+    $noticeNames = @($noticeItems | ForEach-Object { [string]$_.Current.Name })
+    foreach ($expectedPattern in @(
+        "*SQLCIPHER-LICENSE.txt*",
+        "*NuGet*MIT.txt*",
+        "*NuGet*Apache-2.0.txt*",
+        "*DotNet*MIT.txt*",
+        "*OpenSSL*Apache-2.0.txt*"
+    )) {
+        if (-not ($noticeNames | Where-Object { $_ -like $expectedPattern })) {
+            throw "The in-app third-party license viewer did not expose a required license notice: $expectedPattern. Found: $($noticeNames -join ' | ')"
+        }
+    }
+    $licenseWindow.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+    Wait-WindowEnabled -Root $main -TimeoutSeconds 30
+    Add-StepResult "Verify in-app third-party license notices" "passed" "MIT, Apache-2.0, .NET runtime and SQLCipher notices were visible from the installed application."
+
+    Select-Tab -Root $main -Name "المرضى"
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "+ مريض جديد")
     $patientDialog = Wait-Window -Title "بيانات المريض"
     Set-UiValue -Element (Find-ByAutomationId -Root $patientDialog -AutomationId "FullNameInput") -Value $script:PatientName
     Invoke-UiElement -Element (Find-ByName -Root $patientDialog -Name "حفظ")
-    $dashboardTab = Find-ByName -Root $main -Name "لوحة التحكم"
-    $dashboardTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "لوحة التحكم"
     $null = Wait-UiText -Root $main -AutomationId "ActivePatientsCount" -Expected "1" -TimeoutSeconds 25
     Add-StepResult "Create synthetic patient through WPF UI" "passed" "The dashboard patient count changed to one."
 
     # Search and edit the created patient through the actual patients tab.
-    $patientsTab = Find-ByName -Root $main -Name "المرضى"
-    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "المرضى"
     Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:PatientName
     $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
     $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
@@ -274,8 +362,7 @@ try {
     $script:UpdatedPatientName = "Synthetic UI Sandbox Patient Edited"
     Set-UiValue -Element (Find-ByAutomationId -Root $patientEdit -AutomationId "FullNameInput") -Value $script:UpdatedPatientName
     Invoke-UiElement -Element (Find-ByName -Root $patientEdit -Name "حفظ")
-    $patientsTab = Find-ByName -Root $main -Name "المرضى"
-    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "المرضى"
     Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
     $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
     $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
@@ -320,8 +407,7 @@ try {
 
     # Opening the clinical record refreshes the main data grids on close, so select the
     # synthetic patient again before testing that the same record can be reopened.
-    $patientsTab = Find-ByName -Root $main -Name "المرضى"
-    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "المرضى"
     Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
     $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
     $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
@@ -354,8 +440,7 @@ try {
 
     # Closing the clinical record refreshes the main grids and clears the selected patient.
     # Re-select the same synthetic patient before creating a patient-linked session.
-    $patientsTab = Find-ByName -Root $main -Name "المرضى"
-    $patientsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "المرضى"
     Set-UiValue -Element (Find-ByAutomationId -Root $main -AutomationId "PatientSearchBox") -Value $script:UpdatedPatientName
     $patientsGrid = Find-ByAutomationId -Root $main -AutomationId "PatientsGrid"
     $null = Select-FirstGridRow -Grid $patientsGrid -GridName "PatientsGrid"
@@ -369,8 +454,7 @@ try {
     }
 
     # Create a synthetic session note attached to the selected patient.
-    $sessionsTab = Find-ByName -Root $main -Name "الجلسات"
-    $sessionsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "الجلسات"
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "+ جلسة جديدة للمريض المحدد")
     $sessionWindow = Wait-Window -Title "جلسة سريرية جديدة"
     Set-UiValue -Element (Find-ByAutomationId -Root $sessionWindow -AutomationId "SubjectiveInput") -Value "Synthetic UI sandbox session note"
@@ -381,8 +465,7 @@ try {
     Add-StepResult "Create synthetic session from WPF UI" "passed" "A session row appeared in the sessions list."
 
     # Create a future synthetic appointment and verify the appointments grid.
-    $appointmentsTab = Find-ByName -Root $main -Name "المواعيد"
-    $appointmentsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "المواعيد"
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "+ حجز موعد")
     $appointmentWindow = Wait-Window -Title "حجز موعد"
     $futureTime = (Get-Date).AddHours(2).ToString("HH:mm")
@@ -395,16 +478,55 @@ try {
     Add-StepResult "Create future appointment through WPF UI" "passed" "A synthetic appointment row appeared in the appointments list."
 
     # Record a payment and an expense using synthetic values.
-    $accountsTab = Find-ByName -Root $main -Name "الحسابات"
-    $accountsTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $main -Name "الحسابات"
     Invoke-UiElement -Element (Find-ByName -Root $main -Name "فتح إدارة الحسابات")
     $financeWindow = Wait-Window -Title "إدارة الحسابات"
+
+    # Confirm the form has the expected synthetic patient selected before recording.
+    $patientInput = Find-ByAutomationId -Root $financeWindow -AutomationId "PatientInput"
+    $selectedPatientName = ""
+    try {
+        $patientSelection = $patientInput.GetCurrentPattern([System.Windows.Automation.SelectionPattern]::Pattern).Current.GetSelection()
+        if ($patientSelection.Count -gt 0) { $selectedPatientName = [string]$patientSelection[0].Current.Name }
+    }
+    catch { $selectedPatientName = "SelectionPattern unavailable: $($_.Exception.Message)" }
+    Add-StepResult "Inspect finance patient selection" "passed" "Patient selection: $selectedPatientName"
+
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentAmountInput") -Value "125.50"
     Invoke-UiElement -Element (Find-ByName -Root $financeWindow -Name "تسجيل التحصيل")
+
+    # Surface any modal validation/database error instead of timing out on the grid.
+    $paymentStatus = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "StatusText")
+    $paymentsTotal = Get-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentsTotalText")
+    $paymentAlertText = ""
+    foreach ($alertTitle in @("خطأ", "معلومة")) {
+        $alert = Find-Window -Title $alertTitle
+        if ($alert) {
+            $textCondition = [System.Windows.Automation.PropertyCondition]::new(
+                [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+                [System.Windows.Automation.ControlType]::Text)
+            $alertTextElements = $alert.FindAll([System.Windows.Automation.TreeScope]::Descendants, $textCondition)
+            $paymentAlertText = (@($alertTextElements | ForEach-Object { $_.Current.Name } | Where-Object { $_ }) -join " | ")
+            break
+        }
+    }
+    Add-StepResult "Inspect finance payment result" "passed" "Status='$paymentStatus'; total='$paymentsTotal'; dialog='$paymentAlertText'"
+
+    if (-not [string]::IsNullOrWhiteSpace($paymentAlertText)) {
+        throw "Finance payment was blocked by a dialog. Patient='$selectedPatientName'. Status='$paymentStatus'. Total='$paymentsTotal'. Dialog='$paymentAlertText'."
+    }
+    if ($paymentStatus -notmatch "تم تسجيل التحصيل|Payment recorded") {
+        throw "Finance UI did not confirm payment registration. Patient='$selectedPatientName'. Status='$paymentStatus'. Total='$paymentsTotal'."
+    }
+
     $paymentsGrid = Find-ByAutomationId -Root $financeWindow -AutomationId "PaymentsGrid"
-    $null = Select-FirstGridRow -Grid $paymentsGrid -GridName "PaymentsGrid"
-    $expenseTab = Find-ByName -Root $financeWindow -Name "المصروفات"
-    $expenseTab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    try {
+        $null = Select-FirstGridRow -Grid $paymentsGrid -GridName "PaymentsGrid"
+    }
+    catch {
+        throw "Payment confirmation was shown, but the payment row was not selectable. Status='$paymentStatus'. Total='$paymentsTotal'. Grid='$($paymentsGrid.Current.Name)'. Error='$($_.Exception.Message)'."
+    }
+    Select-Tab -Root $financeWindow -Name "المصروفات"
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseCategoryInput") -Value "Synthetic test"
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseAmountInput") -Value "25.50"
     Set-UiValue -Element (Find-ByAutomationId -Root $financeWindow -AutomationId "ExpenseDescriptionInput") -Value "Synthetic UI sandbox expense"
@@ -435,11 +557,22 @@ try {
     }
     Add-StepResult "Reject invalid login password" "passed" "Login remained open and exposed a non-empty rejection message."
 
+    # LoginButton is intentionally disabled while the security lockout delay is active.
+    # Wait for the application to re-enable it instead of invoking a disabled UI element.
+    $loginButton = Find-ByName -Root $loginWindow -Name "دخول"
+    $loginReadyClock = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $loginButton.Current.IsEnabled -and $loginReadyClock.Elapsed.TotalSeconds -lt 30) {
+        Start-Sleep -Milliseconds 250
+        $loginButton = Find-ByName -Root $loginWindow -Name "دخول"
+    }
+    if (-not $loginButton.Current.IsEnabled) {
+        throw "Login button remained disabled after the security lockout delay."
+    }
     Set-UiValue -Element (Find-ByAutomationId -Root $loginWindow -AutomationId "PasswordInput") -Value $script:TestPassword
-    Invoke-UiElement -Element (Find-ByName -Root $loginWindow -Name "دخول")
+    Invoke-UiElement -Element $loginButton
     $mainAfterUnlock = Wait-Window -Title "Psychiatric Clinic | إدارة العيادة" -TimeoutSeconds 45
     $dashboardAfterUnlock = Find-ByName -Root $mainAfterUnlock -Name "لوحة التحكم"
-    $dashboardAfterUnlock.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Select-Tab -Root $mainAfterUnlock -Name "لوحة التحكم"
     $null = Wait-UiText -Root $mainAfterUnlock -AutomationId "ActivePatientsCount" -Expected "1" -TimeoutSeconds 20
     Add-StepResult "Unlock and confirm synthetic data persistence" "passed" "The same patient remained present after lock and successful re-authentication."
 
@@ -456,6 +589,46 @@ try {
         throw "No non-empty automatic daily .pcbackup archive appeared during the UI session."
     }
     Add-StepResult "Observe automatic backup in running app" "passed" "A non-empty daily .pcbackup archive was created."
+
+    # Inspect live SQLCipher sidecars before closing the authenticated app.
+    # Only synthetic markers are searched; no sidecar contents are emitted to the log.
+    $liveDatabasePath = Join-Path $dataRoot "clinic.db"
+    $liveSidecarPaths = @(
+        "$liveDatabasePath-wal",
+        "$liveDatabasePath-shm",
+        "$liveDatabasePath-journal"
+    )
+    $liveSidecarsFound = 0
+    $livePlaintextSidecars = @()
+    $liveMarkers = @(
+        "Synthetic UI Sandbox Patient",
+        "Synthetic UI Sandbox Patient Edited",
+        "Synthetic UI sandbox clinical-history entry",
+        "Synthetic UI sandbox expense"
+    )
+    foreach ($sidecarPath in $liveSidecarPaths) {
+        if (-not (Test-Path -LiteralPath $sidecarPath -PathType Leaf)) { continue }
+        $liveSidecarsFound++
+        $sidecarBytes = [IO.File]::ReadAllBytes($sidecarPath)
+        try {
+            $sidecarUtf8 = [Text.Encoding]::UTF8.GetString($sidecarBytes)
+            $sidecarUtf16 = [Text.Encoding]::Unicode.GetString($sidecarBytes)
+            foreach ($marker in $liveMarkers) {
+                if ($sidecarUtf8.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+                    $sidecarUtf16.IndexOf($marker, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+                    $livePlaintextSidecars += [IO.Path]::GetFileName($sidecarPath)
+                    break
+                }
+            }
+        }
+        finally {
+            [Array]::Clear($sidecarBytes, 0, $sidecarBytes.Length)
+        }
+    }
+    if ($livePlaintextSidecars.Count -gt 0) {
+        throw ("Synthetic clinical/finance text was found in live SQLite sidecars: " + ($livePlaintextSidecars -join ", "))
+    }
+    Add-StepResult "Inspect live WAL/SHM/journal sidecars" "passed" ("While the WPF app was open, found {0} SQLite sidecar file(s); no synthetic patient, clinical-history, or finance marker was present in plaintext." -f $liveSidecarsFound)
 
     $mainAfterUnlock.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
     if (-not $script:AppProcess.WaitForExit(15000)) {
@@ -494,6 +667,12 @@ try {
         throw "Uninstall removed user data or the synthetic preservation marker."
     }
     Add-StepResult "Uninstall without deleting user data" "passed" "Program files were removed; the database and external user-data marker remained."
+
+    # Run the security inspection before finally removes the synthetic profile.
+    # This verifies the actual data-tree ACLs, DB sidecars, and staging cleanup.
+    $securityReportPath = Join-Path $ReportDirectory "windows-data-protection.json"
+    & (Join-Path $PSScriptRoot "Test-Windows-DataProtection.ps1") -DataDirectory $dataRoot -ReportPath $securityReportPath
+    Add-StepResult "Audit Windows ACLs, encrypted sidecars, temp staging and crash-dump policy" "passed" "See windows-data-protection.json for per-check results."
 
     $script:Status = "passed"
 }
